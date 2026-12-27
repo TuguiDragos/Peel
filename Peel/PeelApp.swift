@@ -223,17 +223,19 @@ struct PeelApp: App {
     /// Reads the folders only once their watch has started, so no change falls between a reading and the watch. At
     /// launch that reading is the first one, or follows it.
     private func followApps(in folders: [URL]) async {
-        let changes = await FolderWatch.changes(in: folders)
+        let changes = await AppCatalog.changes(in: folders)
         guard !Task.isCancelled else { return }
         await library.refresh()
+        var pace = ReadingPace()
         for await _ in changes {
-            try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(250))
+            try? await Task.sleep(until: pace.reading(after: .now), tolerance: .milliseconds(250))
             guard !Task.isCancelled else { return }
-            await library.refresh()
+            let foundAChange = await library.refresh()
+            pace.hasRead(at: .now, foundAChange: foundAChange)
         }
     }
 
-    /// Any write inside a bundle wakes the watch, so Homebrew and the rest run only when the list of apps changed.
+    /// Homebrew and the rest run only when the list of apps changed.
     private func followAppList() async {
         await library.followChanges { changed in
             Task { await IconCache.warm(library.apps.map(\.url)) }

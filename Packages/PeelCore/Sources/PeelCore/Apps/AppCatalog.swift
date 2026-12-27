@@ -370,6 +370,25 @@ public enum AppCatalog {
             }
     }
 
+    public static func changes(in directories: [URL]) async -> AsyncStream<Void> {
+        await FolderWatch.changes(in: directories, counting: isSeen)
+    }
+
+    /// Whether a reading can see `change`: an app or a folder it walks, or what tells it that an app is another build,
+    /// the dates of the app, of the folder of its Info.plist, and of that file (`Reading.Identity`).
+    static func isSeen(_ change: FolderWatch.Change) -> Bool {
+        guard !change.tellsOnlyWhereToLook else { return true }
+        let names = change.names
+        let app = names.prefix(depth).firstIndex(where: PathComponents.isNamedAsAnApp)
+        guard !names.prefix(app.map { $0 + 1 } ?? depth).contains(where: { $0.hasPrefix(".") }) else { return false }
+        guard let app else { return names.count <= depth && !change.isAFile }
+        let inside = names.dropFirst(app + 1)
+        // The Info.plist is in `Contents`, or in the app inside `Wrapper` (`AppBundleLayout`).
+        let infoFolder = inside.first == "Wrapper" ? 2 : 1
+        return inside.count <= infoFolder
+            || inside.count == infoFolder + 1 && (inside.last == "Info.plist" || change.cameOrWent)
+    }
+
     /// How many levels below each folder apps are looked for.
     static let depth = 3
 

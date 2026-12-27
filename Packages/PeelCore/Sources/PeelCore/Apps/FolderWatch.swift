@@ -1,36 +1,55 @@
 import CoreServices
-public import Foundation
+import Foundation
+internal import PeelPrivileged
 import Synchronization
 
 /// Reports changes in folders. Apps are installed and removed while Peel is open, so a list read only at
 /// launch would soon be out of date.
-public enum FolderWatch {
+enum FolderWatch {
+    struct Change {
+        /// The names from the watched folder down to the item, none for the folder itself.
+        let names: [String]
+        let flags: FSEventStreamEventFlags
+
+        var cameOrWent: Bool {
+            has(kFSEventStreamEventFlagItemCreated | kFSEventStreamEventFlagItemRemoved
+                | kFSEventStreamEventFlagItemRenamed)
+        }
+
+        var isAFile: Bool { has(kFSEventStreamEventFlagItemIsFile) }
+
+        var tellsOnlyWhereToLook: Bool {
+            has(kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagRootChanged
+                | kFSEventStreamEventFlagMount | kFSEventStreamEventFlagUnmount)
+        }
+
+        private func has(_ any: Int) -> Bool { flags & FSEventStreamEventFlags(any) != 0 }
+    }
+
     /// A burst of changes is one change: macOS gathers them for this long before it says anything.
     private static let latency: CFTimeInterval = 1
     /// How often, in seconds, the folders count as changed when macOS cannot watch them.
     private static let lookingAgain: TimeInterval = 60
 
-    /// Yields a value whenever something changes anywhere under `folders`, subfolders included, since the
+    /// Yields a value whenever a change that `counts` happens anywhere under `folders`, subfolders included, since the
     /// catalog finds apps a few folders down (`/Applications/Setapp/Foo.app`). A folder that does not exist yet
     /// (`~/Applications` on a new Mac) is watched from the moment it is created. The watch ends when the stream
     /// is dropped. A task canceled while the watch waits for FSEvents gets a stream that has already ended.
-    public static func changes(in folders: [URL]) async -> AsyncStream<Void> {
-        await changes(in: folders, starting: FSEventStreamStart, orEvery: lookingAgain)
-    }
-
+    ///
     /// `start` starts an event stream. Apple says a stream ought always to start, and to fall back to looking at the
     /// folder again when it does not (`FSEventStreamStart`), so then a change is reported every `interval`.
     static func changes(
         in folders: [URL],
-        starting start: @escaping @Sendable (FSEventStreamRef) -> Bool,
-        orEvery interval: TimeInterval,
+        counting counts: @escaping @Sendable (Change) -> Bool = { _ in true },
+        starting start: @escaping @Sendable (FSEventStreamRef) -> Bool = FSEventStreamStart,
+        orEvery interval: TimeInterval = lookingAgain,
         making make: @escaping @Sendable (URL, FSEventStreamEventId, FSEventStreamContext) -> FSEventStreamRef? =
             stream(for:since:with:),
         asking latest: @escaping @Sendable () -> FSEventStreamEventId = FSEventsGetCurrentEventId,
         within budget: TimeInterval = FileSize.budget
     ) async -> AsyncStream<Void> {
         let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        let listener = Listener(continuation)
+        let listener = Listener(continuation, counting: counts)
         let watches = folders.map { _ in Watch(continuation: continuation, interval: interval) }
         let lateStart = LateStart(continuation: continuation, interval: interval)
         continuation.onTermination = { _ in
@@ -69,20 +88,27 @@ public enum FolderWatch {
         let path = folder.path(percentEncoded: false)
         return FSEventStreamCreate(
             nil,
-            { _, info, count, _, flags, _ in
+            { stream, info, count, paths, flags, _ in
                 guard let info else { return }
-                // The end of the events from before the stream began is no change of its own.
-                let marksOnlyTheEnd = (0..<count).allSatisfy {
-                    flags[$0] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) != 0
+                let listener = Unmanaged<Listener>.fromOpaque(info).takeUnretainedValue()
+                let watched = (FSEventStreamCopyPathsBeingWatched(stream) as? [String])?.first.map(PathComponents.of)
+                let changed = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
+                let somethingCounts = (0..<count).contains { index in
+                    // The end of the events from before the stream began is no change of its own.
+                    guard flags[index] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) == 0 else {
+                        return false
+                    }
+                    let names = PathComponents.of(String(cString: changed[index]))
+                    guard let watched, names.starts(with: watched) else { return true }
+                    return listener.counts(Change(names: Array(names.dropFirst(watched.count)), flags: flags[index]))
                 }
-                guard !marksOnlyTheEnd else { return }
-                Unmanaged<Listener>.fromOpaque(info).takeUnretainedValue().continuation.yield()
+                if somethingCounts { listener.continuation.yield() }
             },
             &context,
             [PathPattern.locatedWithoutOpening(path) ?? path] as CFArray,
             since,
             latency,
-            FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot | kFSEventStreamCreateFlagFileEvents)
         )
     }
 
@@ -108,9 +134,11 @@ public enum FolderWatch {
 
     private final class Listener: Sendable {
         let continuation: AsyncStream<Void>.Continuation
+        let counts: @Sendable (Change) -> Bool
 
-        init(_ continuation: AsyncStream<Void>.Continuation) {
+        init(_ continuation: AsyncStream<Void>.Continuation, counting counts: @escaping @Sendable (Change) -> Bool) {
             self.continuation = continuation
+            self.counts = counts
         }
     }
 

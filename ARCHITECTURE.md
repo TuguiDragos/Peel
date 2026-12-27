@@ -675,6 +675,12 @@ Shortcuts). Each tool has its views in `Peel/Views/<Tool>/`, named after its `To
 Applications sit directly in `Peel/Views/`, beside the views every page shares: `RemovalRow` for a row that can be
 selected, and `RemovalBar` for the button that moves the selection.
 
+The list of apps follows the folders it is read from (`AppCatalog.changes(in:)`, over FSEvents), with or without a
+window. Only a change a reading can see counts: an app up to 3 levels down, the folder of its Info.plist and that file,
+or a folder that came or went on the way there (`AppCatalog.isSeen`). A log or a database written beside an app or
+inside it starts no reading. While readings find nothing new they come further apart, up to a minute (`ReadingPace`).
+Peel also reads the list each time it comes forward.
+
 On the pages that free space (Orphaned Files, Space, Developer, Build Artifacts, Installers and Backups, Duplicates,
 and File Search) the selection travels. What is selected on every such page the person has opened stays selected, and
 Move to Trash on any of them moves it all as one removal. The part of each page is moved by its own tool, with the

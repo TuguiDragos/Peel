@@ -705,6 +705,9 @@ Every change is below, in detail.
   row says that a developer tool may still use it. `peel uninstall` leaves such a folder too.
 - An app that waits for a system extension of an app inside it to be turned off, such as Privileges from SAP, also waits
   while macOS does not say which extensions run. Peel took that silence for none, and offered to move the app.
+- While a program keeps writing in `/Applications` or in a folder you added, as the servers of XAMPP and MAMP do with
+  their logs, Peel no longer reads every app again about once every 2 seconds, with or without a window. It reads them
+  when an app or a folder of apps changes.
 
 #### Orphaned Files
 

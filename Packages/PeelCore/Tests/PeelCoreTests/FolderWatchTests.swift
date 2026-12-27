@@ -16,7 +16,7 @@ struct FolderWatchTests {
         try directory.directory("watched")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = await FolderWatch.changes(in: [folder])
+        let changes = await AppCatalog.changes(in: [folder])
 
         try FileManager.default.createDirectory(at: folder.appending(path: "New.app"), withIntermediateDirectories: false)
         try witness.change()
@@ -29,7 +29,7 @@ struct FolderWatchTests {
         try directory.directory("watched/Old.app")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = await FolderWatch.changes(in: [folder])
+        let changes = await AppCatalog.changes(in: [folder])
 
         try FileManager.default.removeItem(at: folder.appending(path: "Old.app"))
         try witness.change()
@@ -46,7 +46,7 @@ struct FolderWatchTests {
         )
         let link = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = await FolderWatch.changes(in: [link])
+        let changes = await AppCatalog.changes(in: [link])
 
         try FileManager.default.createDirectory(at: target.appending(path: "New.app"), withIntermediateDirectories: false)
         try witness.change()
@@ -66,9 +66,80 @@ struct FolderWatchTests {
         expectHeard(heard, besides: witness, "the fixture's own change was never heard")
         guard heard else { return }
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
-        let changes = await FolderWatch.changes(in: [folder])
+        let changes = await AppCatalog.changes(in: [folder])
 
         #expect(await firstChange(of: changes, within: .seconds(2)) == false, "a change was reported out of nothing")
+    }
+
+    /// XAMPP and MAMP keep the logs and databases of their servers in `/Applications`, beside their apps.
+    @Test func staysSilentWhileAProgramWritesWhereNoReadingLooks() async throws {
+        let directory = try TemporaryDirectory()
+        let written = [
+            try directory.file("watched/Server/logs/access.log"),
+            try directory.file("watched/Server/data/db/tables/words.db"),
+            try directory.file("watched/Tool.app/Contents/Resources/log.txt"),
+        ]
+        let witness = try Witness(quality: .utility)
+        let setup = await FolderWatch.changes(in: [directory.url])
+        try directory.directory("watched/Server/htdocs")
+        try witness.change()
+        let heard = await firstChange(of: setup, within: Self.patience)
+        expectHeard(heard, besides: witness, "the fixture's own change was never heard")
+        guard heard else { return }
+        let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
+        let everything = await FolderWatch.changes(in: [folder])
+        let changes = await AppCatalog.changes(in: [folder])
+
+        for file in written {
+            let handle = try FileHandle(forWritingTo: file)
+            try handle.write(contentsOf: Data("a line\n".utf8))
+            try handle.close()
+        }
+        try witness.change()
+        expectHeard(await firstChange(of: everything, within: Self.patience), besides: witness, "nothing was written")
+        #expect(await firstChange(of: changes, within: .seconds(2)) == false, "a log was taken for a change of the apps")
+    }
+
+    private enum Item { case folder, file, link }
+
+    private func isSeen(_ path: String, _ item: Item, _ what: Int) -> Bool {
+        let kind = switch item {
+        case .folder: kFSEventStreamEventFlagItemIsDir
+        case .file: kFSEventStreamEventFlagItemIsFile
+        case .link: kFSEventStreamEventFlagItemIsSymlink
+        }
+        let names = path.split(separator: "/").map(String.init)
+        return AppCatalog.isSeen(FolderWatch.Change(names: names, flags: FSEventStreamEventFlags(kind | what)))
+    }
+
+    @Test func countsWhatAReadingOfTheAppsSees() {
+        let created = kFSEventStreamEventFlagItemCreated, modified = kFSEventStreamEventFlagItemModified
+
+        #expect(isSeen("New.app", .folder, created))
+        #expect(isSeen("Suite/Tools/New.APP", .folder, kFSEventStreamEventFlagItemRenamed))
+        #expect(isSeen("Opened.app", .folder, kFSEventStreamEventFlagItemXattrMod))
+        #expect(isSeen("Link.app", .link, created))
+        #expect(isSeen("Suite/Tools", .folder, kFSEventStreamEventFlagItemRemoved))
+        #expect(isSeen("Tool.app/Contents", .folder, kFSEventStreamEventFlagItemRenamed))
+        #expect(isSeen("Tool.app/Contents/Info.plist", .file, modified))
+        #expect(isSeen("Tool.app/Contents/Helpers", .folder, created))
+        #expect(isSeen("Game.app/WrappedBundle", .link, created))
+        #expect(isSeen("Game.app/Wrapper/Game.app/Info.plist", .file, modified))
+        #expect(isSeen("", .folder, kFSEventStreamEventFlagItemInodeMetaMod))
+        #expect(isSeen("Suite/Tools/Deep/Deeper", .folder, kFSEventStreamEventFlagMustScanSubDirs))
+        #expect(isSeen("Suite/Tools/Deep/Disk", .folder, kFSEventStreamEventFlagMount))
+    }
+
+    @Test func passesOverWhatNoReadingOfTheAppsSees() {
+        let created = kFSEventStreamEventFlagItemCreated, modified = kFSEventStreamEventFlagItemModified
+
+        #expect(!isSeen("Server/logs/access.log", .file, created))
+        #expect(!isSeen("Suite/Tools/Deep/New.app", .folder, created))
+        #expect(!isSeen("Server/data/db/tables", .folder, created))
+        #expect(!isSeen("Tool.app/Contents/state.db", .file, modified))
+        #expect(!isSeen("Tool.app/Contents/Resources/log", .file, created))
+        #expect(!isSeen("Tool.app/Contents/Helpers/Info.plist", .file, modified))
+        #expect(!isSeen(".Trashes/501/Old.app", .folder, created))
     }
 
     /// Adobe and Setapp keep their apps a folder or two down (`/Applications/Setapp/Foo.app`), where the
@@ -77,7 +148,7 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let vendor = try directory.directory("watched/Vendor")
         let witness = try Witness(quality: .utility)
-        let changes = await FolderWatch.changes(in: [directory.url.appending(path: "watched", directoryHint: .isDirectory)])
+        let changes = await AppCatalog.changes(in: [directory.url.appending(path: "watched", directoryHint: .isDirectory)])
 
         try FileManager.default.createDirectory(at: vendor.appending(path: "New.app/Contents"), withIntermediateDirectories: true)
         try witness.change()
@@ -90,7 +161,7 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let later = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = await FolderWatch.changes(in: [later])
+        let changes = await AppCatalog.changes(in: [later])
 
         try FileManager.default.createDirectory(at: later.appending(path: "New.app"), withIntermediateDirectories: true)
         try witness.change()

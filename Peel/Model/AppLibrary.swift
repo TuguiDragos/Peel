@@ -448,14 +448,16 @@ final class AppLibrary {
     /// Reads the folders again without emptying the list first, so an app installed while Peel is open
     /// appears in its place instead of the whole list blinking. An upgrade keeps the path, and with it the app's
     /// identity, so what was cached about the old build (its size, its update status, when it was last checked)
-    /// is dropped rather than shown for a version it doesn't describe.
-    func refresh() async {
+    /// is dropped rather than shown for a version it doesn't describe. Answers whether the list changed.
+    @discardableResult
+    func refresh() async -> Bool {
         if let firstReading {
             await firstReading.value
         } else if !hasLoaded {
             // Asked for before the first reading, it is the first reading, which alone puts back what earlier runs
             // learned, and launch waits for it instead of reading again.
-            return await load()
+            await load()
+            return true
         }
         await untilNoRemovalOfApps()
         lastRead = .now
@@ -468,24 +470,25 @@ final class AppLibrary {
             )
         }
         if !scanRun.isRunning { askedForReading = false }
-        guard case let (scan, vanished, autoUpdate)? = read else { return }
+        guard case let (scan, vanished, autoUpdate)? = read else { return false }
         microsoftAutoUpdate = autoUpdate
         showFolders(of: scan, readSince: changes)
         keepUnreadable(of: scan)
         let found = scan.apps
         let listed = AppCatalog.sorted(found + stillThere(revealed, beside: found, vanished: vanished))
-        guard listed != apps else { return }
+        guard listed != apps else { return false }
         guard !AppCatalog.listsTheSameApps(listed, as: apps) else {
             apps = listed
             groupHomebrewApps()
             lastOpenedRevision += 1
-            return
+            return false
         }
         let gone = Set(apps.compactMap(\.bundleIdentifier)).subtracting(listed.compactMap(\.bundleIdentifier))
         for app in adopt(found, vanished: vanished) { changedBuilds[app.id] = app }
         // Remembered whenever the list changes, so an app installed and removed between two visits to Orphaned
         // Files is still known. Done last, so nothing above is left half done while this waits.
         await appMemory.remember(found, gone: gone)
+        return true
     }
 
     /// Runs `work` for each change of the list, with the apps found at another build. Changes that arrive while it
