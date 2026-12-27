@@ -10,6 +10,7 @@ struct DuplicateList: View {
     @State private var isShowingSettings = false
 
     var body: some View {
+        let commands = commands
         BusyStage(isBusy: duplicates.isScanning, fade: .seconds(Motion.step.duration)) { stage in
             page(at: stage)
                 .fadesInColumn(
@@ -22,11 +23,20 @@ struct DuplicateList: View {
         .task(id: exclusions.revision) {
             await duplicates.leaveOut(exclusions.exclusions)
         }
+        .modifier(SelectsInTheEditMenu(commands: commands))
         // Attached outside the `if`, so the column has a toolbar item before a scan as well. Without one, the
         // column gets no title bar section of its own, and the dividers between columns stop below the title bar.
         .toolbar {
             ToolbarItem {
-                selectMenu
+                Menu {
+                    if let commands {
+                        SelectDuplicatesItems(commands: commands)
+                    }
+                } label: {
+                    ToolbarMenuLabel(title: "Select", systemImage: "checklist")
+                }
+                .disabled(commands == nil)
+                .help(Text("Select in the groups the list shows"))
             }
             ToolbarItem {
                 Button("Scan Settings", systemImage: "slider.horizontal.3") { isShowingSettings = true }
@@ -262,23 +272,15 @@ struct DuplicateList: View {
             .joined(separator: "\n\n")
     }
 
-    /// Select Recommended and Deselect All over the groups the list shows. There is no Select All: one copy of every
-    /// group always stays.
-    private var selectMenu: some View {
-        let scan = duplicates.scan
-        let groups = scan?.groups.filter { $0.matches(searchText) } ?? []
-        let folderGroups = scan?.folderGroups.filter { $0.matches(searchText) } ?? []
-        return Menu {
-            Button("Select Recommended") { duplicates.selectRecommended(in: groups, folderGroups) }
-                .disabled(
-                    folderGroups.allSatisfy(\.suggestedFolders.isEmpty) && groups.allSatisfy(\.suggestedFiles.isEmpty)
-                )
-            DeselectAllDuplicates(duplicates: duplicates, groups: groups, folderGroups: folderGroups)
-        } label: {
-            ToolbarMenuLabel(title: "Select", systemImage: "checklist")
-        }
-        .disabled(groups.isEmpty && folderGroups.isEmpty || duplicates.isRemoving)
-        .help(Text("Select in the groups the list shows"))
+    /// Select Recommended and Deselect All over the groups the list shows, and nil while it shows none or some move.
+    /// There is no Select All: one copy of every group always stays.
+    private var commands: DuplicateCommands? {
+        guard let scan = duplicates.scan, !duplicates.isRemoving else { return nil }
+        let commands = DuplicateCommands(
+            duplicates: duplicates, groups: scan.groups.filter { $0.matches(searchText) },
+            folderGroups: scan.folderGroups.filter { $0.matches(searchText) }
+        )
+        return commands.groups.isEmpty && commands.folderGroups.isEmpty ? nil : commands
     }
 
     /// A new scan clears what the last one found, so it asks first when there is something to lose.
@@ -386,14 +388,45 @@ private struct DuplicateGroupRow: View {
     }
 }
 
-/// A view of its own, so that only it reads the selection: the list around it would be built again at every checkbox.
-private struct DeselectAllDuplicates: View {
+private struct DuplicateCommands {
     let duplicates: DuplicateLibrary
     let groups: [DuplicateGroup]
     let folderGroups: [DuplicateFolderGroup]
 
+    /// Reads the selection, so only a view of its own asks for it: the list would be built again at every checkbox.
+    var forTheMenus: SelectCommands {
+        SelectCommands(
+            part: MenuCommand(
+                title: "Select Recommended",
+                isEnabled: !folderGroups.allSatisfy(\.suggestedFolders.isEmpty)
+                    || !groups.allSatisfy(\.suggestedFiles.isEmpty)
+            ) { duplicates.selectRecommended(in: groups, folderGroups) },
+            all: MenuCommand(title: "Select All", isEnabled: false) {},
+            none: MenuCommand(title: "Deselect All", isEnabled: duplicates.selectedCount > 0) {
+                duplicates.deselectAll(in: groups, folderGroups)
+            }
+        )
+    }
+}
+
+private struct SelectDuplicatesItems: View {
+    let commands: DuplicateCommands
+
     var body: some View {
-        Button("Deselect All") { duplicates.deselectAll(in: groups, folderGroups) }
-            .disabled(duplicates.selectedURLs.isEmpty && duplicates.selectedFolders.isEmpty)
+        let commands = commands.forTheMenus
+        ForEach([commands.part, commands.none].compactMap(\.self), id: \.title.key) { command in
+            Button(String(localized: command.title), action: command.perform)
+                .disabled(!command.isEnabled)
+        }
+    }
+}
+
+/// Offers the commands of the Select menu in the Edit menu too, where the keyboard reaches them.
+private struct SelectsInTheEditMenu: ViewModifier {
+    @Environment(\.pageStanding) private var standing
+    let commands: DuplicateCommands?
+
+    func body(content: Content) -> some View {
+        content.focusedSceneValue(\.selectRows, commands?.forTheMenus.from(standing))
     }
 }

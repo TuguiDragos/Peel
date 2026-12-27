@@ -1093,6 +1093,8 @@ Every change is below, in detail.
   When it left out all it found, they said that there were no duplicates.
 - A scan that could not start because Peel could not read your exclusions starts by itself once it can. The page went on
   saying that it could not read them.
+- Edit > Select works on Duplicates, where the keyboard reaches it: Select Recommended and Deselect All act on the
+  groups the list shows, as the Select menu of the toolbar does. It stayed off on this page.
 
 #### iCloud Drive
 

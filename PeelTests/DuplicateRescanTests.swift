@@ -36,8 +36,52 @@ struct DuplicateRescanTests {
         #expect(!ExclusionsStore.shared.exclusions.isKnown, "a test read the exclusions of whoever runs it")
     }
 
+    private final class Offered {
+        var commands: SelectCommands?
+    }
+
+    private struct Reader: View {
+        @FocusedValue(\.selectRows) private var commands
+        let offered: Offered
+
+        var body: some View {
+            let _ = (offered.commands = commands)
+            Color.clear.frame(width: 1, height: 1)
+        }
+    }
+
+    @Test(.untilItIsAHang) func editSelectChoosesInTheGroupsTheListShowsAndNeverEveryCopy() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let copies = ["One", "Two", "Three"].map { name in
+            DuplicateFile(
+                url: URL(filePath: "/Users/me/\(name)/a.jpg"), size: 200_000, reclaimableSize: 200_000,
+                allocatedSize: 200_000, identity: FileIdentity(stat())
+            )
+        }
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: URL(filePath: "/nowhere/exclusions.json")))
+        let duplicates = DuplicateLibrary(defaults: madeUp.defaults, exclusions: exclusions) { _, _, _ in
+            DuplicateScan(groups: [DuplicateGroup(id: "a", files: copies)], unreadableLocations: [])
+        }
+        let offered = Offered()
+        let window = window(over: duplicates, exclusions: exclusions, defaults: madeUp.defaults, offered: offered)
+        #expect(offered.commands == nil)
+
+        duplicates.startScan()
+        try await until("the menu offers what the list shows", pause: .milliseconds(5)) {
+            window.layoutIfNeeded()
+            return offered.commands != nil
+        }
+        #expect(offered.commands?.all.isEnabled == false)
+        offered.commands?.none.perform()
+        #expect(duplicates.selectedURLs.isEmpty)
+        offered.commands?.part?.perform()
+        #expect(duplicates.selectedURLs == Set(copies.dropFirst().map(\.url)))
+    }
+
     private func window(
-        over duplicates: DuplicateLibrary, exclusions: ExclusionsStore, defaults: UserDefaults
+        over duplicates: DuplicateLibrary, exclusions: ExclusionsStore, defaults: UserDefaults,
+        offered: Offered = Offered()
     ) -> NSWindow {
         let columns = NavigationSplitView {
             List { Text(verbatim: "Duplicates") }
@@ -51,6 +95,7 @@ struct DuplicateRescanTests {
                 .toolbar { ToolbarItem(placement: .primaryAction) { Spacer() } }
         }
         let host = NSHostingController(rootView: columns
+            .background(Reader(offered: offered))
             .environment(duplicates)
             .environment(ListColumn())
             .environment(HomeModel(helper: .notAsking(), defaults: defaults))
