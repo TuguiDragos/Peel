@@ -329,11 +329,10 @@ final class SelfUninstall {
         }
     }
 
-    /// Said when Peel stays after the helper's ledger went to the Trash: without it, the helper puts back nothing it
-    /// moved, now or once it is installed again.
+    /// Said when Peel stays after the helper's ledger went to the Trash, where it became the person's, so the helper
+    /// never believes it again.
     private static var ledgerInTheTrash: String {
-        let folder = PrivilegedHelper.ledgerFolder
-        return String(localized: "Peel’s helper keeps a record of what it moves, and that record is already in the Trash, as \(folder.lastPathComponent). Until it is back in \(folder.deletingLastPathComponent().abbreviatedPath), History can’t put back what the helper moved.")
+        String(localized: "The Peel helper keeps a record of what it moves, and that record is already in the Trash. History can no longer put back what the helper moved, but you can drag it out of the Trash in Finder.")
     }
 
     /// Exits at once with `_exit`: `NSApp.terminate` would let AppKit write the window's frame and saved state again,

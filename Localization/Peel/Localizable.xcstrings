@@ -217163,6 +217163,7 @@
       }
     },
     "Peel’s helper keeps a record of what it moves, and that record is already in the Trash, as %@. Until it is back in %@, History can’t put back what the helper moved." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -270318,6 +270319,7 @@
         }
       }
     },
+    "The Peel helper keeps a record of what it moves, and that record is already in the Trash. History can no longer put back what the helper moved, but you can drag it out of the Trash in Finder." : {},
     "The Peel helper ran out of time before it got to these, so they stay where they were. Try again." : {
       "localizations" : {
         "cs" : {

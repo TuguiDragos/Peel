@@ -205,16 +205,19 @@ struct HelperStartTests {
         #expect(attributes[.posixPermissions] as? Int == 0o644)
     }
 
-    @Test func leavesAFolderThatIsNotTheHelpersWhereItIs() throws {
+    @Test(arguments: ["Helper", "Helper.Ledger"])
+    func sendsALedgerTakenOutOfTheTrashBackThereAndBelievesNothingInIt(_ name: String) throws {
         let directory = try home()
-        try directory.file("db/Helper/notes.txt")
-        try directory.setPermissions(0o755, of: "db/Helper")
+        let theirs = try #require(ledger(name, in: directory.url))
+        let trashed = try move("org.example.tide", with: theirs, in: directory.url)
+        try directory.setPermissions(0o755, of: "db/\(name)")
 
         start(build, in: directory.url)
 
-        #expect(contents("db/Helper", in: directory.url) == ["notes.txt"])
-        #expect(served(build, in: directory.url))
-        #expect(ledger("Helper.Ledger", in: directory.url) != nil)
+        #expect(contents("home/.Trash", in: directory.url) == [name, "org.example.tide"])
+        #expect(contents("home/.Trash/\(name)", in: directory.url).contains("moved.plist"))
+        #expect(putBack(trashed, to: "org.example.tide", in: directory.url) == HelperRefusal.notInRecord.rawValue)
+        #expect(noted(in: directory.url) == build + "\n")
     }
 
     @Test func aDebugBuildTakesTheLedgerButLeavesNoFileAndIsNotHeldByOne() throws {

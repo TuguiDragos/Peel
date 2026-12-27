@@ -18,6 +18,7 @@ public enum HelperStart {
     ) {
         let newest = NewestHelper(at: earlierFolder, isADebugBuild: isADebugBuild)
         guard newest.allows(build) else { return }
+        for place in [folder, earlierFolder] { HelperLedger.sendBack(place, homeDirectory: homeDirectory) }
         HelperLedger.takeOver(earlierFolder, into: folder)
         // An earlier helper is stopped only once this one has a ledger to move files with.
         guard HelperLedger(at: URL(filePath: folder + "/moved.plist")) != nil else { return }

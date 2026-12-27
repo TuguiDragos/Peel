@@ -554,6 +554,9 @@ Every change is below, in detail.
   Peel in its place while macOS does not say that the helper is gone.
 - The Peel helper reads from its own signature which team and build to serve only once macOS has checked that its file
   is the code that runs, and does not start otherwise.
+- When Peel stays after Remove Peel already sent the record of its helper to the Trash, the alert says that what the
+  helper moved can be dragged out of the Trash in Finder. It asked for that record to be put back, and once it was, the
+  helper moved nothing at all.
 
 #### Applications
 

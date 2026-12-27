@@ -41,6 +41,18 @@ struct HelperChangeUnansweredTests {
         #expect(helper.canAct)
     }
 
+    @Test func whenPeelStaysWithoutTheRecordOfItsHelperItNamesFinderAndNotTheRecordAsTheWayBack() {
+        let finder = String(localized: "The Peel helper keeps a record of what it moves, and that record is already in the Trash. History can no longer put back what the helper moved, but you can drag it out of the Trash in Finder.")
+        for (moved, none) in [
+            (SelfRemoval.Stay.helperStayed(reason: nil, ledger: .moved), .helperStayed(reason: nil, ledger: .none)),
+            (.helperNotKnown(ledger: .moved), .helperNotKnown(ledger: .none)),
+            (.appStayed(failures: [], ledger: .moved), .appStayed(failures: [], ledger: .none)),
+        ] as [(SelfRemoval.Stay, SelfRemoval.Stay)] {
+            #expect(SelfUninstall.failure(for: moved).components(separatedBy: "\n\n").contains(finder))
+            #expect(!SelfUninstall.failure(for: none).contains(finder))
+        }
+    }
+
     @Test func removePeelSaysWhatMacOSDidNotSayAsNotKnown() {
         let notKnown = SelfUninstall.failure(for: .helperNotKnown(ledger: .none))
 

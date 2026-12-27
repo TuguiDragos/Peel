@@ -512,7 +512,7 @@ public enum PrivilegedHelper {
     }
 
     /// The folder the helper keeps its ledger in: root's, so only the helper can move it.
-    public static var ledgerFolder: URL {
+    static var ledgerFolder: URL {
         URL(filePath: HelperLedger.defaultFolder, directoryHint: .isDirectory)
     }
 

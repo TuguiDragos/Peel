@@ -80,6 +80,21 @@ public final class HelperLedger: Sendable {
         }
     }
 
+    /// Sends a folder of an account in the ledger's place, such as one taken back out of the Trash by hand, to that
+    /// account's Trash: its programs could have changed what it holds, so none of it is believed.
+    static func sendBack(_ folder: String, homeDirectory: (uid_t) -> String?) {
+        lock.withLock {
+            var info = stat()
+            guard lstat(folder, &info) == 0, info.st_mode & S_IFMT == S_IFDIR, info.st_uid != 0,
+                  !isTheHelpersOwn(folder), case .success(let item) = OpenItem.at(folder)
+            else { return }
+            send(
+                item.name, in: item.parent, calledThere: item.name, toTheTrashOf: info.st_uid,
+                homeDirectory: homeDirectory
+            )
+        }
+    }
+
     /// Takes over the folder an earlier helper kept its ledger in, so Put Back knows what that helper moved. Once this
     /// ledger has a folder, as after someone went back to an older Peel for a while, the earlier one is joined to it.
     static func takeOver(_ earlier: String, into folder: String) {
@@ -209,14 +224,31 @@ public final class HelperLedger: Sendable {
         else { return }
         for entry in (try? FileManager.default.contentsOfDirectory(atPath: staging)) ?? [] {
             let parts = entry.split(separator: ".", maxSplits: 2).map(String.init)
-            guard
-                parts.count == 3, let user = uid_t(parts[0]), let home = homeDirectory(user),
-                let trash = PrivilegedPathPolicy(homeDirectory: home, disk: disk, trustedOwner: trustedOwner)
-                    .openTrash(ownedBy: user, making: true)
-            else { continue }
-            let names = TrashMover.names(for: parts[2], inode: handle.status(of: entry).map { UInt64($0.st_ino) })
-            _ = TrashMover.place(entry, from: handle, in: trash, as: names)
+            guard parts.count == 3, let user = uid_t(parts[0]) else { continue }
+            send(
+                entry, in: handle, calledThere: parts[2], toTheTrashOf: user,
+                homeDirectory: homeDirectory, disk: disk, trustedOwner: trustedOwner
+            )
         }
+    }
+
+    /// Renames `entry`, in a folder only root can change, into the Trash of `user`.
+    private static func send(
+        _ entry: String,
+        in folder: DirectoryHandle,
+        calledThere name: String,
+        toTheTrashOf user: uid_t,
+        homeDirectory: (uid_t) -> String?,
+        disk: String = AccountTrash.helpersDisk,
+        trustedOwner: uid_t = 0
+    ) {
+        guard
+            let home = homeDirectory(user),
+            let trash = PrivilegedPathPolicy(homeDirectory: home, disk: disk, trustedOwner: trustedOwner)
+                .openTrash(ownedBy: user, making: true)
+        else { return }
+        let names = TrashMover.names(for: name, inode: folder.status(of: entry).map { UInt64($0.st_ino) })
+        _ = TrashMover.place(entry, from: folder, in: trash, as: names)
     }
 
     private static func isTheHelpersOwn(_ folder: String) -> Bool {

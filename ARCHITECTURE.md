@@ -640,6 +640,10 @@ asks the person to approve it once. It talks to the app over XPC.
   starts, the helper takes it over whole, with what a move cut short left in `Staging` (`HelperLedger.takeOver`). When
   it has a ledger already, because somebody went back to an older Peel for a while, the records of both are joined and
   the older folder is kept inside its own.
+- **Never one from the Trash.** For Remove Peel the ledger goes to the Trash and becomes the person's, so any program of
+  that account could change it there. When Peel stays after all, the helper begins another ledger. A folder of an
+  account at the place of the ledger goes back to the Trash of that account as the helper starts, and nothing in it is
+  believed (`HelperLedger.sendBack`).
 - **The record first.** An item moves only once its record is on the drive (`DriveFlush`, `F_FULLFSYNC`), and History
   is on the drive before the journal lets the items of a removal go. A record taken off once its item is back does not
   wait for the drive, since it can move nothing.
