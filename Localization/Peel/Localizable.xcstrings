@@ -112399,6 +112399,7 @@
         }
       }
     },
+    "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password, and can delete it for good." : {},
     "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password." : {
       "localizations" : {
         "cs" : {
@@ -292290,6 +292291,7 @@
         }
       }
     },
+    "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password, and can delete them for good." : {},
     "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password." : {
       "localizations" : {
         "cs" : {
@@ -351259,6 +351261,7 @@
         }
       }
     },
+    "macOS did not allow it and did not say why. You can drag it out of the Trash in Finder." : {},
     "macOS did not allow them and did not say why. Drag them to the Trash in Finder." : {
       "localizations" : {
         "cs" : {
@@ -351365,6 +351368,7 @@
         }
       }
     },
+    "macOS did not allow them and did not say why. You can drag them out of the Trash in Finder." : {},
     "macOS did not answer when Peel asked for the settings of %@." : {
       "localizations" : {
         "cs" : {

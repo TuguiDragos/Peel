@@ -1221,7 +1221,7 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **What Peel recommended and no longer does** leaves the selection when its page scans again, such as the
   `node_modules` of a project you worked on since. What you selected against its advice stays selected.
 - **What a tool refuses for the item itself,** such as a folder a program still has open, leaves the selection, so the
-  next Move to Trash does not carry it again.
+  next Move to Trash does not carry it again. What waits for the helper or for a permission of Peel stays selected.
 - **Only a page you have seen counts,** so nothing moves from a page you never saw. A page counts once you have opened
   it, or once the Select menu in the toolbar of a tool has selected something there. That menu selects on every page
   the tool lists, and opens the first of those pages when none is open. On Orphaned Files, the checkbox of a group

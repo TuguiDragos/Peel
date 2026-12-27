@@ -20,6 +20,9 @@ enum Output {
     /// its output must get the same format whatever region the Mac is set to.
     static let locale = Locale(identifier: "en_US_POSIX")
 
+    /// History keeps what the Peel app was refused too, so it names no program.
+    static let missingPermission = "macOS did not allow it; a permission may be missing in System Settings > Privacy & Security, such as Full Disk Access or App Management"
+
     /// Said wherever an administrator is sent to Finder, which keeps nothing in the Trash from a folder the account
     /// itself cannot write to.
     static let finderCanDelete = "Finder can delete it for good instead of keeping it in the Trash, and asks first."
@@ -399,7 +402,8 @@ extension RestoreFailure {
             "the folder it goes back to isn't there anymore; put that folder back first, or drag it out of the Trash in Finder"
         case .needsAppManagement:
             "macOS lets your terminal app put back another developer's app only with App Management; allow it in System Settings > Privacy & Security > App Management, or put it back with the Peel app"
-        case .notPermitted: "macOS didn't allow it"
+        case .notPermitted: "macOS did not allow it and did not say why; drag it out of the Trash in Finder"
+        case .needsAPermission: Output.missingPermission
         case .needsFullDiskAccess:
             "macOS lets your terminal app take things out of the Trash only with Full Disk Access; allow it in System Settings > Privacy & Security > Full Disk Access, or put it back with the Peel app"
         case .failed(let message): Output.plain(message)
@@ -864,7 +868,10 @@ extension TrashFailure.Reason {
         case .lastCopy: "last copy"
         case .notTheSameBytes: "not the same bytes as the copy that stays"
         case .keptCopyNotRead: "the copy that stays could not be read"
-        case .notPermitted: "not permitted"
+        case .notPermitted: "macOS did not allow it and did not say why; drag it to the Trash in Finder"
+        case .needsAnAdministrator:
+            "needs administrator access; drag it to the Trash in Finder, which asks for an administrator password and can delete it for good"
+        case .needsAPermission: Output.missingPermission
         case .locked: "locked; unlock it with Get Info in Finder"
         case .folderLocked: "in a locked folder; unlock that folder with Get Info in Finder"
         case .needsHelper: "needs administrator access"

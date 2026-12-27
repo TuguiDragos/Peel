@@ -188,7 +188,9 @@ struct CarriedSelectionTests {
     /// does not carry it again. What was refused for Peel's own state or for its disk stays for when that is put right.
     @Test func whatWasRefusedForItselfLeavesTheSelection() async {
         let parts = [
-            part("space", "caches", ["com.apple.akd": 10, "Kept.app": 20, "Gone": 30, "Later": 40, "nas": 50]),
+            part("space", "caches", [
+                "com.apple.akd": 10, "Kept.app": 20, "Gone": 30, "Later": 40, "nas": 50, "guarded": 60, "closed": 70,
+            ]),
         ]
         let pass = await CarriedSelection.pass(parts) { part in
             var result = TrashResult()
@@ -198,6 +200,8 @@ struct CarriedSelectionTests {
                 case "Kept.app": result.failures.append(TrashFailure(url: url, reason: .guarded(.protectedLocation)))
                 case "Later": result.failures.append(TrashFailure(url: url, reason: .historyUnreadable))
                 case "nas": result.failures.append(TrashFailure(url: url, reason: .guarded(.diskDidNotAnswer)))
+                case "guarded": result.failures.append(TrashFailure(url: url, reason: .needsAPermission))
+                case "closed": result.failures.append(TrashFailure(url: url, reason: .needsAnAdministrator))
                 default: result.trashed.append(TrashedItem(originalURL: url, trashedURL: url, date: .now))
                 }
             }
@@ -205,7 +209,7 @@ struct CarriedSelectionTests {
         }
 
         #expect(pass.refused.map(\.page.scope) == ["caches"])
-        #expect(Set(pass.refused.flatMap(\.sizes.keys).map(\.lastPathComponent)) == ["com.apple.akd", "Kept.app"])
+        #expect(Set(pass.refused.flatMap(\.sizes.keys).map(\.lastPathComponent)) == ["com.apple.akd", "Kept.app", "closed"])
     }
 
     @Test func anItemTwoPagesSelectedCountsOnce() {

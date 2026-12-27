@@ -124,7 +124,7 @@ struct RemovalJournalTests {
         let result = await service.trash([app], usingHelperFor: [])
         try FileManager.default.moveItem(at: app, to: trash.appending(path: "Example.app"))
 
-        #expect(result.failures.map(\.reason) == [.notPermitted])
+        #expect(result.failures.map(\.url) == [app])
         #expect(journal.entries().isEmpty, "the line of a move that failed stayed behind")
         #expect(await RemovalLog(url: history).placesInTheTrash().isEmpty, "Watch the Trash takes it for one Peel moved")
     }

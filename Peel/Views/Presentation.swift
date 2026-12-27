@@ -468,7 +468,10 @@ extension TrashFailure.Reason {
         case .lastCopy: String(localized: "The copy Peel was keeping has changed or moved since the scan, so this one may be the last, and Peel left it. Scan again to review it.", bundle: bundle)
         case .notTheSameBytes: String(localized: "Read again, it does not hold the same bytes as the copy Peel was keeping, so Peel left it.", bundle: bundle)
         case .keptCopyNotRead: String(localized: "Peel could not read the copy it was keeping, so this one may be the last, and Peel left it. Scan again to review it.", bundle: bundle)
-        case .notPermitted: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.", bundle: bundle)
+        case .notPermitted: String(localized: "macOS did not allow it and did not say why. Drag it to the Trash in Finder.", bundle: bundle)
+        case .needsAnAdministrator:
+            String(localized: "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password, and can delete it for good.", bundle: bundle)
+        case .needsAPermission: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.", bundle: bundle)
         case .locked: String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then try again.", bundle: bundle)
         case .folderLocked: String(localized: "The folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again.", bundle: bundle)
         case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
@@ -535,10 +538,8 @@ extension TrashFailure.Reason {
     func explanationOncePeelIsGone(for count: Int, in bundle: Bundle?) -> String {
         let several = count > 1
         switch self {
-        case .notPermitted:
-            return several
-                ? String(localized: "macOS did not allow them and did not say why. Drag them to the Trash in Finder.", bundle: bundle)
-                : String(localized: "macOS did not allow it and did not say why. Drag it to the Trash in Finder.", bundle: bundle)
+        case .needsAPermission:
+            return Self.notPermitted.explanation(for: count, in: bundle)
         case .needsHelper:
             return several
                 ? String(localized: "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password.", bundle: bundle)
@@ -572,6 +573,9 @@ extension TrashFailure.Reason {
         case .lastCopy: String(localized: "The copies Peel was keeping have changed or moved since the scan, so these may be the last ones, and Peel left them. Scan again to review them.", bundle: bundle)
         case .notTheSameBytes: String(localized: "Read again, they do not hold the same bytes as the copies Peel was keeping, so Peel left them.", bundle: bundle)
         case .keptCopyNotRead: String(localized: "Peel could not read the copies it was keeping, so these may be the last ones, and Peel left them. Scan again to review them.", bundle: bundle)
+        case .notPermitted: String(localized: "macOS did not allow them and did not say why. Drag them to the Trash in Finder.", bundle: bundle)
+        case .needsAnAdministrator:
+            String(localized: "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password, and can delete them for good.", bundle: bundle)
         case .locked: String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then try again.", bundle: bundle)
         case .folderLocked: String(localized: "The folder each is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again.", bundle: bundle)
         case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
@@ -612,7 +616,7 @@ extension TrashFailure.Reason {
         case .linkOnTheWay:
             String(localized: "A folder on their way is now a link to another place, so Peel left them. Scan again to review them.", bundle: bundle)
         case .failed(let message): FixedSentence(message)?.wordsForSeveral?.resolved(in: bundle)
-        case .notPermitted, .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .peelRunsFromIt,
+        case .needsAPermission, .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .peelRunsFromIt,
              .noTrashOnThisDisk: nil
         }
     }
@@ -990,7 +994,8 @@ extension RestoreFailure {
             String(localized: "The folder it goes back to isn’t there anymore. Put that folder back first, or drag this out of the Trash in Finder.")
         case .needsAppManagement:
             String(localized: "macOS lets Peel put back another developer’s app only with App Management. Allow Peel in System Settings > Privacy & Security > App Management, then try again.")
-        case .notPermitted: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.")
+        case .notPermitted: String(localized: "macOS did not allow it and did not say why. You can drag it out of the Trash in Finder.")
+        case .needsAPermission: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.")
         case .needsFullDiskAccess:
             String(localized: "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again.")
         case .failed(let message): FixedSentence.translated(message)
@@ -1040,7 +1045,8 @@ extension RestoreFailure {
             String(localized: "The records of these items in History are not the ones Peel wrote, so Peel leaves them in the Trash.")
         case .guardedPlace(let place):
             String(localized: "Peel cannot tell whether these items were in \(place.name) before they moved to the Trash, so it puts them back there only once you say so.")
-        case .needsAppManagement, .notPermitted, .needsFullDiskAccess: nil
+        case .notPermitted: String(localized: "macOS did not allow them and did not say why. You can drag them out of the Trash in Finder.")
+        case .needsAppManagement, .needsAPermission, .needsFullDiskAccess: nil
         }
     }
 }

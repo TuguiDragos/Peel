@@ -298,13 +298,6 @@ public enum AppManagement {
     /// Whether macOS refused `failure` for want of App Management: an app another team signs, refused from a folder
     /// the user can write to, with nothing locking it. The removal alert asks the same.
     public static func refused(_ failure: TrashFailure) -> Bool {
-        failure.reason == .notPermitted && failure.isAnotherTeamsApp && isRefusedForWantOfPermission(failure.url)
-    }
-
-    /// Whether a refused move of `url` could come from App Management: the user can write to the bundle's folder, and
-    /// nothing locks the bundle.
-    static func isRefusedForWantOfPermission(_ url: URL) -> Bool {
-        let canBeMoved = !FileAccess.requiresPrivilegesToRemove(url) || FileAccess.isProtectedByPrivacy(url)
-        return canBeMoved && !FileAccess.isLocked(url)
+        failure.reason == .needsAPermission && failure.isAnotherTeamsApp
     }
 }

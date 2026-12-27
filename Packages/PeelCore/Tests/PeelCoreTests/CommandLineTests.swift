@@ -1409,12 +1409,12 @@ struct CommandLineTests {
             TrashResult(failures: [TrashFailure(url: cache, reason: .notPermitted)]),
             plan: UninstallPlan.make(inTheTrash, keepLeftovers: false, refusal: { _ in nil }), app: app
         )
-        #expect(locked == ["Couldn't move /Users/me/Library/Caches/com.example.editor: not permitted"])
+        #expect(locked == ["Couldn't move /Users/me/Library/Caches/com.example.editor: macOS did not allow it and did not say why; drag it to the Trash in Finder"])
 
         let nothingMoved = await UninstallCommand.whatFailed(refused, plan: plan, app: app)
         let appWentAndOneFileStayed = await UninstallCommand.whatFailed(partly, plan: plan, app: app)
 
-        #expect(nothingMoved[0] == "Couldn't move /Applications/Editor.app: not permitted")
+        #expect(nothingMoved[0] == "Couldn't move /Applications/Editor.app: macOS did not allow it and did not say why; drag it to the Trash in Finder")
         #expect(nothingMoved.contains("Editor stayed, so its files were left where they are."))
         // The app did move, so the only thing to say is which file did not.
         #expect(appWentAndOneFileStayed == ["Couldn't move /Users/me/Library/Caches/com.example.editor: changed since the scan"])
@@ -1674,7 +1674,7 @@ struct CommandLineTests {
 
         #expect(result.trashed.isEmpty)
         #expect(result.failures.map(\.url) == [bundle])
-        #expect(result.failures.map(\.reason) == [.notPermitted])
+        #expect(result.failures.map(\.reason) == [.needsAPermission])
         #expect(FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)), "a leftover moved although the app stayed")
         #expect(await AppManagement.state(after: result, appBundles: [bundle]) == .missing)
     }

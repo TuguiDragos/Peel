@@ -149,6 +149,10 @@ public struct TrashFailure: Sendable, Hashable {
         /// The copy that stays could not be read again, as on a disk that does not answer, so this one may be the last.
         case keptCopyNotRead
         case notPermitted
+        /// Its permissions, or those of its folder, keep this account from moving it, and Finder asks an administrator.
+        case needsAnAdministrator
+        /// macOS guards it, and Peel may be missing the permission it asks for, which Home shows.
+        case needsAPermission
         /// It is locked, as Finder's Get Info locks an item, so it cannot move until the lock is taken off.
         case locked
         case folderLocked
@@ -218,13 +222,13 @@ public struct TrashFailure: Sendable, Hashable {
 
 extension TrashFailure.Reason {
     /// Whether the refusal is about the item, which as it is now would be refused again, rather than about Peel's own
-    /// state: History it cannot read, or the helper it needs.
+    /// state: History it cannot read, or the helper or the permission it needs.
     public var isAboutTheItem: Bool {
         switch self {
-        case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .noTrashOnThisDisk,
-             .noRoomOnItsDisk, .diskNotConnected, .guarded(.diskDidNotAnswer), .linkOnTheWay: false
+        case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .needsAPermission,
+             .noTrashOnThisDisk, .noRoomOnItsDisk, .diskNotConnected, .guarded(.diskDidNotAnswer), .linkOnTheWay: false
         case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
-             .keptCopyNotRead, .notPermitted, .locked, .folderLocked, .movedWithoutATrace,
+             .keptCopyNotRead, .notPermitted, .needsAnAdministrator, .locked, .folderLocked, .movedWithoutATrace,
              .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
              .heldByAnotherAccount,
              .openForAnotherUser,
@@ -253,6 +257,8 @@ extension TrashFailure.Reason {
         case .notTheSameBytes: "not-the-same-bytes"
         case .keptCopyNotRead: "kept-copy-not-read"
         case .notPermitted: "not-permitted"
+        case .needsAnAdministrator: "needs-an-administrator"
+        case .needsAPermission: "needs-a-permission"
         case .locked: "locked"
         case .folderLocked: "folder-locked"
         case .needsHelper: "needs-helper"
@@ -311,6 +317,8 @@ extension TrashFailure.Reason {
         case "not-the-same-bytes": self = .notTheSameBytes
         case "kept-copy-not-read": self = .keptCopyNotRead
         case "not-permitted": self = .notPermitted
+        case "needs-an-administrator": self = .needsAnAdministrator
+        case "needs-a-permission": self = .needsAPermission
         case "locked": self = .locked
         case "folder-locked": self = .folderLocked
         case "needs-helper": self = .needsHelper
@@ -366,6 +374,8 @@ public enum RestoreFailure: Sendable, Hashable {
     case needsAppManagement
     /// macOS's privacy protection refused it.
     case notPermitted
+    /// The same, while Peel may be missing the permission macOS asks for, which Home shows.
+    case needsAPermission
     /// macOS keeps this process out of the Trash it is in until it has Full Disk Access.
     case needsFullDiskAccess
     case failed(String)
@@ -382,8 +392,8 @@ public enum RestoreFailure: Sendable, Hashable {
         switch self {
         case .missingFromTrash, .notAllowed, .notAllowedByTheHelper, .notInATrash, .changedOutsidePeel: true
         case .alreadyThere, .emptyFolderInItsPlace, .diskDidNotAnswer, .needsHelper, .locked, .folderLocked,
-             .folderGone, .needsAppManagement, .notPermitted, .needsFullDiskAccess, .failed, .replacementStays,
-             .guardedPlace:
+             .folderGone, .needsAppManagement, .notPermitted, .needsAPermission, .needsFullDiskAccess, .failed,
+             .replacementStays, .guardedPlace:
             false
         }
     }
@@ -746,7 +756,7 @@ public struct TrashService: Sendable {
                 refusals[app] = refusal
                 continue
             }
-            if let lock = Self.lock(on: app) ?? (FileAccess.isLocked(app) ? .notPermitted : nil) {
+            if let lock = Self.lock(on: app) ?? (FileAccess.isLocked(app) ? .needsAnAdministrator : nil) {
                 refusals[app] = lock
                 continue
             }
@@ -897,14 +907,7 @@ public struct TrashService: Sendable {
                     result.failures.append(TrashFailure(url: url, reason: .noTrashOnThisDisk))
                     return
                 }
-                let reason = Self.reason(for: error)
-                let lock = reason == .notPermitted ? Self.lock(on: url) : nil
-                let code: SystemError? = if case .failed = reason { SystemError(error) } else { nil }
-                let isAnotherTeamsApp = reason == .notPermitted && lock == nil && url.isNamedAsAnApp
-                    && teamOf(url).map { $0 != CodeSigning.currentTeam } == true
-                result.failures.append(TrashFailure(
-                    url: url, reason: lock ?? reason, error: code, isAnotherTeamsApp: isAnotherTeamsApp
-                ))
+                result.failures.append(failure(moving: url, error))
             }
         }
         // A job's file goes first, and the job stops with it, so a program only that job runs moves in this pass too.
@@ -924,6 +927,27 @@ public struct TrashService: Sendable {
         await forgetDomains(result.trashed.map(\.originalURL), owner)
         result.note(stopped)
         return result
+    }
+
+    /// Why `url` did not move. macOS answers a refused move with an error alone, so what keeps the item is read from
+    /// the disk too, here where the move ran.
+    private func failure(moving url: URL, _ error: any Error) -> TrashFailure {
+        let reason = Self.reason(for: error)
+        guard Self.isRefusal(reason) else {
+            let code: SystemError? = if case .failed = reason { SystemError(error) } else { nil }
+            return TrashFailure(url: url, reason: reason, error: code)
+        }
+        if let lock = Self.lock(on: url) { return TrashFailure(url: url, reason: lock) }
+        // The system's own lock (`schg`, `man chflags`) is an administrator's to take off too, and Finder asks for one.
+        guard reason == .notPermitted, !FileAccess.isLocked(url),
+              ParentAccess(url.deletingLastPathComponent()).whyItStays(url) != .beyondTheHelper
+        else { return TrashFailure(url: url, reason: .needsAnAdministrator) }
+        let isAnotherTeamsApp = url.isNamedAsAnApp && teamOf(url).map { $0 != CodeSigning.currentTeam } == true
+        let mayLackAPermission = isAnotherTeamsApp || FullDiskAccess.mayBeMissing()
+        return TrashFailure(
+            url: url, reason: mayLackAPermission ? .needsAPermission : .notPermitted,
+            isAnotherTeamsApp: isAnotherTeamsApp
+        )
     }
 
     /// Refuses an item no longer as its scan found it: with a folder on its way that is a link now, or with another
@@ -1633,7 +1657,11 @@ public struct TrashService: Sendable {
     /// privacy protection. Only the permissions are the helper's to pass.
     static func refusal(ofPuttingBackInto folder: URL, isProtectedByPrivacy: Bool) -> RestoreFailure? {
         if FileAccess.isLockedInFinder(folder) { return .folderLocked }
-        return isProtectedByPrivacy ? .notPermitted : nil
+        return isProtectedByPrivacy ? refusedByPrivacy : nil
+    }
+
+    private static var refusedByPrivacy: RestoreFailure {
+        FullDiskAccess.mayBeMissing() ? .needsAPermission : .notPermitted
     }
 
     /// The nearest folder on `item`'s way back that exists, as the kernel names it, which its Put Back writes into:
@@ -1686,10 +1714,10 @@ public struct TrashService: Sendable {
             } catch POSIXError.EEXIST {
                 return Self.alreadyThere(at: item.originalURL)
             } catch {
-                guard Self.reason(for: error) == .notPermitted else { return .failed(error.localizedDescription) }
+                guard Self.isRefusal(Self.reason(for: error)) else { return .failed(error.localizedDescription) }
                 // Refused by macOS rather than by the permissions, the helper couldn't do it either.
                 if FileAccess.isProtectedByPrivacy(item.trashedURL) {
-                    return AppBundleLayout.isAnApp(item.trashedURL) ? .needsAppManagement : .notPermitted
+                    return AppBundleLayout.isAnApp(item.trashedURL) ? .needsAppManagement : Self.refusedByPrivacy
                 }
             }
         }
@@ -1814,8 +1842,13 @@ public struct TrashService: Sendable {
         }
     }
 
-    /// The failure reason for an error a move threw. macOS does not say which permission is missing, so any
-    /// refusal is `.notPermitted`, and the caller decides what it means.
+    /// Whether macOS refused the move, rather than the move failing.
+    private static func isRefusal(_ reason: TrashFailure.Reason) -> Bool {
+        reason == .notPermitted || reason == .needsAnAdministrator
+    }
+
+    /// The failure reason for an error a move threw. Permissions and access control lists refuse with `EACCES`, while
+    /// macOS's privacy protection, a lock and anything else refuse with `EPERM`, and the caller finds out which.
     static func reason(for error: any Error) -> TrashFailure.Reason {
         if let refused = error as? RefusedOnceHeld { return .guarded(refused.refusal) }
         if error is MovedWithoutATrace { return .movedWithoutATrace }
@@ -1824,15 +1857,13 @@ public struct TrashService: Sendable {
         }
         let error = error as NSError
         if error.domain == NSCocoaErrorDomain, error.code == NSFileWriteOutOfSpaceError { return .noRoomOnItsDisk }
-        if error.domain == NSCocoaErrorDomain,
-           [NSFileWriteNoPermissionError, NSFileReadNoPermissionError].contains(error.code) {
-            return .notPermitted
-        }
         let codes = ([error] + error.underlyingErrors.map { $0 as NSError }).filter { $0.domain == NSPOSIXErrorDomain }
             .map(\.code)
         if codes.contains(where: { RemovalJournal.isOutOfRoom(Int32(clamping: $0)) }) { return .noRoomOnItsDisk }
-        if codes.contains(Int(EPERM)) || codes.contains(Int(EACCES)) { return .notPermitted }
-        return .failed(error.localizedDescription)
+        if codes.contains(Int(EACCES)) { return .needsAnAdministrator }
+        let isRefused = codes.contains(Int(EPERM)) || error.domain == NSCocoaErrorDomain
+            && [NSFileWriteNoPermissionError, NSFileReadNoPermissionError].contains(error.code)
+        return isRefused ? .notPermitted : .failed(error.localizedDescription)
     }
 
     /// Whether a move failed because nothing was at the item's path.

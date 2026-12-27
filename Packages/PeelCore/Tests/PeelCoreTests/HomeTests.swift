@@ -229,10 +229,12 @@ struct AccessTests {
         #expect(await state(signedBy: "OTHERTEAM1") == .granted)
         #expect(await state(signedBy: "PEELTEAM01") == nil)
 
-        let refused = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted, isAnotherTeamsApp: true)])
+        let refused = TrashResult(failures: [
+            TrashFailure(url: bundle, reason: .needsAPermission, isAnotherTeamsApp: true),
+        ])
         #expect(await AppManagement.state(after: refused, appBundles: [bundle]) == .missing)
         #expect(AppManagement.refused(refused.failures[0]), "the removal alert asks the same")
-        let ours = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted)])
+        let ours = TrashResult(failures: [TrashFailure(url: bundle, reason: .needsAPermission)])
         #expect(await AppManagement.state(after: ours, appBundles: [bundle]) == nil, "App Management guards only another team")
 
         let other = TrashResult(failures: [TrashFailure(url: bundle, reason: .failed("busy"), isAnotherTeamsApp: true)])
@@ -250,7 +252,7 @@ struct AccessTests {
             url: try directory.directory("Applications/Second.app"), bundleIdentifier: "org.example.second",
             name: "Second"
         )
-        let refused = { (url: URL) in TrashFailure(url: url, reason: .notPermitted, isAnotherTeamsApp: true) }
+        let refused = { (url: URL) in TrashFailure(url: url, reason: .needsAPermission, isAnotherTeamsApp: true) }
         let result = TrashResult(failures: [refused(leftover), refused(second.url)])
 
         #expect(AppManagement.refusedApp(among: [first, second], after: result)?.name == "Second")
@@ -272,39 +274,16 @@ struct AccessTests {
         #expect(readOnMain.withLock { $0 } == false, "a signature is read while the window can't answer")
     }
 
-    /// A bundle locked in Finder is refused with the same error, and turning App Management on changes nothing
-    /// for it: Home must not ask for a permission that is not what is missing.
-    @Test func aRefusalOfALockedBundleSaysNothing() async throws {
-        let directory = try TemporaryDirectory()
-        let bundle = try directory.directory("Applications/Locked.app")
-        let path = bundle.path(percentEncoded: false)
-        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
-        defer { chflags(path, 0) }
-        #expect(!AppManagement.isRefusedForWantOfPermission(bundle), "the removal alert must not ask for App Management either")
-
-        let refused = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted)])
-        #expect(await AppManagement.state(after: refused, appBundles: [bundle]) == nil)
-    }
-
-    /// A refusal where the account cannot write is about ownership, not App Management.
-    @Test(.permissionsHold) func aRefusalInAFolderThatCannotBeWrittenSaysNothing() async throws {
-        let directory = try TemporaryDirectory()
-        let bundle = try directory.directory("Locked/Example.app")
-        try directory.setPermissions(0o555, of: "Locked")
-        defer { try? directory.setPermissions(0o755, of: "Locked") }
-
-        let refused = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted)])
-        #expect(await AppManagement.state(after: refused, appBundles: [bundle]) == nil)
-    }
-
     @Test func callsRefusedRemovalsNotPermitted() {
         let denied = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
         #expect(TrashService.reason(for: denied) == .notPermitted)
-
-        let wrapped = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [
-            NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))
-        ])
-        #expect(TrashService.reason(for: wrapped) == .notPermitted)
+        func wrapped(_ code: Int, _ error: Int32) -> NSError {
+            NSError(domain: NSCocoaErrorDomain, code: code, userInfo: [
+                NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(error)),
+            ])
+        }
+        #expect(TrashService.reason(for: wrapped(NSFileWriteUnknownError, EPERM)) == .notPermitted)
+        #expect(TrashService.reason(for: wrapped(NSFileWriteNoPermissionError, EACCES)) == .needsAnAdministrator)
 
         let missing = NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)
         #expect(TrashService.reason(for: missing) != .notPermitted)

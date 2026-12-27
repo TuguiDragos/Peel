@@ -1193,6 +1193,10 @@ Every change is below, in detail.
 - What is on a network disk, such as a shared folder of a NAS, says that macOS keeps no Trash there, and is left alone
   on every page and in `peel`. It was selected and counted like any other, and refused only once you moved it. When
   your home folder is on a server, what is on that server still goes to your own Trash.
+- When macOS refuses a move, Peel finds out what it takes. Where your account cannot change a folder, or a rule keeps
+  the item, Finder asks for an administrator. Where Peel may be missing a permission, Home shows it, and the item stays
+  selected for when you turn it on. For anything else, Peel sends you to Finder. It sent you to Home every time, even
+  when nothing was missing there. A Put Back says the same.
 - While a quit waits for a move to end, the bar says that Peel quits after it.
 - When Peel cannot read your exclusions, History, or another list of its own, it says that it goes on once it can read
   the list again, such as after you correct the permissions of its file. It said that only Start Over helped, which
@@ -1368,6 +1372,8 @@ Every change is below, in detail.
 
 #### `peel`
 
+- When macOS refuses a move or a Put Back, `peel` says what it takes: an administrator, a permission that may be
+  missing, or Finder. It said only that it was not permitted.
 - A file that is itself a wallet, a signing key, a password database, or its key file is held back as `isAWallet` or
   `isAPasswordDatabase` in the JSON, and its line says that it is one, where both said that it holds one.
 - `peel leftovers` no longer says that Peel will not move an app already in the Trash, beside the line that what it left

@@ -221,6 +221,16 @@ func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
     try #require(status == 0)
 }
 
+/// Writes a rule that denies this account the right to delete `url` (`chmod +a`, `man chmod`), or takes the rules off.
+func denyDeletion(_ isDenied: Bool, of url: URL) throws {
+    let process = Process()
+    process.executableURL = URL(filePath: "/bin/chmod")
+    process.arguments = (isDenied ? ["+a", "\(NSUserName()) deny delete"] : ["-N"]) + [url.path(percentEncoded: false)]
+    try process.run()
+    process.waitUntilExit()
+    try #require(process.terminationStatus == 0)
+}
+
 func quarantineEvents(at url: URL, _ inserting: [String]) throws {
     let create = "CREATE TABLE LSQuarantineEvent (LSQuarantineEventIdentifier TEXT PRIMARY KEY NOT NULL, LSQuarantineTimeStamp REAL, LSQuarantineAgentBundleIdentifier TEXT, LSQuarantineAgentName TEXT, LSQuarantineDataURLString TEXT, LSQuarantineSenderName TEXT, LSQuarantineSenderAddress TEXT, LSQuarantineTypeNumber INTEGER, LSQuarantineOriginTitle TEXT, LSQuarantineOriginURLString TEXT, LSQuarantineOriginAlias BLOB)"
     let process = Process()

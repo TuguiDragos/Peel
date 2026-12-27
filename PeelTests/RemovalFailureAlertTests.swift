@@ -26,17 +26,14 @@ struct RemovalFailureAlertTests {
         #expect(details.filter { $0.contains("Example 30") }.count == 3)
     }
 
-    @Test func namesAppManagementOnlyForAnAppOfAnotherTeam() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let bundle = folder.appending(path: "Editor.app", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+    @Test func namesAppManagementOnlyForAnAppOfAnotherTeam() {
+        let bundle = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)
         let line = String(localized: "If Peel isn’t allowed under App Management, macOS won’t let it move another developer’s app to the Trash.")
 
         for isAnotherTeamsApp in [false, true] {
             let outcome = RemovalOutcome()
             outcome.report(TrashResult(failures: [
-                TrashFailure(url: bundle, reason: .notPermitted, isAnotherTeamsApp: isAnotherTeamsApp),
+                TrashFailure(url: bundle, reason: .needsAPermission, isAnotherTeamsApp: isAnotherTeamsApp),
             ]))
             #expect(RemovalFailureAlert.message(for: outcome).contains(line) == isAnotherTeamsApp)
         }
@@ -46,7 +43,7 @@ struct RemovalFailureAlertTests {
         let paths = (1...1_001).map { "/Users/someone/Library/Caches/org.example.item\($0)" }
         let outcome = RemovalOutcome()
         outcome.report(TrashResult(failures: paths.map { TrashFailure(url: URL(filePath: $0), reason: .notPermitted) }))
-        let reason = TrashFailure.Reason.notPermitted.explanation
+        let reason = TrashFailure.Reason.notPermitted.explanation(for: paths.count)
 
         let paragraphs = RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
         #expect(paragraphs.count == 1, "\(paragraphs)")
@@ -167,7 +164,8 @@ struct RemovalFailureAlertTests {
     }
 
     @Test func aReasonThatNamesNoItemReadsTheSameAboveSeveral() {
-        #expect(TrashFailure.Reason.notPermitted.explanation(for: 3) == TrashFailure.Reason.notPermitted.explanation)
+        let needsAPermission = TrashFailure.Reason.needsAPermission
+        #expect(needsAPermission.explanation(for: 3) == needsAPermission.explanation)
         let unavailable = FixedSentence.helperUnavailable.english
         #expect(TrashFailure.Reason.failed(unavailable).explanation(for: 3) == FixedSentence.translated(unavailable))
         #expect(RestoreFailure.needsAppManagement.explanation(for: 3) == RestoreFailure.needsAppManagement.explanation)

@@ -113,9 +113,11 @@ struct TrashServiceTests {
             }
         ) { _ in throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError) }
 
-        let result = await service.trash([ours, theirs, notes])
+        let result = await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([], closedWith: .granted)) {
+            await service.trash([ours, theirs, notes])
+        }
 
-        #expect(result.failures.map(\.reason) == [.notPermitted, .notPermitted, .notPermitted])
+        #expect(result.failures.map(\.reason) == [.notPermitted, .needsAPermission, .notPermitted])
         #expect(result.failures.filter(\.isAnotherTeamsApp).map(\.url) == [theirs])
         #expect(asked.withLock { $0 } == [ours, theirs], "a signature is read only for an app")
     }
@@ -1292,7 +1294,7 @@ struct TrashServiceTests {
         let result = await service.trash([file])
 
         #expect(result.trashed.isEmpty)
-        #expect(result.failures.map(\.reason) == [.notPermitted])
+        #expect(result.failures.map(\.reason) == [.needsAnAdministrator])
         #expect(file.isThere)
     }
 
@@ -1404,8 +1406,15 @@ struct TrashServiceTests {
         let directory = try TemporaryDirectory()
         let downloads = try directory.directory("home/Downloads")
 
-        #expect(TrashService.refusal(ofPuttingBackInto: downloads, isProtectedByPrivacy: true) == .notPermitted)
-        #expect(TrashService.refusal(ofPuttingBackInto: downloads, isProtectedByPrivacy: false) == nil)
+        func refusal(_ access: AccessState, isProtectedByPrivacy: Bool = true) -> RestoreFailure? {
+            FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([], closedWith: access)) {
+                TrashService.refusal(ofPuttingBackInto: downloads, isProtectedByPrivacy: isProtectedByPrivacy)
+            }
+        }
+
+        #expect(refusal(.granted) == .notPermitted)
+        #expect(refusal(.missing) == .needsAPermission)
+        #expect(refusal(.missing, isProtectedByPrivacy: false) == nil)
     }
 
     @Test func aFolderLockedBehindALinkOnTheWayBackIsSaidSo() async throws {
