@@ -677,10 +677,13 @@ Applications sit directly in `Peel/Views/`, beside the views every page shares: 
 selected, and `RemovalBar` for the button that moves the selection.
 
 The list of apps follows the folders it is read from (`AppCatalog.changes(in:)`, over FSEvents), with or without a
-window. Only a change a reading can see counts: an app up to 3 levels down, the folder of its Info.plist and that file,
-or a folder that came or went on the way there (`AppCatalog.isSeen`). A log or a database written beside an app or
-inside it starts no reading. While readings find nothing new they come further apart, up to a minute (`ReadingPace`).
+window. Only a change a reading can see counts: one inside an app up to 3 levels down, or a folder that came or went on
+the way there (`AppCatalog.isSeen`). A log or a database written beside an app starts no reading. While readings find
+nothing new, as when an app keeps writing in its own bundle, they come further apart, up to a minute (`ReadingPace`).
 Peel also reads the list each time it comes forward.
+
+What Peel read of an app is kept until something in the app changes, however deep (`AppCatalog.whatChanged(in:)`). The
+page of an app is made anew when a reading says anything else about it.
 
 On the pages that free space (Orphaned Files, Space, Developer, Build Artifacts, Installers and Backups, Duplicates,
 and File Search) the selection travels. What is selected on every such page the person has opened stays selected, and

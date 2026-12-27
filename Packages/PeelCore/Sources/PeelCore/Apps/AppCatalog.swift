@@ -282,33 +282,56 @@ public enum AppCatalog {
 
     /// A cache of what was read about each bundle. Reading a bundle costs its `Info.plist`, its signature, its
     /// Mach-O header, and a Spotlight query, and the catalog is read again when Peel comes forward and on every
-    /// change in the app folders. Three `stat` calls tell whether a bundle changed. When it did not, only the
-    /// date it was last opened is read again, since that can change while the bundle stays the same.
+    /// change in the app folders. Three `stat` calls and the watch of the folders tell whether a bundle changed. When
+    /// it did not, only the date it was last opened is read again, which can change while the bundle stays the same.
     private enum Reading {
         private struct Identity: Hashable {
             let bundle: Date?
             let contents: Date?
             let info: Date?
             let size: Int64
+            /// How many changes the watch had heard of by then: a file rewritten deep in a bundle moves no date above.
+            let changes: Int
         }
 
-        private static let known = Mutex<[String: (identity: Identity, app: InstalledApp)]>([:])
+        private struct Kept {
+            var changes = 0
+            var reading: (identity: Identity, app: InstalledApp)?
+
+            var isCurrent: Bool { reading?.identity.changes == changes }
+        }
+
+        private static let known = Mutex<[String: Kept]>([:])
 
         static func of(_ bundle: URL, home: URL) -> InstalledApp? {
             let path = PathPattern.comparablePath(of: bundle)
-            let identity = identity(of: bundle)
-            if let remembered = known.withLock({ $0[path] }), remembered.identity == identity {
+            let kept = known.withLock { known in
+                let kept = known[path] ?? Kept()
+                known[path] = kept
+                return kept
+            }
+            let identity = identity(of: bundle, after: kept.changes)
+            if let remembered = kept.reading, remembered.identity == identity {
                 let runningVersion = AppInspector.runningVersion(of: remembered.app, home: home)
                 var app = remembered.app.withRunningVersion(runningVersion)
                 if let use = AppInspector.use(of: bundle) {
                     app = app.withUse(lastUsedDate: use.lastUsedDate, isUseRecorded: use.isRecorded)
-                    known.withLock { $0[path] = (identity, app) }
+                    known.withLock { $0[path]?.reading = (identity, app) }
                 }
                 return app
             }
             guard let app = AppInspector.inspect(bundle, home: home) else { return nil }
-            known.withLock { $0[path] = (identity, app) }
+            known.withLock { $0[path]?.reading = (identity, app) }
             return app
+        }
+
+        /// Has the app at `path`, or every app inside it, read again at the next reading.
+        static func noteAChange(to path: String) {
+            known.withLock { known in
+                let isAnApp = PathComponents.isNamedAsAnApp(path)
+                let bundles = isAnApp ? [path] : known.keys.filter { PathComponents.isPath($0, inside: path) }
+                for bundle in bundles { known[bundle]?.changes += 1 }
+            }
         }
 
         /// Forgets every bundle in `directories` that is not in `bundles`, such as an app that was removed or moved.
@@ -317,17 +340,18 @@ public enum AppCatalog {
             let paths = Set(bundles.map(PathPattern.comparablePath))
             let folders = directories.map(PathPattern.comparablePath)
             known.withLock { known in
-                known = known.filter { path, _ in
-                    paths.contains(path) || !folders.contains { PathComponents.isPath(path, atOrInside: $0) }
+                for path in known.keys where !paths.contains(path)
+                    && folders.contains(where: { PathComponents.isPath(path, atOrInside: $0) }) {
+                    known[path]?.reading = nil
                 }
             }
         }
 
         static func remembers(_ bundle: URL) -> Bool {
-            known.withLock { $0[PathPattern.comparablePath(of: bundle)] != nil }
+            known.withLock { $0[PathPattern.comparablePath(of: bundle)]?.isCurrent == true }
         }
 
-        private static func identity(of bundle: URL) -> Identity {
+        private static func identity(of bundle: URL, after changes: Int) -> Identity {
             let contents = AppBundleLayout(of: bundle).infoFolder
             let info = contents.appending(path: "Info.plist")
             let values = try? info.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
@@ -335,7 +359,8 @@ public enum AppCatalog {
                 bundle: written(at: bundle),
                 contents: written(at: contents),
                 info: values?.contentModificationDate,
-                size: Int64(values?.fileSize ?? 0)
+                size: Int64(values?.fileSize ?? 0),
+                changes: changes
             )
         }
 
@@ -363,30 +388,41 @@ public enum AppCatalog {
     /// about when it was last opened: that changes every time an app is opened, and says nothing about what is
     /// installed. Both are in the order `sorted` keeps.
     public static func listsTheSameApps(_ reading: [InstalledApp], as listed: [InstalledApp]) -> Bool {
-        reading.count == listed.count
-            && zip(reading, listed).allSatisfy { read, known in
-                read.withUse(lastUsedDate: nil, isUseRecorded: true)
-                    == known.withUse(lastUsedDate: nil, isUseRecorded: true)
-            }
+        reading.map(\.apartFromItsUse) == listed.map(\.apartFromItsUse)
     }
 
     public static func changes(in directories: [URL]) async -> AsyncStream<Void> {
-        await FolderWatch.changes(in: directories, counting: isSeen)
+        await FolderWatch.changes(in: directories) { change in
+            if let path = whatChanged(in: change) { Reading.noteAChange(to: path) }
+            return isSeen(change)
+        }
     }
 
-    /// Whether a reading can see `change`: an app or a folder it walks, or what tells it that an app is another build,
-    /// the dates of the app, of the folder of its Info.plist, and of that file (`Reading.Identity`).
+    /// The app that `change` is inside or that came or went, or a folder of apps that did, so that nothing read about
+    /// it stands. Not an app only written on, as macOS writes on one each time it is opened.
+    static func whatChanged(in change: FolderWatch.Change) -> String? {
+        let cameOrWent = change.cameOrWent || change.tellsOnlyWhereToLook
+        var names = change.names[...]
+        if let app = indexOfTheApp(in: change.names) {
+            guard cameOrWent || app + 1 < names.count else { return nil }
+            names = names.prefix(app + 1)
+        } else {
+            guard cameOrWent, !change.isAFile, names.count < depth else { return nil }
+        }
+        return ([change.folder] + names).joined(separator: "/")
+    }
+
+    private static func indexOfTheApp(in names: [String]) -> Int? {
+        names.prefix(depth).firstIndex(where: PathComponents.isNamedAsAnApp)
+    }
+
+    /// Whether a reading can see `change`: an app, anything inside one, or a folder it walks.
     static func isSeen(_ change: FolderWatch.Change) -> Bool {
         guard !change.tellsOnlyWhereToLook else { return true }
         let names = change.names
-        let app = names.prefix(depth).firstIndex(where: PathComponents.isNamedAsAnApp)
+        let app = indexOfTheApp(in: names)
         guard !names.prefix(app.map { $0 + 1 } ?? depth).contains(where: { $0.hasPrefix(".") }) else { return false }
-        guard let app else { return names.count <= depth && !change.isAFile }
-        let inside = names.dropFirst(app + 1)
-        // The Info.plist is in `Contents`, or in the app inside `Wrapper` (`AppBundleLayout`).
-        let infoFolder = inside.first == "Wrapper" ? 2 : 1
-        return inside.count <= infoFolder
-            || inside.count == infoFolder + 1 && (inside.last == "Info.plist" || change.cameOrWent)
+        return app != nil || names.count <= depth && !change.isAFile
     }
 
     /// How many levels below each folder apps are looked for.

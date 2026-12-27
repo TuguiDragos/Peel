@@ -259,21 +259,14 @@ struct ToolPage: View {
         }
     }
 
-    /// What makes a page a new page: where the app is, and which build of it is there.
-    struct AppPage: Hashable {
-        let path: String
-        let build: InstalledApp.Build
-    }
-
-    static func page(of app: InstalledApp) -> AppPage {
-        AppPage(path: app.id.path(percentEncoded: false), build: app.build)
-    }
+    /// What makes a page a new page: anything a reading says anew about the app, but when it was last opened.
+    static func page(of app: InstalledApp) -> InstalledApp { app.apartFromItsUse }
 
     private var applicationDetail: some View {
         PageOfChoice(library.shown) { shown in
             let apps = library.apps(shown)
             if let app = apps.first, apps.count == 1 {
-                // Keyed to the build, not only to the path: a page keeps the app it was made with, so after an
+                // Keyed to all that was read, not only to the path: a page keeps the app it was made with, so after an
                 // upgrade made elsewhere it would show the old version, and Rescan would ask about that one.
                 AppDetailView(app: app, choicesByHand: library.choicesByHand)
                     .id(Self.page(of: app))

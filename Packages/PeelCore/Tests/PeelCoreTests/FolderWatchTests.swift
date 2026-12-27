@@ -71,13 +71,31 @@ struct FolderWatchTests {
         #expect(await firstChange(of: changes, within: .seconds(2)) == false, "a change was reported out of nothing")
     }
 
+    /// `cp` writes an app one file at a time, and its program can come after the Info.plist.
+    @Test(.timeLimit(.minutes(20))) func hearsTheProgramOfAnAppReadBeforeItCame() async throws {
+        let directory = try TemporaryDirectory()
+        let info = ["CFBundleIdentifier": "org.example.tool", "CFBundleExecutable": "Tool"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: directory.file("watched/Tool.app/Contents/Info.plist"))
+        let program = try directory.directory("watched/Tool.app/Contents/MacOS").appending(path: "Tool")
+        let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
+        let changes = await AppCatalog.changes(in: [folder])
+        #expect(await AppCatalog.installedApps(in: [folder]).map(\.architectures) == [[]])
+
+        try FileManager.default.copyItem(at: URL(filePath: "/bin/cat"), to: program)
+
+        for await _ in changes {
+            let read = await AppCatalog.installedApps(in: [folder])
+            if read.first?.architectures.contains(.arm64) == true { break }
+        }
+    }
+
     /// XAMPP and MAMP keep the logs and databases of their servers in `/Applications`, beside their apps.
     @Test func staysSilentWhileAProgramWritesWhereNoReadingLooks() async throws {
         let directory = try TemporaryDirectory()
         let written = [
             try directory.file("watched/Server/logs/access.log"),
             try directory.file("watched/Server/data/db/tables/words.db"),
-            try directory.file("watched/Tool.app/Contents/Resources/log.txt"),
         ]
         let witness = try Witness(quality: .utility)
         let setup = await FolderWatch.changes(in: [directory.url])
@@ -102,14 +120,20 @@ struct FolderWatchTests {
 
     private enum Item { case folder, file, link }
 
-    private func isSeen(_ path: String, _ item: Item, _ what: Int) -> Bool {
+    private func change(_ path: String, _ item: Item, _ what: Int) -> FolderWatch.Change {
         let kind = switch item {
         case .folder: kFSEventStreamEventFlagItemIsDir
         case .file: kFSEventStreamEventFlagItemIsFile
         case .link: kFSEventStreamEventFlagItemIsSymlink
         }
-        let names = path.split(separator: "/").map(String.init)
-        return AppCatalog.isSeen(FolderWatch.Change(names: names, flags: FSEventStreamEventFlags(kind | what)))
+        return FolderWatch.Change(
+            folder: "/Applications", names: path.split(separator: "/").map(String.init),
+            flags: FSEventStreamEventFlags(kind | what)
+        )
+    }
+
+    private func isSeen(_ path: String, _ item: Item, _ what: Int) -> Bool {
+        AppCatalog.isSeen(change(path, item, what))
     }
 
     @Test func countsWhatAReadingOfTheAppsSees() {
@@ -122,7 +146,7 @@ struct FolderWatchTests {
         #expect(isSeen("Suite/Tools", .folder, kFSEventStreamEventFlagItemRemoved))
         #expect(isSeen("Tool.app/Contents", .folder, kFSEventStreamEventFlagItemRenamed))
         #expect(isSeen("Tool.app/Contents/Info.plist", .file, modified))
-        #expect(isSeen("Tool.app/Contents/Helpers", .folder, created))
+        #expect(isSeen("Tool.app/Contents/Resources/uninstall.sh", .file, modified))
         #expect(isSeen("Game.app/WrappedBundle", .link, created))
         #expect(isSeen("Game.app/Wrapper/Game.app/Info.plist", .file, modified))
         #expect(isSeen("", .folder, kFSEventStreamEventFlagItemInodeMetaMod))
@@ -131,15 +155,32 @@ struct FolderWatchTests {
     }
 
     @Test func passesOverWhatNoReadingOfTheAppsSees() {
-        let created = kFSEventStreamEventFlagItemCreated, modified = kFSEventStreamEventFlagItemModified
+        let created = kFSEventStreamEventFlagItemCreated
 
         #expect(!isSeen("Server/logs/access.log", .file, created))
         #expect(!isSeen("Suite/Tools/Deep/New.app", .folder, created))
         #expect(!isSeen("Server/data/db/tables", .folder, created))
-        #expect(!isSeen("Tool.app/Contents/state.db", .file, modified))
-        #expect(!isSeen("Tool.app/Contents/Resources/log", .file, created))
-        #expect(!isSeen("Tool.app/Contents/Helpers/Info.plist", .file, modified))
         #expect(!isSeen(".Trashes/501/Old.app", .folder, created))
+    }
+
+    @Test func tellsWhichAppsAreToBeReadAgain() {
+        func whatChanged(_ path: String, _ item: Item, _ what: Int) -> String? {
+            AppCatalog.whatChanged(in: change(path, item, what))
+        }
+        let created = kFSEventStreamEventFlagItemCreated, modified = kFSEventStreamEventFlagItemModified
+        let renamed = kFSEventStreamEventFlagItemRenamed, lost = kFSEventStreamEventFlagMustScanSubDirs
+
+        #expect(whatChanged("Tool.app/Contents/Resources/uninstall.sh", .file, modified) == "/Applications/Tool.app")
+        #expect(whatChanged("Suite/Tool.app/Contents/MacOS/Tool", .file, created) == "/Applications/Suite/Tool.app")
+        #expect(whatChanged("Suite/Tool.app", .folder, renamed) == "/Applications/Suite/Tool.app")
+        #expect(whatChanged("Suite", .folder, renamed) == "/Applications/Suite")
+        #expect(whatChanged("Suite/Tool.app/Contents/Resources", .folder, lost) == "/Applications/Suite/Tool.app")
+        #expect(whatChanged("", .folder, lost) == "/Applications")
+
+        #expect(whatChanged("Tool.app", .folder, kFSEventStreamEventFlagItemXattrMod) == nil, "opened, not changed")
+        #expect(whatChanged("Suite", .folder, kFSEventStreamEventFlagItemInodeMetaMod) == nil)
+        #expect(whatChanged("notes.txt", .file, created) == nil)
+        #expect(whatChanged("Server/logs/2026/access.log", .file, created) == nil, "no app is that deep")
     }
 
     /// Adobe and Setapp keep their apps a folder or two down (`/Applications/Setapp/Foo.app`), where the

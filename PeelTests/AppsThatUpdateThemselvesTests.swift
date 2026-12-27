@@ -75,15 +75,17 @@ import Testing
         }
     }
 
-    @Test func aPageIsMadeAnewForAnotherBuildAndForNothingElse() {
+    @Test func aPageIsMadeAnewForWhatIsReadAnewButNotWhenTheAppIsOpened() {
         func app(
             version: String = "1.15.0", running: String? = nil, build: String = "100", team: String? = "ABCDE12345",
-            architectures: Set<Architecture> = [.arm64], opened: Date? = nil
+            carrying embedded: [String] = [], architectures: Set<Architecture> = [.arm64], opened: Date? = nil,
+            isSealIntact: Bool? = true
         ) -> InstalledApp {
             InstalledApp(
                 url: URL(filePath: "/Applications/Jotter.app"), bundleIdentifier: "org.example.jotter", name: "Jotter",
                 version: version, runningVersion: running, buildVersion: build, teamIdentifier: team,
-                architectures: architectures, lastUsedDate: opened
+                embeddedBundleIdentifiers: embedded, architectures: architectures, lastUsedDate: opened,
+                isSealIntact: isSealIntact
             )
         }
         let page = ToolPage.page(of: app())
@@ -93,6 +95,8 @@ import Testing
         #expect(ToolPage.page(of: app(build: "101")) != page)
         #expect(ToolPage.page(of: app(team: "ZYXWV98765")) != page)
         #expect(ToolPage.page(of: app(architectures: [.arm64, .x86_64])) != page)
+        #expect(ToolPage.page(of: app(carrying: ["org.example.jotter.helper"])) != page)
+        #expect(ToolPage.page(of: app(isSealIntact: false)) != page)
         #expect(ToolPage.page(of: app(opened: .now)) == page)
     }
 

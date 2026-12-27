@@ -320,6 +320,56 @@ struct AppInspectorTests {
         #expect(third == second)
     }
 
+    enum FolderOfApps: String, CaseIterable {
+        case itself = "Real/Apps"
+        case aLinkToIt = "Link to Apps"
+        case belowALink = "Link to Real/Apps"
+    }
+
+    /// A file rewritten below `Contents`, as a job is here, moves none of the dates a reading compares, whether its app
+    /// stays in place or goes away with its folder and comes back.
+    @Test(.timeLimit(.minutes(20)), arguments: FolderOfApps.allCases, [false, true])
+    func readsABundleAgainOnceSomethingDeepInsideItChanged(folder: FolderOfApps, whileAway: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        for (app, identifier) in [("Suite/Tide", "org.example.tide"), ("Calm", "org.example.calm")] {
+            let info = "Real/Apps/\(app).app/Contents/Info.plist"
+            try plist(["CFBundleIdentifier": identifier], at: info, in: directory)
+        }
+        let agent = "Tide.app/Contents/Library/LaunchAgents/agent.plist"
+        try plist(["Label": "org.example.job.0"], at: "Real/Apps/Suite/" + agent, in: directory)
+        for (link, target) in [("Link to Apps", "Real/Apps"), ("Link to Real", "Real")] {
+            let link = directory.url.appending(path: link).path(percentEncoded: false)
+            try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: target)
+        }
+        let suite = directory.url.appending(path: "Real/Apps/Suite", directoryHint: .isDirectory)
+        let away = directory.url.appending(path: "Suite", directoryHint: .isDirectory)
+        let watched = directory.url.appending(path: folder.rawValue, directoryHint: .isDirectory)
+        let changes = await AppCatalog.changes(in: [watched])
+        func app(_ name: String) async throws -> InstalledApp {
+            let apps = await AppCatalog.installedApps(in: [watched])
+            return try #require(apps.first { $0.bundleIdentifier == "org.example." + name })
+        }
+
+        // Twice, since the watch can first tell of what was made just before it began.
+        var calm: InstalledApp?
+        for label in ["org.example.job.1", "org.example.job.2"] {
+            let tide = try await app("tide")
+            calm = try await app("calm")
+            let rewritten = try PropertyListSerialization.data(fromPropertyList: ["Label": label], format: .xml, options: 0)
+            if whileAway { try FileManager.default.moveItem(at: suite, to: away) }
+            let job = try FileHandle(forWritingTo: (whileAway ? away : suite).appending(path: agent))
+            try job.truncate(atOffset: 0)
+            try job.write(contentsOf: rewritten)
+            try job.close()
+            if whileAway { try FileManager.default.moveItem(at: away, to: suite) }
+            while AppCatalog.remembers(tide.url) { try await Task.sleep(for: .milliseconds(10)) }
+        }
+
+        #expect(AppCatalog.remembers(try #require(calm).url), "an app nothing changed in is read again")
+        #expect(try await app("tide").embeddedBundleIdentifiers == ["org.example.job.2"])
+        withExtendedLifetime(changes) {}
+    }
+
     /// The system apps are read on their own, and reading them must not forget what the Applications folders hold.
     @Test func readingSomeFoldersForgetsOnlyWhatLeftThem() async throws {
         let directory = try TemporaryDirectory()

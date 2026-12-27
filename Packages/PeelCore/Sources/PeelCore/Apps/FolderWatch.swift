@@ -7,6 +7,8 @@ import Synchronization
 /// launch would soon be out of date.
 enum FolderWatch {
     struct Change {
+        /// The watched folder, past any link that leads to it, as listing the folder names what is in it.
+        let folder: String
         /// The names from the watched folder down to the item, none for the folder itself.
         let names: [String]
         let flags: FSEventStreamEventFlags
@@ -91,18 +93,22 @@ enum FolderWatch {
             { stream, info, count, paths, flags, _ in
                 guard let info else { return }
                 let listener = Unmanaged<Listener>.fromOpaque(info).takeUnretainedValue()
-                let watched = (FSEventStreamCopyPathsBeingWatched(stream) as? [String])?.first.map(PathComponents.of)
+                let watched = (FSEventStreamCopyPathsBeingWatched(stream) as? [String])?.first
+                let folder = watched.map { PathPattern.comparablePath(of: URL(filePath: $0)) }
+                let top = watched.map(PathComponents.of)
                 let changed = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
-                let somethingCounts = (0..<count).contains { index in
+                // Asked about every change, also once one counts: whoever is asked may keep note of the others.
+                let counted = (0..<count).filter { index in
                     // The end of the events from before the stream began is no change of its own.
                     guard flags[index] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) == 0 else {
                         return false
                     }
                     let names = PathComponents.of(String(cString: changed[index]))
-                    guard let watched, names.starts(with: watched) else { return true }
-                    return listener.counts(Change(names: Array(names.dropFirst(watched.count)), flags: flags[index]))
+                    guard let folder, let top, names.starts(with: top) else { return true }
+                    let inside = Array(names.dropFirst(top.count))
+                    return listener.counts(Change(folder: folder, names: inside, flags: flags[index]))
                 }
-                if somethingCounts { listener.continuation.yield() }
+                if !counted.isEmpty { listener.continuation.yield() }
             },
             &context,
             [PathPattern.locatedWithoutOpening(path) ?? path] as CFArray,

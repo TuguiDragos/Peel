@@ -61,8 +61,8 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     /// uninstall script, or a package `installer` runs.
     public let isSealIntact: Bool?
 
-    /// What tells one build of the app at a path from another, for a reading of the apps and for the app's page alike.
-    public struct Build: Hashable, Sendable {
+    /// What tells one build of the app at a path from another.
+    private struct Build: Hashable {
         let version: String?
         let runningVersion: String?
         let buildVersion: String?
@@ -70,7 +70,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         let teamIdentifier: String?
     }
 
-    public var build: Build {
+    private var build: Build {
         Build(
             version: version, runningVersion: runningVersion, buildVersion: buildVersion,
             architectures: architectures, teamIdentifier: teamIdentifier
@@ -193,6 +193,9 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         copy.isUseRecorded = isRecorded
         return copy
     }
+
+    /// What a reading says of the app, but for its use: opening an app changes nothing that is installed.
+    public var apartFromItsUse: InstalledApp { withUse(lastUsedDate: nil, isUseRecorded: true) }
 
     /// Returns a copy with the version the app runs, which can change while the bundle stays the same.
     func withRunningVersion(_ version: String?) -> InstalledApp {

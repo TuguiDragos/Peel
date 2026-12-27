@@ -711,6 +711,9 @@ Every change is below, in detail.
 - While a program keeps writing in `/Applications` or in a folder you added, as the servers of XAMPP and MAMP do with
   their logs, Peel no longer reads every app again about once every 2 seconds, with or without a window. It reads them
   when an app or a folder of apps changes.
+- Peel notices a change anywhere inside an app. When a file in one of its inner folders changed, such as the one that
+  names its background item, Peel went by what it had read before until you opened it again. An Intel app copied in
+  Terminal could also stay without the Intel mark on its page.
 
 #### Orphaned Files
 
