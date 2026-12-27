@@ -7,7 +7,6 @@ struct ReleaseNotesView: View {
     let notes: ReleaseNotes
     /// The version the notes are for, which the popover is titled with.
     let version: String
-    @State private var blocks: [ReleaseNotes.Block] = []
     @State private var isTall = false
 
     nonisolated private static let shortHeight: CGFloat = 132
@@ -16,12 +15,12 @@ struct ReleaseNotesView: View {
     private static let shownBlocks = 10
 
     private var isLong: Bool {
-        isTall || blocks.count > Self.shownBlocks
+        isTall || notes.blocks.count > Self.shownBlocks
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ReleaseNotesBlocks(blocks: blocks.prefix(Self.shownBlocks))
+            ReleaseNotesBlocks(blocks: notes.blocks.prefix(Self.shownBlocks))
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: Bool.self) { $0.size.height > Self.shortHeight } action: { isTall = $0 }
                 .frame(maxHeight: isLong ? Self.shortHeight : nil, alignment: .top)
@@ -38,34 +37,17 @@ struct ReleaseNotesView: View {
                     }
                 }
             if isLong {
-                AllReleaseNotesButton(title: "Show More\u{2026}", version: version, blocks: blocks)
+                ReleaseNotesButton(title: "Show More\u{2026}", notes: notes, version: version)
             }
         }
         .font(.callout)
-        // Reading HTML takes a moment, so it is read away from the page and only again when the notes change.
-        .task(id: notes) {
-            blocks = await notes.blocks()
-        }
     }
 }
 
 struct ReleaseNotesButton: View {
+    var title: LocalizedStringResource = "Release Notes"
     let notes: ReleaseNotes
     let version: String
-    @State private var blocks: [ReleaseNotes.Block] = []
-
-    var body: some View {
-        AllReleaseNotesButton(title: "Release Notes", version: version, blocks: blocks)
-            .task(id: notes) {
-                blocks = await notes.blocks()
-            }
-    }
-}
-
-private struct AllReleaseNotesButton: View {
-    let title: LocalizedStringResource
-    let version: String
-    let blocks: [ReleaseNotes.Block]
     @State private var isShowing = false
 
     var body: some View {
@@ -79,7 +61,7 @@ private struct AllReleaseNotesButton: View {
         // A popover, not a sheet: a sheet dims the window, which makes SwiftUI measure every row on screen again as it
         // opens and again as it closes.
         .popover(isPresented: $isShowing, arrowEdge: .bottom) {
-            AllReleaseNotes(version: version, blocks: blocks)
+            AllReleaseNotes(version: version, blocks: notes.blocks)
                 .environment(\.isAtRest, false)
         }
     }

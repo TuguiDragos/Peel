@@ -274,7 +274,7 @@ struct AppcastTests {
     }
 
 
-    @Test func readsTheNotesAFeedWritesInsideAnItem() async throws {
+    @Test func readsTheNotesAFeedWritesInsideAnItem() throws {
         let feed = """
         <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
         <description>The channel's own words</description>
@@ -283,18 +283,18 @@ struct AppcastTests {
         </item></channel></rss>
         """
 
-        #expect(try await #require(latestItem(in: feed)).notes() == ReleaseNotes("<ul><li>New search</li></ul>", format: .html))
+        #expect(try #require(latestItem(in: feed)).notes == ReleaseNotes("<ul><li>New search</li></ul>", format: .html))
     }
 
     @Test(arguments: [("plain-text", ReleaseNotes.Format.plainText), ("Markdown", .markdown), ("html", .html)])
-    func readsTheFormatAFeedGivesItsNotes(_ name: String, _ format: ReleaseNotes.Format) async throws {
+    func readsTheFormatAFeedGivesItsNotes(_ name: String, _ format: ReleaseNotes.Format) throws {
         let feed = """
         <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>
         <sparkle:version>2</sparkle:version><description sparkle:format="\(name)">New search</description>
         </item></channel></rss>
         """
 
-        #expect(try await #require(latestItem(in: feed)).notes()?.format == format)
+        #expect(try #require(latestItem(in: feed)).descriptionFormat == format)
     }
 
     @Test func picksTheNotesInTheReadersLanguage() {
@@ -409,15 +409,18 @@ struct ElectronUpdaterTests {
     }
 
     @Test func readsTheNotesAnElectronFeedWrites() {
-        func notes(_ line: String) -> String? {
-            ElectronUpdater.releaseNotes(fromFeed: "version: 2.0\n\(line)files:\n  - url: a.zip\n")?.text
+        func notes(_ line: String) -> ReleaseNotes? {
+            ElectronUpdater.releaseNotes(fromFeed: "version: 2.0\n\(line)files:\n  - url: a.zip\n")
+        }
+        func markdown(_ text: String) -> ReleaseNotes? {
+            ReleaseNotes(text, format: .markdown)
         }
 
-        #expect(notes("releaseNotes: Fixed a crash\n") == "Fixed a crash")
-        #expect(notes("releaseNotes: 'It''s fixed'\n") == "It's fixed")
-        #expect(notes("releaseNotes: \"Line one\\nLine \\\"two\\\"\"\n") == "Line one\nLine \"two\"")
-        #expect(notes("releaseNotes: |-\n  ## 2.0\n  - One\n\n  - Two\n") == "## 2.0\n- One\n\n- Two")
-        #expect(notes("releaseNotes: >-\n  One line\n  goes on\n") == "One line goes on")
+        #expect(notes("releaseNotes: Fixed a crash\n") == markdown("Fixed a crash"))
+        #expect(notes("releaseNotes: 'It''s fixed'\n") == markdown("It's fixed"))
+        #expect(notes("releaseNotes: \"Line one\\nLine \\\"two\\\"\"\n") == markdown("Line one\nLine \"two\""))
+        #expect(notes("releaseNotes: |-\n  ## 2.0\n  - One\n\n  - Two\n") == markdown("## 2.0\n- One\n\n- Two"))
+        #expect(notes("releaseNotes: >-\n  One line\n  goes on\n") == markdown("One line goes on"))
         #expect(notes("") == nil)
     }
 }

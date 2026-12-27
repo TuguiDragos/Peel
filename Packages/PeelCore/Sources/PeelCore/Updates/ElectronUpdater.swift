@@ -193,7 +193,7 @@ enum ElectronUpdater {
         default:
             notes = value
         }
-        return ReleaseNotes(markdown: notes)
+        return ReleaseNotes(notes, format: .markdown)
     }
 
     /// A block scalar's lines without their common indentation: kept as lines for `|`, and folded into paragraphs

@@ -608,6 +608,12 @@ Every change is below, in detail.
 - An update check, a check by Homebrew, or a look for release notes dated later than now, as when the clock was set
   ahead, no longer keeps Peel from asking again or makes an old answer read as up to date, and an app that loses
   its signature then is still reported.
+- Peel reads the release notes of an update once, as they come, in a time that grows only with their length. HTML with
+  many font tags left open kept a processor busy for up to a minute and took over a gigabyte of memory, at each check
+  of that app and each time its page opened.
+- Release notes show where Peel found none to show, as in the notes of Quicken, whose page starts the way an XML file
+  does. Words after a text field are no longer lost, and the cells of a table, a summary, and a centered line no longer
+  run into the words beside them.
 - An app that updates itself and that Homebrew installed with a package, as it installs Microsoft Office and Zoom, is
   no longer reported up to date whatever its version. Homebrew never compares such a cask, so Peel asks the source of
   the app itself, and says that it cannot check when there is none. `peel updates` says the same.

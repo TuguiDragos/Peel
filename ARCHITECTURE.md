@@ -907,6 +907,9 @@ For each app, `UpdateChecker` asks one of these:
 - **The memory.** `UpdateMemory` keeps the last answer across launches, with the revision of the checker that gave it
   (`UpdateChecker.revision`). An answer an earlier revision gave about an app it could not check, or about an app this
   revision asks nobody about, is dropped, so Peel asks about the app again at the next round.
+- **What is new.** `ReleaseNotes` reads the notes of an update once, as they come, and `ReleaseNotesMemory` keeps what
+  it read while that update waits. HTML goes through `HTMLNotes`, which passes over it once and builds no tree, so a
+  page costs what its length costs, however it is written.
 
 #### An app that updates itself outside its bundle
 

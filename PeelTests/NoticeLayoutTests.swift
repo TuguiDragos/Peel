@@ -258,7 +258,7 @@ struct UpdatePanelLayoutTests {
         let site = ReleaseNotesLink(
             url: try #require(URL(string: "https://example.com")), title: "Website", leadsToTheNotes: false
         )
-        let notes = try #require(ReleaseNotes(plainText: "Fixes a crash when the window closes.\n\nAdds a setting."))
+        let notes = try #require(ReleaseNotes("Fixes a crash when the window closes.\n\nAdds a setting.", format: .plainText))
         func height(_ standing: ReleaseNotesMemory.Standing, link: ReleaseNotesLink?) async throws -> CGFloat {
             let frames = Frames()
             let view = UpdatePanel(version: "2.0", notes: standing, link: link) {
@@ -281,7 +281,7 @@ struct UpdatePanelLayoutTests {
         let site = ReleaseNotesLink(
             url: try #require(URL(string: "https://example.com")), title: "Homepage", leadsToTheNotes: false
         )
-        let notes = try #require(ReleaseNotes(plainText: "Fixes a crash."))
+        let notes = try #require(ReleaseNotes("Fixes a crash.", format: .plainText))
         let isInk: (Int) -> Bool = { $0 < 200 }
         for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered] {
             let panel = UpdatePanel(version: "2.0", notes: standing, link: site) {

@@ -20,11 +20,9 @@ struct AppcastItem: Equatable {
     var description: String?
     var descriptionFormat: ReleaseNotes.Format = .html
 
-    /// What is new, as the item writes it in its `description`. Read once the feed has been, since reading HTML
-    /// while `XMLParser` is still reading the feed stops it.
-    func notes() async -> ReleaseNotes? {
-        guard let description else { return nil }
-        return await ReleaseNotes(description, format: descriptionFormat)
+    /// What is new, as the item writes it in its `description`.
+    var notes: ReleaseNotes? {
+        description.flatMap { ReleaseNotes($0, format: descriptionFormat) }
     }
 
     var displayVersion: String? {
