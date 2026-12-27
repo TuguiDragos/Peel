@@ -1824,7 +1824,7 @@ It is deliberately small: no shell, no arbitrary paths, and it fails closed.
   in its place never runs as root. The helper reads from its own signature which team and build to trust, and does not
   start when macOS answers that its file is no longer the code that runs.
 - **Never back to an older helper.** Once the helper of a newer Peel has run on this Mac, the helper of an older one
-  moves nothing and puts nothing back, so what the newer one refuses stays refused. A small file that belongs to root,
+  moves nothing and puts nothing back, so a move the newer one refuses stays refused. A small file that belongs to root,
   `/private/var/db/com.tuguidragos.Peel.Helper`, holds the build of that newest helper. Remove Peel leaves the file in
   its place, so this holds afterward too. [GUIDE.md](GUIDE.md#setting-up-the-helper) says how an administrator removes
   it to use an older Peel.

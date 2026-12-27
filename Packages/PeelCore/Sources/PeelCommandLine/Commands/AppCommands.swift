@@ -724,7 +724,7 @@ struct UninstallCommand: AsyncParsableCommand {
             switch app.uninstaller {
             case .logsOut(let command):
                 let instead = command.map { ", or run its own uninstaller instead: \($0)" } ?? "."
-                warnings.append("Once \(app.app.name) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of the account and deletes its settings, which the Trash can't bring back. Write down the account number first\(instead)")
+                warnings.append("Once \(app.app.name) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of the account and deletes its settings, which the Trash cannot bring back. Write down the account number first\(instead)")
             case .deletesTheApp:
                 warnings.append("Once \(app.app.name) leaves the Applications folder, its own uninstaller opens and asks for an administrator's password. If you continue there, it deletes the app, even from the Trash, and its system files, which the Trash can't bring back.")
             case .removesItsComponents:
