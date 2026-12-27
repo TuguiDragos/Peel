@@ -14,29 +14,32 @@ final class Navigator {
     /// An app to open in Applications, as a Shortcut found it on disk, so an app of the same name is never the one
     /// opened, and one installed a moment ago opens before the list has it.
     var requestedApp: URL?
-    /// Apps a `peel://open` link or Peel's Dock icon named, opened together in Applications once Peel could read them,
-    /// as several apps dropped on the list are.
-    private(set) var openedApps: [URL] = []
-    /// The app `onOpenURL` was handed, until the app delegate has the rest of the URLs Peel was given with it.
-    private var arrivingApps: [URL] = []
+    /// What Peel was given to open, apps and `peel://open` links alike, as it came.
+    private(set) var openedURLs: [URL] = []
+    /// The first of them, which `onOpenURL` was handed, until the app delegate has the rest.
+    private var arrivingURLs: [URL] = []
     private var asksForNoChosenApp = false
 
-    /// Keeps the app each URL names, an app's bundle or a `peel://open` link, and passes over anything else, until
+    /// Keeps each URL that names an app, an app's bundle or a `peel://open` link, and passes over anything else, until
     /// `endOpening` has the rest.
     func open(_ urls: [URL]) {
-        arrivingApps += urls.compactMap(OpenRequest.applicationURL(from:))
+        arrivingURLs += urls.filter { OpenRequest.applicationURL(from: $0) != nil }
     }
 
-    /// Opens what `open` kept together with the apps `urls` name: SwiftUI hands the app delegate the URLs after the
-    /// first one, in the same call while the window is open, and a moment later while the window comes forward.
+    /// Opens what `open` kept together with `urls`: SwiftUI hands the app delegate the URLs after the first one, in the
+    /// same call while the window is open, and a moment later while the window comes forward.
     func endOpening(_ urls: [URL]) {
-        openedApps += arrivingApps + urls.compactMap(OpenRequest.applicationURL(from:))
-        arrivingApps = []
+        open(urls)
+        openedURLs += arrivingURLs
+        arrivingURLs = []
     }
 
+    /// The apps dropped on the Dock icon or opened with Open With, together, or else the app of the last link alone:
+    /// any app or web page can send links, and several apps opened together come with their checkboxes selected.
     func takeOpenedApps() -> [URL] {
-        defer { openedApps = [] }
-        return openedApps
+        defer { openedURLs = [] }
+        let apps = openedURLs.filter(\.isFileURL)
+        return apps.isEmpty ? openedURLs.suffix(1).compactMap(OpenRequest.applicationURL(from:)) : apps
     }
 
     /// Asks for the Applications list with no app chosen, as several waiting updates do, since the list leads with

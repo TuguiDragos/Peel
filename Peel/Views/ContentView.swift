@@ -144,7 +144,7 @@ struct ContentView: View {
         .onOpenURL { url in
             navigator.open([url])
         }
-        .onChange(of: navigator.openedApps) { _, opened in
+        .onChange(of: navigator.openedURLs) { _, opened in
             if !opened.isEmpty { applyPendingRequest() }
         }
         // A request that waited under a sheet, or for a removal on its way, is applied once that is over.

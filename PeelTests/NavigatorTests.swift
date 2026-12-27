@@ -80,12 +80,27 @@ struct NavigatorTests {
         let navigator = Navigator.shared
         let viewer = URL(filePath: "/Applications/Viewer.app", directoryHint: .isDirectory)
         let notes = URL(filePath: "/Users/Shared/Notes.txt")
-        let link = URL(string: "peel://open?path=/Applications/Editor.app/")!
+        let editor = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)
 
-        PeelAppDelegate().application(NSApplication.shared, open: [viewer, notes, link])
+        PeelAppDelegate().application(NSApplication.shared, open: [viewer, notes, editor])
 
-        let editor = URL(filePath: "/Applications/Editor.app/", directoryHint: .isDirectory)
         #expect(navigator.takeOpenedApps() == [viewer, editor])
+    }
+
+    @Test func linksOpenOneAppAndNeverJoinTheAppsThePersonOpened() {
+        let navigator = Navigator.shared
+        let viewer = URL(filePath: "/Applications/Viewer.app/", directoryHint: .isDirectory)
+        let notes = URL(filePath: "/Applications/Notes.app/", directoryHint: .isDirectory)
+        let editorLink = URL(string: "peel://open?path=/Applications/Editor.app/")!
+        let viewerLink = URL(string: "peel://open?path=/Applications/Viewer.app/")!
+
+        navigator.open([editorLink])
+        navigator.endOpening([viewerLink])
+        #expect(navigator.takeOpenedApps() == [viewer], "the last one asked for")
+
+        navigator.open([viewer])
+        navigator.endOpening([editorLink, notes])
+        #expect(navigator.takeOpenedApps() == [viewer, notes])
     }
 
     @Test func theListWithNoAppChosenIsAskedForOnceAndInPlaceOfOneApp() {

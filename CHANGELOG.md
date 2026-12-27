@@ -626,6 +626,9 @@ Every change is below, in detail.
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
 - Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
   the first of them.
+- When several `peel://` links wait for Peel, as while it asks a question, Peel then shows the app of the last one and
+  leaves your checkboxes as they are. It selected all their apps in place of the ones you had selected, which it now does
+  only for apps you drop on it or open with it.
 - On the page of an app, and on the page of several apps, the arrow keys choose a row and Space selects or deselects it,
   as a click on the row does.
 - The note of each row on the page of an app that carries a system extension says the system extension, so one with the
