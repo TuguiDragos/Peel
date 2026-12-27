@@ -946,6 +946,8 @@ Every change is below, in detail.
 - A tool the page names for an Electron app, such as ComfyUI or LM Studio, lists that app's Electron caches too, which
   showed nowhere before.
 - JetBrains Air and Aqua are among the IDEs Peel waits for before it moves the caches in `~/Library/Caches/JetBrains`.
+- While Premiere Pro or Media Encoder is open, Peel asks you to quit the app. It could name a service of the app, which
+  nobody can quit.
 - A folder a running program has open, runs from, or listens at a socket in is no longer recommended, so a tool
   writing its cache at that moment keeps it.
 - The folders of NuGet wait for `dotnet` to quit, since a running build reads the packages from there.

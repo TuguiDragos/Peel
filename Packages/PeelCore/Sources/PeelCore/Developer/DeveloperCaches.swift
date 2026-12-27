@@ -170,11 +170,13 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         }.first
         if let named { return named }
         if !appIdentifierPrefixes.isEmpty {
-            let running = NSWorkspace.shared.runningApplications.first { running in
+            let running = NSWorkspace.shared.runningApplications.filter { running in
                 guard let identifier = running.bundleIdentifier else { return false }
                 return appIdentifierPrefixes.contains(where: identifier.hasPrefix)
             }
-            if let name = running.flatMap(finderName) { return name }
+            // The services inside an app carry its prefix too, and the person can quit only the app.
+            let app = running.first { $0.activationPolicy == .regular } ?? running.first
+            if let name = app.flatMap(finderName) { return name }
         }
         return programs.first(where: RunningProgram.isRunning(named:))
     }
