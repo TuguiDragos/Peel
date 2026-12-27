@@ -484,7 +484,7 @@ final class MadeUpPages {
             extensions: (0..<9).map { index in
                 AppExtension(
                     identifier: "org.example.part\(index)", name: "Part \(index)", kind: .appExtension,
-                    point: "com.apple.widgetkit-extension", owner: index == 2 ? nil : "Example",
+                    point: "com.apple.share-services", owner: index == 2 ? nil : "Example",
                     url: URL(filePath: "/Applications/Example.app/Contents/PlugIns/Part\(index).appex"),
                     election: elections[index % elections.count], teamIdentifier: nil, reportedState: nil
                 )

@@ -3,8 +3,6 @@ import PeelCore
 import SwiftUI
 
 struct ExtensionDetailView: View {
-    static let widgetsNote: LocalizedStringResource = "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper. Removing one for good means removing its app."
-
     static func categoryHelp(_ category: String) -> LocalizedStringResource {
         "macOS keeps it under \(category), as By Category in System Settings > General > Login Items & Extensions shows."
     }
@@ -82,9 +80,9 @@ struct ExtensionDetailView: View {
                             .help(Text(verbatim: team))
                     }
                 }
-                if item.showsItsState {
+                if let state = item.shownElection {
                     LabeledContent {
-                        Text(item.shownElection.title)
+                        Text(state.title)
                     } label: {
                         titled("State", item.stateExplanation)
                     }
@@ -160,32 +158,24 @@ struct ExtensionDetailView: View {
     @ViewBuilder
     private var switchButton: some View {
         switch item.turnedOnAndOffIn {
-        case .systemSettings:
-            Button("Open System Settings") {
-                SystemSettings.page(AppExtensions.settingsURL).open()
-            }
+        case .systemSettings, .autoFillSettings:
+            Button("Open System Settings") { SystemSettings.page(item.settingsURL).open() }
+        case .mail:
+            Button("Open Mail") { Self.openApp("com.apple.mail") }
         case .safari:
-            Button("Open Safari") {
-                if let safari = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") {
-                    NSWorkspace.shared.openApplication(at: safari, configuration: NSWorkspace.OpenConfiguration())
-                }
-            }
-        case .widgetGallery, .nowhere:
+            Button("Open Safari") { Self.openApp("com.apple.Safari") }
+        case .widgetGallery, .nowhere, .unlisted:
             EmptyView()
         }
     }
 
+    private static func openApp(_ identifier: String) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     private var explanation: LocalizedStringResource {
-        switch (item.kind, item.turnedOnAndOffIn) {
-        case (.systemExtension, _): item.systemExtensionNote(removedElsewhere: removedElsewhere)
-        case (.appExtension, .systemSettings):
-            "Peel doesn’t turn extensions on or off: macOS does. Removing one means removing the app it came with."
-        case (.appExtension, .safari):
-            "Peel doesn’t turn this on or off: Safari does, in Safari > Settings > Extensions, which also shows whether it is on. Removing it means removing the app it came with."
-        case (.appExtension, .widgetGallery):
-            Self.widgetsNote
-        case (.appExtension, .nowhere):
-            "Nothing turns this on or off: Shortcuts and Siri use it whenever someone asks for the app’s actions. Removing it means removing the app it came with."
-        }
+        item.kind == .systemExtension
+            ? item.systemExtensionNote(removedElsewhere: removedElsewhere) : item.appExtensionNote
     }
 }

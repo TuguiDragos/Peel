@@ -1084,7 +1084,9 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 - The extensions of macOS itself are left out by where they sit.
 - For a system extension, its copy, the app it was installed for, its version, and every category macOS keeps it under
   come from `/Library/SystemExtensions/db.plist`. The header of the listing is the category when that record has none.
-- The page changes nothing: it says where each extension is turned on and off.
+- The page changes nothing: it says where each extension is turned on and off. `ExtensionPoint.known` holds that for
+  each extension point, with what macOS does with an extension nobody chose and whether `pluginkit` knows its state. A
+  point that is not there has no button and shows no state.
 
 </details>
 

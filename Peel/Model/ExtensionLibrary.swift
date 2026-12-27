@@ -89,8 +89,8 @@ extension AppExtension.Election {
 
     var explanation: LocalizedStringResource {
         switch self {
-        case .on: "Someone turned this on and macOS kept the choice."
-        case .off: "Someone turned this off and macOS kept the choice."
+        case .on: "This is on, and macOS keeps it on until someone turns it off."
+        case .off: "This is off, and macOS keeps it off until someone turns it on."
         case .asItCame: "Nobody has decided about it, so macOS chooses."
         case .superseded: "Another copy of this extension is the one macOS runs."
         case .waitingForApproval: "macOS won’t run this until you allow it in System Settings."
@@ -101,7 +101,7 @@ extension AppExtension.Election {
         }
     }
 
-    /// The symbol the list shows in the accent color beside what someone turned on, and beside waiting for approval,
+    /// The symbol the list shows in the accent color beside what is on, and beside waiting for approval,
     /// the only state the user can do something about.
     var mark: String? {
         switch self {

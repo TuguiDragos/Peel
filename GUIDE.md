@@ -377,12 +377,15 @@ System Settings > General > Login Items & Extensions, not here.
 Extensions lists app extensions and system extensions. For each one it shows:
 
 - the app it came with, and whether that app is still installed
-- the choice made for it, or that macOS decides when nobody chose, which keeps a Finder extension off
+- whether it is on, where macOS says so. Most kinds stay off until someone turns them on, such as a Finder or a sharing
+  extension
 - where it is turned on or off:
-  - System Settings, for most
-  - Safari > Settings > Extensions, for a Safari extension, whose state only Safari shows
-  - Edit Widgets, for a widget
-  - nowhere, for what Shortcuts and Siri use
+  - its category in System Settings > General > Login Items & Extensions, for most
+  - System Settings > General > AutoFill & Passwords, for a password manager
+  - Safari > Settings > Extensions, or Mail > Settings > Extensions, for an extension of either app, whose state only
+    that app shows
+  - Edit Widgets, for a widget, and Edit Controls, for a control in Control Center
+  - nowhere, for what Shortcuts and Siri use, and for a kind System Settings does not list, such as notifications
 
 ### Plug-ins
 

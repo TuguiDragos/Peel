@@ -4,10 +4,12 @@ import Foundation
 import Testing
 
 struct ExtensionTextTests {
-    private func part(name: String, owner: String?, point: String?) -> AppExtension {
+    private func part(
+        name: String, owner: String?, point: String?, election: AppExtension.Election = .on
+    ) -> AppExtension {
         AppExtension(
             identifier: "org.example.app.part", name: name, kind: .appExtension, point: point, owner: owner,
-            url: URL(filePath: "/Applications/Example.app/Contents/PlugIns/Part.appex"), election: .on,
+            url: URL(filePath: "/Applications/Example.app/Contents/PlugIns/Part.appex"), election: election,
             teamIdentifier: nil, reportedState: nil
         )
     }
@@ -39,6 +41,9 @@ struct ExtensionTextTests {
             ("com.apple.share-services", String(localized: "Sharing")),
             ("com.apple.photo-editing", String(localized: "Photos Editing")),
             ("com.apple.ui-services", String(localized: "Actions")),
+            ("com.apple.email.extension", String(localized: "Mail")),
+            ("com.apple.fskit.fsmodule", String(localized: "File System Extensions")),
+            ("com.apple.mediaextension.formatreader", String(localized: "Media Extensions")),
         ] {
             #expect(part(name: "Part", owner: "Example", point: point).pointName == word)
         }
@@ -78,20 +83,41 @@ struct ExtensionTextTests {
     }
 
     @Test func aFinderExtensionNobodyChoseIsOff() {
-        let finder = AppExtension(
-            identifier: "org.example.finder", name: "Part", kind: .appExtension, point: "com.apple.FinderSync",
-            owner: "Example", url: nil, election: .asItCame, teamIdentifier: nil, reportedState: nil
-        )
-        let other = part(name: "Part", owner: "Example", point: "com.apple.share-services")
-        let chosen = AppExtension(
-            identifier: "org.example.finder", name: "Part", kind: .appExtension, point: "com.apple.FinderSync",
-            owner: "Example", url: nil, election: .on, teamIdentifier: nil, reportedState: nil
-        )
+        let finder = part(name: "Part", owner: "Example", point: "com.apple.FinderSync", election: .asItCame)
 
         #expect(finder.shownElection == .off)
-        #expect(chosen.shownElection == .on)
-        #expect(other.shownElection == .on)
-        #expect(finder.stateExplanation.key != AppExtension.Election.off.explanation.key)
+        #expect(finder.stateExplanation.key == AppExtension.Election.off.explanation.key)
+    }
+
+    @Test func theShapeOfTheListKeepsTheStateEachRowShows() throws {
+        let finder = part(name: "Part", owner: "Example", point: "com.apple.FinderSync", election: .asItCame)
+        let widget = part(name: "Part", owner: "Example", point: "com.apple.widgetkit-extension")
+        let off = try #require(AppExtension.Election.allCases.firstIndex(of: .off))
+
+        #expect(ExtensionList.shape(of: [finder, widget])[0].map { $0 >> 1 } == [off + 1, 0])
+    }
+
+    /// `pluginkit` prints the same `+` for what macOS or an app turned on.
+    @Test func noStateSaysThatSomeoneChoseIt() {
+        for election in [AppExtension.Election.on, .off] {
+            #expect(!election.explanation.key.hasPrefix("Someone"), "\(election)")
+        }
+    }
+
+    @Test func theNoteLeadsWhereTheExtensionIsTurnedOnAndOff() {
+        func note(_ point: String) -> String {
+            String(localized: part(name: "Part", owner: "Example", point: point).appExtensionNote)
+        }
+
+        #expect(note("com.apple.authentication-services-credential-provider-ui")
+            .contains("System Settings > General > AutoFill & Passwords"))
+        #expect(note("com.apple.email.extension").contains("Mail > Settings > Extensions"))
+        #expect(note("com.apple.widgetkit-extension").contains("Edit Controls"))
+        #expect(note("com.apple.fskit.fsmodule").contains("which also shows whether it is on"))
+        #expect(!note("com.apple.share-services").contains("which also shows whether it is on"))
+        for point in ["com.apple.usernotifications.service", "org.example.point"] {
+            #expect(!note(point).contains("Settings"), "\(point)")
+        }
     }
 
     @Test func aRowOfOneVersionAmongTwoKeepsItsAppBesideItsVersion() {
@@ -211,8 +237,7 @@ struct ExtensionTextTests {
             == "Left alone: your organization manages this Mac with \(falcon.name).")
     }
 
-    @Test func widgetsAndTheCategorySayItInAFewWords() {
-        #expect(ExtensionDetailView.widgetsNote.key == "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper. Removing one for good means removing its app.")
+    @Test func theCategorySaysItInAFewWords() {
         #expect(ExtensionDetailView.categoryHelp("Network Extensions").key == "macOS keeps it under %@, as By Category in System Settings > General > Login Items & Extensions shows.")
     }
 }

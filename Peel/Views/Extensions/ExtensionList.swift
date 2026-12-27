@@ -139,11 +139,10 @@ struct ExtensionList: View {
     }
 
     /// The shape of the page: for each extension, whether its row has a line of details, and the state at its end.
-    private static func shape(of items: [AppExtension]) -> [[Int]] {
+    static func shape(of items: [AppExtension]) -> [[Int]] {
         let versioned = versioned(items)
         return [items.map { item in
-            let state = ExtensionRow.showsAState(item)
-                ? AppExtension.Election.allCases.firstIndex(of: item.election) : nil
+            let state = ExtensionRow.state(of: item).flatMap(AppExtension.Election.allCases.firstIndex(of:))
             return (item.rowDetail(showingVersion: versioned.contains(item.identifier)) == nil ? 0 : 1)
                 | (state.map { $0 + 1 } ?? 0) << 1
         }]
@@ -160,8 +159,8 @@ private struct ExtensionRow: View {
     /// True when another row has the same identifier, as the old and the new version during an update.
     let showsVersion: Bool
 
-    static func showsAState(_ item: AppExtension) -> Bool {
-        item.showsItsState && item.shownElection != .asItCame
+    static func state(of item: AppExtension) -> AppExtension.Election? {
+        item.shownElection.flatMap { $0 == .asItCame ? nil : $0 }
     }
 
     var body: some View {
@@ -174,8 +173,8 @@ private struct ExtensionRow: View {
                     .lineLimit(1)
             }
         } trailing: {
-            if Self.showsAState(item) {
-                ExtensionState(election: item.shownElection)
+            if let state = Self.state(of: item) {
+                ExtensionState(election: state)
             }
         }
     }

@@ -7,7 +7,7 @@ extension AppExtension {
     /// own names in each language (Simplified Chinese calls Finder 访达 and Spotlight 聚焦).
     var pointName: String? {
         guard let point else { return nil }
-        return ExtensionPoint(point).map { String(localized: $0.word) } ?? point
+        return extensionPoint.map { String(localized: $0.kind.word) } ?? point
     }
 
     /// The categories macOS keeps a system extension under, as System Settings names them, or nil when Peel has no
@@ -33,19 +33,32 @@ extension AppExtension {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    /// The state to show. macOS keeps a Finder extension off until someone turns it on (`FIFinderSyncController`), so
-    /// for one nobody chose, off is what is true, as Home reads it.
-    var shownElection: Election {
-        election == .asItCame && point == "com.apple.FinderSync" ? .off : election
-    }
-
     var stateExplanation: LocalizedStringResource {
         if election == .waitingForApproval, goneApp != nil {
             return "Its app is gone, so there is nothing to allow. Turning It On and Off, below, says what is left to do."
         }
-        return election == .asItCame && shownElection == .off
-            ? "macOS keeps a Finder extension off until someone turns it on."
-            : election.explanation
+        return (shownElection ?? election).explanation
+    }
+
+    var appExtensionNote: LocalizedStringResource {
+        switch turnedOnAndOffIn {
+        case .systemSettings:
+            shownElection == nil
+                ? "Peel does not turn this on or off: macOS does, in System Settings, which also shows whether it is on. Removing it means removing the app it came with."
+                : "Peel doesn’t turn extensions on or off: macOS does. Removing one means removing the app it came with."
+        case .autoFillSettings:
+            "Peel does not turn this on or off: macOS does, in System Settings > General > AutoFill & Passwords. Removing it means removing the app it came with."
+        case .mail:
+            "Peel does not turn this on or off: Mail does, in Mail > Settings > Extensions, which also shows whether it is on. Removing it means removing the app it came with."
+        case .safari:
+            "Peel doesn’t turn this on or off: Safari does, in Safari > Settings > Extensions, which also shows whether it is on. Removing it means removing the app it came with."
+        case .widgetGallery:
+            "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper, and controls with Edit Controls, in Control Center. Removing either for good means removing its app."
+        case .nowhere:
+            "Nothing turns this on or off: Shortcuts and Siri use it whenever someone asks for the app’s actions. Removing it means removing the app it came with."
+        case .unlisted:
+            "Peel does not turn this on or off. Removing it means removing the app it came with."
+        }
     }
 
     /// `removedElsewhere` says how the app it came with is removed when Peel never removes it from its page.
@@ -112,43 +125,9 @@ private enum SystemExtensionCategory {
     }
 }
 
-/// An extension point Peel has a word for. Its identifiers come from Apple's App Extension Keys documentation
-/// and from extensions' `Info.plist` files. `word` is a switch that forms the whole body of a property on
-/// purpose: Xcode's string extraction can miss the words of a switch expression assigned to a local `let`, and
-/// those words would then stay English in every language.
-private enum ExtensionPoint {
-    case finder, fileProviders, sharing, widgets, quickLook, safari, shortcuts, notifications, spotlight, photos,
-        messages, network, audio, quickActions, passwords, xcode, photoProjects, smartCards, services
-
-    init?(_ identifier: String) {
-        switch identifier {
-        case "com.apple.FinderSync": self = .finder
-        case "com.apple.fileprovider-nonui", "com.apple.fileprovider-actionsui": self = .fileProviders
-        case "com.apple.share-services": self = .sharing
-        case "com.apple.widgetkit-extension": self = .widgets
-        case "com.apple.quicklook.preview", "com.apple.quicklook.thumbnail": self = .quickLook
-        case "com.apple.Safari.web-extension", "com.apple.Safari.extension", "com.apple.Safari.content-blocker":
-            self = .safari
-        case "com.apple.intents-service", "com.apple.appintents-extension", "com.apple.intents-ui-service":
-            self = .shortcuts
-        case "com.apple.usernotifications.content-extension", "com.apple.usernotifications.service": self = .notifications
-        case "com.apple.spotlight.import", "com.apple.spotlight.index": self = .spotlight
-        case "com.apple.photo-editing": self = .photos
-        case "com.apple.message-payload-provider": self = .messages
-        case "com.apple.networkextension.packet-tunnel", "com.apple.networkextension.filter-data",
-             "com.apple.networkextension.app-proxy":
-            self = .network
-        case "com.apple.AudioUnit-UI", "com.apple.AudioUnit": self = .audio
-        case "com.apple.ui-services": self = .quickActions
-        case "com.apple.authentication-services-credential-provider-ui": self = .passwords
-        case "com.apple.dt.Xcode.extension.source-editor": self = .xcode
-        case "com.apple.photo-project": self = .photoProjects
-        case "com.apple.ctk-tokens": self = .smartCards
-        case "com.apple.services": self = .services
-        default: return nil
-        }
-    }
-
+extension ExtensionPoint.Kind {
+    /// A switch that forms the whole body on purpose: Xcode's string extraction can miss the words of a switch
+    /// expression assigned to a local `let`, and those words would then stay English in every language.
     var word: LocalizedStringResource {
         switch self {
         // What each point plugs into, as macOS names it. System Settings may list it under another category: it
@@ -176,6 +155,12 @@ private enum ExtensionPoint {
         case .photoProjects: "Photos Projects"
         case .smartCards: "Smart Card Readers"
         case .services: LocalizedStringResource("Services (extension point)", defaultValue: "Services")
+        case .mail: "Mail"
+        case .media: "Media Extensions"
+        case .fileSystems: "File System Extensions"
+        case .callDirectory: "Call Directory"
+        case .contacts: "Contacts"
+        case .singleSignOn: "Single Sign-On"
         }
     }
 }

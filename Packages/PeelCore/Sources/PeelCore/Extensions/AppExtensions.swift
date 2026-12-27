@@ -57,10 +57,10 @@ public struct AppExtension: Sendable, Hashable, Identifiable {
         case systemExtension
     }
 
-    /// The user's choice about an extension, or what macOS is doing with it. For an app extension, it comes
+    /// The choice kept about an extension, or what macOS is doing with it. For an app extension, it comes
     /// from the tag `pluginkit` prints at the start of each line (`man pluginkit`): `+` elected to use, `-`
     /// elected to ignore, `!` elected for debugger use, `=` superseded by another plug-in, and `?` unknown. No
-    /// tag (`asItCame`) means the user has not chosen, so macOS decides. For a system extension, it comes from
+    /// tag (`asItCame`) means nobody has chosen, so macOS decides. For a system extension, it comes from
     /// the state `systemextensionsctl list` prints.
     public enum Election: String, Sendable, Hashable, CaseIterable {
         case on
@@ -145,27 +145,43 @@ extension AppExtension {
     public enum Switch: Sendable, Hashable {
         /// System Settings > General > Login Items & Extensions.
         case systemSettings
+        /// System Settings > General > AutoFill & Passwords (support.apple.com/120758).
+        case autoFillSettings
+        /// Mail > Settings > Extensions (support.apple.com/guide/mail/mlhlf0ceff3f).
+        case mail
         /// Safari > Settings > Extensions, where Safari keeps the choice itself (Apple's Safari User Guide).
         case safari
         /// The widget gallery, which adds and removes widgets; macOS turns none on or off (Apple's Mac User Guide).
         case widgetGallery
         /// Nowhere: Shortcuts and Siri use it whenever someone asks for the app's actions.
         case nowhere
+        /// In no settings Peel knows of.
+        case unlisted
     }
+
+    public var extensionPoint: ExtensionPoint? { point.flatMap { ExtensionPoint.known[$0] } }
 
     public var turnedOnAndOffIn: Switch {
-        switch point {
-        case "com.apple.Safari.extension", "com.apple.Safari.web-extension", "com.apple.Safari.content-blocker":
-            .safari
-        case "com.apple.widgetkit-extension": .widgetGallery
-        case "com.apple.intents-service", "com.apple.appintents-extension": .nowhere
-        default: .systemSettings
-        }
+        kind == .systemExtension ? .systemSettings : extensionPoint?.turnedOnAndOffIn ?? .unlisted
     }
 
-    /// Whether `election` says if it is on. Safari keeps its own choice, which `pluginkit` doesn't show.
-    public var showsItsState: Bool {
-        turnedOnAndOffIn != .safari
+    /// The state to show, or nil when `election` doesn't say whether it is on.
+    public var shownElection: Election? {
+        guard kind == .appExtension else { return election }
+        guard let untagged = extensionPoint?.untagged else { return nil }
+        return election == .asItCame ? untagged : election
+    }
+
+    /// The System Settings page where it is turned on and off, open at its category as macOS itself opens one. An
+    /// address it doesn't know opens the page at its top.
+    public var settingsURL: URL {
+        guard turnedOnAndOffIn != .autoFillSettings else { return AppExtensions.autoFillSettingsURL }
+        let category = kind == .systemExtension
+            ? self.category.map { "\($0).extension-point" } : extensionPoint?.category ?? point
+        guard let category else { return AppExtensions.settingsURL }
+        return AppExtensions.settingsURL.appending(
+            queryItems: [URLQueryItem(name: "extensionPointIdentifier", value: category)]
+        )
     }
 
     /// On macOS 27, System Settings deletes a network extension, even once its app is gone.
@@ -266,8 +282,10 @@ public struct CarriedSystemExtensions: Sendable, Hashable {
 }
 
 public enum AppExtensions {
-    /// The System Settings page where the user turns extensions on and off.
-    public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences")!
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences")!
+    static let autoFillSettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.Passwords-Settings.extension"
+    )!
 
     /// Whether the extension at `path` is part of macOS, judged by the folder it sits in. These are left out,
     /// so the list shows only what apps added.

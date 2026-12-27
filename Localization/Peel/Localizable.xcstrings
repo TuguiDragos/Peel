@@ -36410,6 +36410,7 @@
         }
       }
     },
+    "Call Directory" : {},
     "Camera Extensions" : {
       "localizations" : {
         "cs" : {
@@ -46284,6 +46285,7 @@
         }
       }
     },
+    "Contacts" : {},
     "Contacts Plug-ins" : {
       "localizations" : {
         "cs" : {
@@ -61508,6 +61510,7 @@
         }
       }
     },
+    "File System Extensions" : {},
     "Files" : {
       "localizations" : {
         "cs" : {
@@ -134126,6 +134129,7 @@
         }
       }
     },
+    "Mail" : {},
     "Mail > Settings > Composing > Personalize Smart Replies" : {
       "localizations" : {
         "cs" : {
@@ -135398,6 +135402,7 @@
         }
       }
     },
+    "Media Extensions" : {},
     "Medium" : {
       "localizations" : {
         "cs" : {
@@ -176796,6 +176801,7 @@
         }
       }
     },
+    "Open Mail" : {},
     "Open Orphaned Files" : {
       "localizations" : {
         "cs" : {
@@ -199682,6 +199688,10 @@
         }
       }
     },
+    "Peel does not turn this on or off. Removing it means removing the app it came with." : {},
+    "Peel does not turn this on or off: Mail does, in Mail > Settings > Extensions, which also shows whether it is on. Removing it means removing the app it came with." : {},
+    "Peel does not turn this on or off: macOS does, in System Settings > General > AutoFill & Passwords. Removing it means removing the app it came with." : {},
+    "Peel does not turn this on or off: macOS does, in System Settings, which also shows whether it is on. Removing it means removing the app it came with." : {},
     "Peel doesn’t install updates on its own. Click to see what’s waiting, under Applications." : {
       "localizations" : {
         "cs" : {
@@ -250119,6 +250129,7 @@
         }
       }
     },
+    "Single Sign-On" : {},
     "Siri AI (Beta)" : {
       "localizations" : {
         "cs" : {
@@ -252982,6 +252993,7 @@
       }
     },
     "Someone turned this off and macOS kept the choice." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -253088,6 +253100,7 @@
       }
     },
     "Someone turned this on and macOS kept the choice." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -297541,6 +297554,8 @@
         }
       }
     },
+    "This is off, and macOS keeps it off until someone turns it on." : {},
+    "This is on, and macOS keeps it on until someone turns it off." : {},
     "This is set for every app at once, in the global settings of macOS, so this switch for one app would change nothing." : {
       "localizations" : {
         "cs" : {
@@ -323687,7 +323702,9 @@
         }
       }
     },
+    "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper, and controls with Edit Controls, in Control Center. Removing either for good means removing its app." : {},
     "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper. Removing one for good means removing its app." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -355714,6 +355731,7 @@
       }
     },
     "macOS keeps a Finder extension off until someone turns it on." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -1088,6 +1088,17 @@ Every change is below, in detail.
 - A job whose file runs an unsigned script that starts its maker's signed program, as ZeroTier's does, is tied to that
   maker's app while it runs.
 
+#### Extensions
+
+- The page of an extension opens the place that turns it on and off: AutoFill & Passwords for a password manager, Mail
+  for an extension of Mail, and its own category in System Settings for the others. An extension that System Settings
+  does not list has no button.
+- An extension nobody turned on or off says whether it is on, where it said Default: a sharing extension is off, and a
+  Quick Look preview is on. One whose state macOS does not tell Peel shows none, and no state says that someone chose
+  it.
+- Extensions of Mail, media formats, file systems, contacts, call directories, and single sign-on are named in words
+  instead of by their identifier, and the note on a widget names Edit Controls too, for an app that adds a control.
+
 #### Every page
 
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every

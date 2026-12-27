@@ -33,8 +33,15 @@ struct AppExtensionsTests {
         #expect(extensionOf("com.apple.widgetkit-extension").turnedOnAndOffIn == .widgetGallery)
         #expect(extensionOf("com.apple.intents-service").turnedOnAndOffIn == .nowhere)
         #expect(extensionOf("com.apple.appintents-extension").turnedOnAndOffIn == .nowhere)
-        #expect(!extensionOf("com.apple.Safari.web-extension").showsItsState)
-        #expect(extensionOf("com.apple.FinderSync").showsItsState)
+        #expect(extensionOf("com.apple.intents-ui-service").turnedOnAndOffIn == .nowhere)
+        #expect(
+            extensionOf("com.apple.authentication-services-credential-provider-ui").turnedOnAndOffIn
+                == .autoFillSettings
+        )
+        #expect(extensionOf("com.apple.email.extension").turnedOnAndOffIn == .mail)
+        #expect(extensionOf("com.apple.usernotifications.service").turnedOnAndOffIn == .unlisted)
+        #expect(extensionOf("org.example.point").turnedOnAndOffIn == .unlisted)
+        #expect(extensionOf(nil).turnedOnAndOffIn == .unlisted)
     }
 
     @Test func knowsTheAppAnExtensionCameWith() {
