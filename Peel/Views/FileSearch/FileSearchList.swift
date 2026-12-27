@@ -72,7 +72,7 @@ struct FileSearchList: View {
             }
         }
         .accessibilityLabel(Text(Tool.fileSearch.title))
-        .onKeyPress(.space) { search.toggleChosen() ? .handled : .ignored }
+        .onSpace(search.toggleChosen)
         .scrollBarBelowSectionHeaders()
         .scanState(
             keepingHeader: phase, scan: search.scanRun,

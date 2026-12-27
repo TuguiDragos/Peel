@@ -4,78 +4,6 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// A page in a window out of sight, whose list has the keyboard focus and is sent real keys.
-@MainActor
-private final class KeyedPage {
-    enum Key: UInt16 {
-        case space = 49, left = 123, right = 124, down = 125, up = 126
-
-        var characters: String {
-            switch self {
-            case .space: " "
-            case .left: "\u{F702}"
-            case .right: "\u{F703}"
-            case .down: "\u{F701}"
-            case .up: "\u{F700}"
-            }
-        }
-    }
-
-    let window: NSWindow
-
-    init(_ page: some View) {
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 706, height: 1_300), styleMask: [.titled], backing: .buffered,
-            defer: true
-        )
-        window.contentView = NSHostingView(rootView: page.transaction { $0.disablesAnimations = true })
-    }
-
-    var table: NSTableView? { window.views(NSTableView.self).first }
-
-    var chosen: [Int] { table.map { Array($0.selectedRowIndexes) } ?? [] }
-
-    /// The checkboxes of the list, from the top.
-    var checkboxes: [NSButton] {
-        window.views(NativeCheckbox.Host.self).map(\.button).sorted {
-            $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY
-        }
-    }
-
-    var checked: [Int] { checkboxes.indices.filter { checkboxes[$0].state == .on } }
-
-    func press(_ key: Key) {
-        guard let table else { return }
-        window.makeFirstResponder(table)
-        for type in [NSEvent.EventType.keyDown, .keyUp] {
-            guard let event = NSEvent.keyEvent(
-                with: type, location: .zero, modifierFlags: key == .space ? [] : [.function, .numericPad],
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-                characters: key.characters, charactersIgnoringModifiers: key.characters, isARepeat: false,
-                keyCode: key.rawValue
-            ) else { continue }
-            window.sendEvent(event)
-        }
-    }
-
-    /// What the list answers AppKit, which asks before a click chooses the row it lands on.
-    var lightsAClickedRow: Bool {
-        guard let outline = table as? NSOutlineView, let last = outline.item(atRow: outline.numberOfRows - 1) else {
-            return false
-        }
-        return outline.delegate?.outlineView?(outline, shouldSelectItem: last) ?? true
-    }
-
-    func settle(_ what: Comment, _ condition: () -> Bool) async throws {
-        try await until(what, pause: .milliseconds(20)) {
-            window.layoutIfNeeded()
-            return condition()
-        }
-    }
-
-    func close() { window.contentView = nil }
-}
-
 /// On every page whose rows have a checkbox, the arrow keys choose a row and Space flips its checkbox, as a click does.
 @MainActor
 @Suite(.holdsTheSkeletonShapes)
@@ -123,6 +51,48 @@ struct CheckboxListTests {
         try await keyed.settle("an arrow key chooses a file") { !keyed.chosen.isEmpty }
         keyed.press(.space)
         try await keyed.settle("Space selects it") { keyed.checked == [0] }
+    }
+
+    @Test(.untilItIsAHang) func spaceSelectsTheGroupChosenInOrphanedFiles() async throws {
+        let madeUp = try await MadeUpPages(), gate = MadeUpPages.Gate()
+        defer { madeUp.forget() }
+        gate.open()
+        let made = madeUp.page(.orphans, gate: gate)
+        let keyed = KeyedPage(made.view)
+        defer { keyed.close() }
+        try await keyed.settle("the groups show") { made.hasAnswer() && !keyed.checkboxes.isEmpty }
+        keyed.press(.down)
+        try await keyed.settle("an arrow key chooses what needs an administrator") { !keyed.chosen.isEmpty }
+        let administrator = keyed.chosen
+        keyed.press(.space)
+        keyed.press(.down)
+        try await keyed.settle("the next one chooses a group") { keyed.chosen != administrator }
+        #expect(keyed.checked.isEmpty, "a row with no checkbox takes no Space")
+        let group = keyed.chosen
+        keyed.press(.space)
+        try await keyed.settle("Space selects the first group") { keyed.checked == [0] }
+        #expect(keyed.chosen == group)
+        keyed.press(.space)
+        try await keyed.settle("and takes it out again") { keyed.checked.isEmpty }
+    }
+
+    @Test(.untilItIsAHang) func spaceChecksTheEntryChosenInHistory() async throws {
+        let madeUp = try await MadeUpPages(), gate = MadeUpPages.Gate()
+        defer { madeUp.forget() }
+        gate.open()
+        await madeUp.fillHistory()
+        let made = madeUp.page(.history, gate: gate)
+        let keyed = KeyedPage(made.view)
+        defer { keyed.close() }
+        try await keyed.settle("the removals, what was not moved, and the cask show") {
+            made.hasAnswer() && keyed.checkboxes.count == 6
+        }
+        for checkbox in 0..<6 {
+            keyed.press(.down)
+            try await keyed.settle("an arrow key chooses the next entry") { !keyed.chosen.isEmpty }
+            keyed.press(.space)
+            try await keyed.settle("Space checks it") { keyed.checked == Array(0...checkbox) }
+        }
     }
 
     @Test(.untilItIsAHang, arguments: [PageAtRestTests.Page.orphans, .appPage, .severalApps])

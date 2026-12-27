@@ -19,33 +19,42 @@ struct AppList: View {
             listsApps: !library.apps.isEmpty, unreadable: library.unreadable
         )
 
-        List(selection: $library.selection) {
-            ForEach(AppListNotice.shown(library), id: \.self) { AppListNotice(kind: $0) }
-            if !unreadInstead {
-                UnreadableFoldersNotice(
-                    folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
-                )
-            }
-            if visible.waiting.isEmpty {
-                ForEach(visible.rest, content: row)
-                    .listRows()
-            } else {
-                Section {
-                    SectionRows(data: visible.waiting, opensTheList: !noticesAbove, row: row)
-                } header: {
-                    Text("Updates Available")
+        ScrollViewReader { scroll in
+            List(selection: $library.selection) {
+                ForEach(AppListNotice.shown(library), id: \.self) { AppListNotice(kind: $0) }
+                if !unreadInstead {
+                    UnreadableFoldersNotice(
+                        folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
+                    )
                 }
-                if !visible.rest.isEmpty {
+                if visible.waiting.isEmpty {
+                    ForEach(visible.rest, content: row)
+                        .listRows()
+                } else {
                     Section {
-                        ForEach(visible.rest, content: row)
-                            .listRows()
+                        SectionRows(data: visible.waiting, opensTheList: !noticesAbove, row: row)
                     } header: {
-                        Text("Everything Else")
+                        Text("Updates Available")
+                    }
+                    if !visible.rest.isEmpty {
+                        Section {
+                            ForEach(visible.rest, content: row)
+                                .listRows()
+                        } header: {
+                            Text("Everything Else")
+                        }
                     }
                 }
             }
+            .accessibilityLabel(Text(Tool.applications.title))
+            .onSpace { library.toggleChosen(in: visible.ids) }
+            .onKeyPress(keys: [.upArrow, .downArrow], phases: .down) { key in
+                let step = key.key == .downArrow ? 1 : -1
+                guard let app = library.goOn(by: step, in: visible.ids) else { return .ignored }
+                scroll.scrollTo(app)
+                return .handled
+            }
         }
-        .accessibilityLabel(Text(Tool.applications.title))
         .scrollBarBelowSectionHeaders(!library.apps.isEmpty)
         .overlay {
             if visible.isEmpty, !library.apps.isEmpty, !searchText.isEmpty {

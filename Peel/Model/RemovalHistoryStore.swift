@@ -759,6 +759,22 @@ final class RemovalHistoryStore {
         checkedHomebrewDeletions = []
     }
 
+    func toggleChosen(
+        in removals: [RemovalBatch], _ entries: [RefusalBatch], _ deletions: [HomebrewDeletion]
+    ) -> Bool {
+        guard let selection else { return false }
+        if removals.contains(where: { $0.id == selection }) {
+            checkedRemovals.formSymmetricDifference([selection])
+        } else if entries.contains(where: { $0.id == selection }) {
+            checkedRefusals.formSymmetricDifference([selection])
+        } else if deletions.contains(where: { $0.id == selection }) {
+            checkedHomebrewDeletions.formSymmetricDifference([selection])
+        } else {
+            return false
+        }
+        return true
+    }
+
     func isSelected(_ record: RemovalRecord) -> Bool {
         selectedIDs.contains(record.id)
     }

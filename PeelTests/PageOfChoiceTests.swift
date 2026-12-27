@@ -230,6 +230,41 @@ struct PageOfChoiceTests {
         }
     }
 
+    @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
+    func theKeyboardGathersSeveralAppsInTheList() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let library = try await Self.library(of: ["Atlas", "Beacon", "Coral"], in: folder, defaults: madeUp.defaults)
+        let searched = Beside()
+        searched.words = ""
+        let keyed = KeyedPage(
+            window: Self.list(of: library, searching: searched, in: folder, defaults: madeUp.defaults)
+        )
+        library.picked = []
+        try await keyed.settle("the list shows the apps") { keyed.table?.numberOfRows == 3 }
+        let apps = library.apps.map(\.id)
+
+        keyed.press(.down)
+        try await keyed.settle("an arrow key chooses the first app") { library.selection == apps[0] }
+        keyed.press(.space)
+        #expect(library.picked == [apps[0]] && library.selection == nil)
+        keyed.press(.down)
+        try await keyed.settle("the next key goes on from it") { library.selection == apps[1] && keyed.chosen == [1] }
+        keyed.press(.space)
+        #expect(library.shown == [apps[0], apps[1]], "the page shows both")
+        keyed.press(.space)
+        #expect(library.picked == [apps[0]], "Space again takes the second out")
+        keyed.press(.up)
+        try await keyed.settle("and the keys go on from there") { library.selection == apps[0] }
+
+        searched.words = library.apps[2].name
+        try await keyed.settle("the search hides it") { keyed.table?.numberOfRows == 1 }
+        keyed.press(.space)
+        #expect(library.picked == [apps[0]], "Space changes no app the list does not show")
+    }
+
     private static func library(
         of names: [String], in folder: URL, defaults: UserDefaults
     ) async throws -> AppLibrary {

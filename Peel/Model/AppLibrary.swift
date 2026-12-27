@@ -39,6 +39,7 @@ struct VisibleApps {
     let rest: [InstalledApp]
 
     var isEmpty: Bool { waiting.isEmpty && rest.isEmpty }
+    var ids: [InstalledApp.ID] { (waiting + rest).map(\.id) }
 }
 
 private enum UpdateMemoryStore {
@@ -168,6 +169,7 @@ final class AppLibrary {
     /// The row chosen in the list, which the page beside it shows.
     var selection: InstalledApp.ID? {
         didSet {
+            if selection != nil { flippedLast = nil }
             if selection != nil, picked.isEmpty { askedWithTheBatch = [] }
             forgetChoicesOfOtherApps()
         }
@@ -188,6 +190,23 @@ final class AppLibrary {
     func setPicked(_ isPicked: Bool, _ app: InstalledApp.ID) {
         if isPicked { picked.insert(app) } else { picked.remove(app) }
         selection = nil
+        flippedLast = app
+    }
+
+    /// Where the keyboard stands while the page shows the batch and no row is chosen.
+    @ObservationIgnored private var flippedLast: InstalledApp.ID?
+
+    func toggleChosen(in listed: [InstalledApp.ID]) -> Bool {
+        guard let app = selection ?? flippedLast, listed.contains(app), !neverMoved.contains(app) else { return false }
+        setPicked(!picked.contains(app), app)
+        return true
+    }
+
+    /// Answers the app it chose, and nil with a row chosen, when the list moves by itself.
+    func goOn(by step: Int, in listed: [InstalledApp.ID]) -> InstalledApp.ID? {
+        guard selection == nil, let flippedLast, let place = listed.firstIndex(of: flippedLast) else { return nil }
+        selection = listed[min(max(place + step, 0), listed.count - 1)]
+        return selection
     }
 
     private func forgetChoicesOfOtherApps() {

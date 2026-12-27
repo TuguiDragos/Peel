@@ -21,6 +21,24 @@ struct ListRowsTests {
         #expect(other.isEmpty, "These lists set their rows another way: \(other)")
     }
 
+    /// Tab takes a list whole, so the keyboard reaches a checkbox in it only where the list listens to Space.
+    @Test func everyListWhoseRowsHaveACheckboxListensToSpace() throws {
+        let views = LineLengthTests.repository.appending(path: "Peel/Views/").path(percentEncoded: false)
+        // A skeleton, a list with nothing to select, and rows that History lists.
+        let others: Set = ["PageSkeleton.swift", "AdministratorItemsView.swift", "HomebrewDeletionViews.swift"]
+        let deaf = try LineLengthTests.swiftFiles().filter { file in
+            let path = file.path(percentEncoded: false)
+            guard path.hasPrefix(views), !path.contains("/Settings/"), !others.contains(file.lastPathComponent) else {
+                return false
+            }
+            let code = try String(contentsOf: file, encoding: .utf8)
+            let hasCheckboxes = ["RemovalRow(", "ExplainingCheckbox(", "NativeCheckbox("].contains { code.contains($0) }
+            return hasCheckboxes && (code.contains("List {") || code.contains("List("))
+                && !code.contains("CheckboxList(") && !code.contains(".onSpace")
+        }
+        #expect(deaf.isEmpty, "Space does nothing in: \(deaf.map(\.lastPathComponent))")
+    }
+
     /// A list whose first section's heading can be its first row gives that section's rows to `SectionRows`, which
     /// leaves out the first row's line under the line macOS draws below such a heading.
     @Test func everyListThatCanOpenWithAHeadingGivesItsRowsToSectionRows() throws {

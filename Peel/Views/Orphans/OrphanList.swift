@@ -110,6 +110,14 @@ struct OrphanList: View {
             }
         }
         .accessibilityLabel(Text(Tool.orphans.title))
+        .onSpace {
+            guard case .group(let id)? = orphans.selection, let group = filtered.first(where: { $0.id == id }) else {
+                return false
+            }
+            let rows = group.selectableRows(canUseHelper: helper.canAct)
+            if !rows.selectable.isEmpty { picked.clickGroup(rows) { askingAbout = id } }
+            return !rows.selectable.isEmpty
+        }
         .contextMenu(forSelectionType: OrphanPage.self) { pages in
             if pages.count == 1, case .group(let id)? = pages.first,
                let group = filtered.first(where: { $0.id == id }) {

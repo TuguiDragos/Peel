@@ -967,8 +967,8 @@ question Select All asks. Each holds for the page of an app and the page of seve
 
 - **The keyboard.** Command-A does what Select All does, and nothing once everything is selected. While you type in a
   text field, it selects the words. The list of apps keeps one chosen row, so no key and no drag takes every app at
-  once: several apps go together only while their checkboxes are selected. On every page, the arrow keys choose a row
-  and Space selects or deselects it, as a click on the row does.
+  once: several apps go together only while their checkboxes are selected. In that list and on every page, the arrow
+  keys choose a row and Space selects or deselects it, as a click on its checkbox does.
 - **Reset privacy permissions** cannot be undone by History: the app asks again for each permission. An app keeps its
   permissions while another copy of it stays on this Mac, since all copies of an app share one set of permissions.
 - **Remove from the Dock** is under [What Peel changes besides moving files](#what-peel-changes-besides-moving-files)

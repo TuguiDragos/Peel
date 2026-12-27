@@ -44,8 +44,24 @@ struct CheckboxList<Row: Hashable, Content: View>: View {
                 chosen = row
                 return .handled
             }
-            .onKeyPress(.space) { isEnabled && chosen.map(press) == true ? .handled : .ignored }
+            .onSpace { chosen.map(press) == true }
         }
+    }
+}
+
+extension View {
+    /// Space on the chosen row of a list. `press` does what a click on its checkbox does, and answers whether it did.
+    func onSpace(_ press: @escaping () -> Bool) -> some View {
+        modifier(SpaceKey(press: press))
+    }
+}
+
+private struct SpaceKey: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    let press: () -> Bool
+
+    func body(content: Content) -> some View {
+        content.onKeyPress(.space) { isEnabled && press() ? .handled : .ignored }
     }
 }
 

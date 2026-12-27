@@ -296,7 +296,8 @@ Every change is below, in detail.
   app its maker's or your organization's uninstaller removes, an app with a system extension macOS installed, and an
   app macOS keeps. Its own page still says how it is removed.
 - The list keeps one chosen row, as every other list of Peel does, so Command-A, a drag, and a click with Command or
-  Shift held no longer choose more. Select the checkboxes of several apps to remove them together.
+  Shift held no longer choose more. Select the checkboxes of several apps to remove them together. Space selects the
+  checkbox of the chosen app, and the arrow keys go on from it.
 - Several apps dropped on Peel at once come with their checkboxes selected, and the page beside the list still says
   which of them stay.
 - The page of several apps no longer names every app under its title, since the list beside it shows them. Under
@@ -1194,6 +1195,7 @@ Every change is below, in detail.
   deselects it, as a click does. Only File Search let you do so: without a mouse, every other page took all of its
   list or nothing. In iCloud Drive the right arrow key opens a folder and the left one closes it, and in the Reset
   sheet Space also presses Quit on the row that asks for it.
+- In the lists of Orphaned Files and History, Space selects or deselects the checkbox of the chosen row.
 - An item that an access rule keeps from being deleted, as an organization can set on its apps with `chmod +a`, needs an
   administrator in Peel too: the helper moves it where it may, and otherwise it is left alone. It was offered and
   counted like any other, and refused only once you moved it.

@@ -99,6 +99,7 @@ struct HistoryList: View {
             }
         }
         .accessibilityLabel(Text(Tool.history.title))
+        .onSpace { history.toggleChosen(in: listed, refused, deleted) }
         .scrollBarBelowSectionHeaders(showsSectionHeadings)
         .edgeBar(.bottom) {
             let removals = listed.filter { history.checkedRemovals.contains($0.id) }

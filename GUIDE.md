@@ -329,7 +329,6 @@ disks of this Mac, not network volumes, and shows up to 2,000 at a time.
   folder of its own, such as a song of the Music app or an image in a vault of Obsidian. A wallet file, a password
   database, an encrypted disk image, or the disk of a virtual machine. A file a program has open, or a download that
   changed in the last day. A file that needs an administrator stays where it is.
-- **The keyboard.** In the list, the arrow keys choose a file and Space selects it.
 
 </details>
 
@@ -649,6 +648,27 @@ what Peel sends and every place it may contact.
   anything for you.
 - **The `peel` command** does most of what Peel does, from Terminal, as [The `peel` command](#the-peel-command)
   says.
+
+<details>
+<summary><strong>Peel from the keyboard</strong></summary>
+
+<br>
+
+- **Tab** goes from one list to the next, the sidebar included, and to the search field. With Keyboard navigation on,
+  in System Settings > Keyboard, it stops at buttons and menus too.
+- **The arrow keys choose a row, and Space selects or deselects it,** as a click on its checkbox does, wherever rows
+  have one. In the list of apps, Space gathers the apps to remove together. In iCloud Drive, the right arrow key opens
+  a folder and the left one closes it.
+- **Edit > Select** has the Select commands of the page you are on, and Command-A is its Select All.
+- **A button inside a list,** where Tab does not stop, has a command in the File menu, such as Forget Receipt or
+  Upgrade All.
+- **Command-Delete** is Move to Trash, and Command-Z puts the last removal back. Command-F goes to the search field,
+  Command-R scans again, and Command-Period stops a scan.
+- **Command-1 to Command-9** open the first 9 tools of the View menu, and Command-0 the window of Peel.
+- **VoiceOver** reads each row as its checkbox, with its size, and gives the reason in its note as a hint. When a scan
+  ends, it says what the scan found.
+
+</details>
 
 <details>
 <summary><strong>More about the sidebar and the menu bar</strong></summary>
