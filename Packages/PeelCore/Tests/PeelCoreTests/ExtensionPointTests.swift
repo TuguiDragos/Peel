@@ -59,6 +59,16 @@ struct ExtensionPointTests {
         }
     }
 
+    /// `EXDefaultUserElection` says whether macOS uses an extension of the point before anyone chooses.
+    @Test func anExtensionNobodyChoseIsOnOnlyWhereMacOSDeclaresIt() throws {
+        let declared = try declaredByMacOS().compactMapValues { $0["EXDefaultUserElection"] as? Bool }
+        try #require(declared["com.apple.quicklook.preview"] != nil, "macOS no longer says what it does with one")
+
+        for (point, known) in ExtensionPoint.known where known.untagged != nil && known.kind != .xcode {
+            #expect(known.untagged == (declared[point] == true ? .on : .off), "\(point)")
+        }
+    }
+
     @Test func opensSystemSettingsWhereTheExtensionIs() {
         func query(_ item: AppExtension) -> String? { item.settingsURL.query(percentEncoded: false) }
 

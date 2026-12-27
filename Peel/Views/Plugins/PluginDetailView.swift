@@ -179,7 +179,7 @@ extension Plugin {
                 "System Settings > Privacy & Security > Camera shows a warning when that support has been restored.",
             ]
         case nil where category == .inputMethods:
-            ["You can no longer type with it. If it is running, Peel quits it first."]
+            ["You will no longer be able to type with it. If it is running, Peel quits it first."]
         case nil:
             []
         }

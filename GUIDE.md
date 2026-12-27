@@ -398,7 +398,7 @@ gone, when the plug-in carries its identifier. You can move each to the Trash. P
 - that nothing loads it: macOS no longer loads a Quick Look generator, an old Internet plug-in such as Flash, or a
   contextual menu item, and it loads some kinds of plug-ins only from `/Library`
 - that a Quick Action leaves the Services menu and Quick Actions, and may be one somebody made in Automator
-- that you can no longer type with an input method, which Peel quits first if it is running
+- that you will no longer be able to type with an input method, which Peel quits first if it is running
 
 An input method that is an app moves from here by itself. To remove it with its settings and data, drop it on the
 Peel icon in the Dock, or Control-click it in Finder and choose Uninstall with Peel.

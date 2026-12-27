@@ -117,7 +117,7 @@ struct PluginTextTests {
         kana.staysInTheTrash = true
 
         #expect(kana.whenMoved.map { String(localized: $0) } == [
-            String(localized: "You can no longer type with it. If it is running, Peel quits it first."),
+            String(localized: "You will no longer be able to type with it. If it is running, Peel quits it first."),
             String(localized: "History cannot put it back, but you can drag it out of the Trash in Finder."),
             String(localized: "Every account on this Mac has it, so moving it takes it from all of them."),
         ])

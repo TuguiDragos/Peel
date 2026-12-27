@@ -468,9 +468,8 @@ public enum AppExtensions {
         ("7R5ZEU67FQ", "corp.sap.privileges.extension"),
     ]
 
-    /// When macOS gives no answer, every system extension `app` carries counts, and so does every one an app inside it
-    /// carries. macOS's record names the app each one was installed for, so one running for an app inside `app` counts
-    /// too: turned off, it holds nothing in place. Where the record names none, the apps inside say whose it is.
+    /// The extensions of `app`, and those that run for an app inside it: turned off, one holds nothing in place. Where
+    /// the record of macOS names no app, the apps inside say whose each is. With no answer, all they carry count.
     @concurrent
     public static func installed(
         carriedBy app: InstalledApp,

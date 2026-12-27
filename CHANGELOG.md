@@ -1054,8 +1054,8 @@ Every change is below, in detail.
   Results, or listed fewer files without a word.
 - A search of This Mac ends while a network disk that stopped answering is mounted. Spotlight had answered, and Peel
   then waited on that disk for as long as it was silent. After a few such searches no page could scan.
-- Coming back to the page before the search it left has ended searches again. The page said it was searching, with no
-  search running.
+- When you come back to the page before its search has ended, it searches again. The page said it was searching, with
+  no search running.
 - A file you moved from the list and put back, with Undo or from History, is listed again at once. It came back only
   with Rescan, and Spotlight can take half a minute to find such a file.
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
@@ -1117,8 +1117,8 @@ Every change is below, in detail.
 - An input method moves to the Trash even while it is running, from Plug-ins, from any other page, and with `peel`: Peel
   asks it to quit and stops its launch jobs first. Peel said to remove it from the input sources and try again, but
   macOS leaves an input method running after that too, so it never moved.
-- The question before an input method moves says that you can no longer type with it. It said that apps using it may
-  stop working.
+- The question before an input method moves says that you will no longer be able to type with it. It said that apps
+  using it may stop working.
 - A plug-in of a product its maker removes with an uninstaller of its own, such as the audio driver of Boom 3D, the
   settings pane of Nessus, or Google Japanese Input, names that uninstaller on its page and before it moves. The jobs
   and the receipt of Google Japanese Input name it too.

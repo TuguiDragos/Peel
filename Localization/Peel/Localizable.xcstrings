@@ -325735,7 +325735,6 @@
         }
       }
     },
-    "You can no longer type with it. If it is running, Peel quits it first." : {},
     "You excluded the app it is for, so Peel lists it and doesn’t start, stop, enable, disable, or remove it here." : {
       "comment" : "On a background job’s page, under the title Excluded in Settings: the job belongs to an app the person excluded. It stays listed, since the page says what runs in the background, and Peel changes nothing of it.",
       "localizations" : {
@@ -326161,6 +326160,7 @@
         }
       }
     },
+    "You will no longer be able to type with it. If it is running, Peel quits it first." : {},
     "Your %@ sets its own prompt after Peel’s line, so zsh shows that one." : {
       "localizations" : {
         "cs" : {

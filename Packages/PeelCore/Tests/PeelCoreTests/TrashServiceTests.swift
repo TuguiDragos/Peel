@@ -586,7 +586,9 @@ struct TrashServiceTests {
         )
     }
 
-    enum WayToMove: CaseIterable { case asTheUser, throughTheHelper, amongTheFilesOfAnApp, withNoHelper }
+    enum WayToMove: CaseIterable {
+        case asTheUser, throughTheHelper, asTheAppItself, amongTheFilesOfAnApp, withNoHelper
+    }
 
     @Test(arguments: WayToMove.allCases)
     func movesAnInputMethodOnceItsProgramHasQuitAndItsJobStopped(_ way: WayToMove) async throws {
@@ -598,6 +600,10 @@ struct TrashServiceTests {
         let result = switch way {
         case .asTheUser: await service.trash([method.bundle], usingHelperFor: [])
         case .throughTheHelper: await service.trash([method.bundle], usingHelperFor: [method.bundle])
+        case .asTheAppItself:
+            await service.trash(
+                apps: [method.bundle], thenFiles: { _ in [] }, usingHelperFor: [], lettingTheirProgramsRun: []
+            )
         case .amongTheFilesOfAnApp:
             await service.trash(
                 apps: [], thenFiles: { _ in [method.bundle] }, usingHelperFor: [], lettingTheirProgramsRun: []
