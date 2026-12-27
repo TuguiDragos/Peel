@@ -39,6 +39,40 @@ struct ListRowsTests {
         #expect(deaf.isEmpty, "Space does nothing in: \(deaf.map(\.lastPathComponent))")
     }
 
+    /// VoiceOver tells the lists apart by their names, and up to three stand side by side.
+    @Test func everyListHasAName() throws {
+        let views = LineLengthTests.repository.appending(path: "Peel/Views/").path(percentEncoded: false)
+        // The list every page of checkboxes is made of, and the one of a skeleton, which VoiceOver passes over.
+        let others: Set = ["CheckboxList.swift", "PageSkeleton.swift"]
+        var unnamed: [String] = []
+        for file in try LineLengthTests.swiftFiles() {
+            guard file.path(percentEncoded: false).hasPrefix(views), !others.contains(file.lastPathComponent) else {
+                continue
+            }
+            let lists = Self.whatFollowsEachList(in: try String(contentsOf: file, encoding: .utf8))
+            unnamed += lists.filter { !$0.hasPrefix(".accessibilityLabel(") }.map { _ in file.lastPathComponent }
+        }
+        #expect(unnamed.isEmpty, "These lists have no name: \(unnamed)")
+    }
+
+    /// The source after the closing brace of every `List` and `CheckboxList`, without the space before it.
+    private static func whatFollowsEachList(in source: String) -> [Substring] {
+        source.matches(of: #/\b(?:Checkbox)?List(?=\(|\ \{)/#).compactMap { list in
+            var rest = source[list.range.upperBound...]
+            for (open, close) in [("(", ")"), ("{", "}")] as [(Character, Character)] {
+                rest = rest.drop(while: \.isWhitespace)
+                guard rest.first == open else { continue }
+                var depth = 0
+                guard let end = rest.firstIndex(where: { character in
+                    depth += character == open ? 1 : character == close ? -1 : 0
+                    return depth == 0
+                }) else { return nil }
+                rest = rest[rest.index(after: end)...]
+            }
+            return rest.drop(while: \.isWhitespace)
+        }
+    }
+
     /// A list whose first section's heading can be its first row gives that section's rows to `SectionRows`, which
     /// leaves out the first row's line under the line macOS draws below such a heading.
     @Test func everyListThatCanOpenWithAHeadingGivesItsRowsToSectionRows() throws {

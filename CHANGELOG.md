@@ -1196,6 +1196,8 @@ Every change is below, in detail.
   list or nothing. In iCloud Drive the right arrow key opens a folder and the left one closes it, and in the Reset
   sheet Space also presses Quit on the row that asks for it.
 - In the lists of Orphaned Files and History, Space selects or deselects the checkbox of the chosen row.
+- With VoiceOver, the list of a page, of the Reset sheet, and of Settings has the name it stands under, as the list
+  beside it does. It had none.
 - An item that an access rule keeps from being deleted, as an organization can set on its apps with `chmod +a`, needs an
   administrator in Peel too: the helper moves it where it may, and otherwise it is left alone. It was offered and
   counted like any other, and refused only once you moved it.

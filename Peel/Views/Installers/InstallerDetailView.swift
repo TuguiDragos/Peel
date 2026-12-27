@@ -97,6 +97,7 @@ struct InstallerDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(kind.title))
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: installers.scanRun)
         .focusedSceneValue(\.openStorageSettings, storageSettings?.from(standing))

@@ -32,6 +32,7 @@ struct DuplicateGroupView: View {
             }
             .disabled(duplicates.isRemoving)
         }
+        .accessibilityLabel(Text(verbatim: group.files[0].url.lastPathComponent))
         .scrollBarBelowSectionHeaders()
         .edgeBar(.bottom) {
             DuplicateRemovalBar()

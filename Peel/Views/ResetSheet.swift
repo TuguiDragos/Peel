@@ -221,6 +221,7 @@ struct ResetSheet: View {
                 }
             }
         }
+        .accessibilityLabel(Text("Reset \(plan.app.name)"))
         .dimmedWhileBusy(plan.isResetting)
         .rests(while: plan.isResetting)
         .scrollBarBelowSectionHeaders()
@@ -404,6 +405,7 @@ struct ResetSheet: View {
                 }
             }
         }
+        .accessibilityLabel(outcomeTitle)
         .scrollBarBelowSectionHeaders()
         .edgeBar(.bottom, holdsWords: true) {
             ResetOutcomeBar(

@@ -176,6 +176,7 @@ struct PackageDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: receipt.identifier))
         .scrollBarBelowSectionHeaders()
         .disabled(isWorking)
         .dimmed(whileRescanning: packages.scanRun)

@@ -60,6 +60,7 @@ struct RefusalDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: batch.title))
         .scrollBarBelowSectionHeaders()
         .task(id: batch.id) {
             let present = await URL.present(among: batch.records.map(\.url)) ?? []

@@ -44,6 +44,7 @@ struct DeveloperDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: environment.name))
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: developer.scanRun)
         .edgeBar(.bottom) {

@@ -128,6 +128,7 @@ struct ExclusionsSettingsView: View {
                             .tag(path)
                         }
                     }
+                    .accessibilityLabel(Text("Files and Folders"))
                     .frame(height: settingsListHeight(rows: paths.count))
                     .scrollContentBackground(.hidden)
                     // The Delete key does what the Remove button does, as in other Mac lists.
@@ -166,6 +167,7 @@ struct ExclusionsSettingsView: View {
                             .tag(identifier)
                         }
                     }
+                    .accessibilityLabel(Text("Apps"))
                     .frame(height: settingsListHeight(rows: apps.count))
                     .scrollContentBackground(.hidden)
                     .onDeleteCommand {
@@ -248,6 +250,7 @@ struct ExclusionsSettingsView: View {
                                 .tag(group)
                             }
                         }
+                        .accessibilityLabel(Text("Orphaned Files That Belong to an App or a Tool"))
                         .frame(height: settingsListHeight(rows: groups.count))
                         .scrollContentBackground(.hidden)
                         .onDeleteCommand { forgetSelectedGroups() }

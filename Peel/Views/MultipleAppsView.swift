@@ -56,6 +56,7 @@ struct MultipleAppsView: View {
                     }
                 }
             }
+            .accessibilityLabel(Text("^[\(plan.apps.count) app](inflect: true)"))
         }
         .scrollBarBelowSectionHeaders()
         .selectCommandsOfApps(

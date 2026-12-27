@@ -31,6 +31,7 @@ struct AppFoldersSection: View {
                         .tag(folder)
                     }
                 }
+                .accessibilityLabel(Text("App Folders"))
                 .frame(height: settingsListHeight(rows: folders.count))
                 .scrollContentBackground(.hidden)
                 .onDeleteCommand { removeSelected() }

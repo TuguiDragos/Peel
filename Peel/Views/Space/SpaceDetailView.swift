@@ -59,6 +59,7 @@ struct SpaceDetailView: View {
                 Self.places(of: item)
             }
         }
+        .accessibilityLabel(Text(item.words.title))
         .scrollBarBelowSectionHeaders()
         .scanState(
             keepingHeader: item.isReadOnly || plan != nil ? .content : .scanning(.walk),

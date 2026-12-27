@@ -102,6 +102,7 @@ struct HomebrewDeletionDetailView: View {
                 Button { Navigator.shared.requestedTool = .homebrew } label: { Text("Open \(Text(Tool.homebrew.title))") }
             }
         }
+        .accessibilityLabel(Text(verbatim: entry.title))
         .scrollBarBelowSectionHeaders()
         .toolbar(removing: .title)
     }

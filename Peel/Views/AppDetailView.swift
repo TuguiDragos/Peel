@@ -251,6 +251,7 @@ struct AppDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: plan.app.name))
         .scrollBarBelowSectionHeaders()
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()

@@ -48,6 +48,7 @@ struct AdministratorItemsView: View {
                 }
             }
         }
+        .accessibilityLabel(Text("Needs an Administrator"))
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: orphans.scanRun)
         .fadesInColumn(whenRowsChange: items.map(\.id))

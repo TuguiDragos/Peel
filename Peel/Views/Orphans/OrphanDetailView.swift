@@ -47,6 +47,7 @@ struct OrphanDetailView: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: group.title))
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: orphans.scanRun)
         .edgeBar(.bottom) {

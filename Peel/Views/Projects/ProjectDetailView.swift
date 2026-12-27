@@ -67,6 +67,7 @@ struct ProjectDetailView: View {
                 Text("Backups")
             }
         }
+        .accessibilityLabel(Text(verbatim: group.name))
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: projects.scanRun)
         .edgeBar(.bottom) {

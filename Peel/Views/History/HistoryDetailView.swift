@@ -66,6 +66,7 @@ struct HistoryDetailView: View {
                 records(in: standing, isShowingRestore: isShowingRestore)
             }
         }
+        .accessibilityLabel(Text(verbatim: batch.title))
         .scrollBarBelowSectionHeaders()
         .edgeBar(.bottom) {
             let selectedCount = standing?.selectedCount(in: history.selectedIDs) ?? 0
