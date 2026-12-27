@@ -36,6 +36,16 @@ struct PluginDetailView: View {
                 .padding(.vertical, 4)
             }
 
+            if let uninstaller = plugin.makersUninstaller {
+                Section {
+                    MakersUninstallerNotice(
+                        app: plugin.nameOfItsInstalledApp ?? plugin.name, uninstaller: uninstaller,
+                        saying: Text(MakersUninstallerNotice.whatElseGoes(with: uninstaller)),
+                        isForWhatIsLeft: plugin.nameOfItsInstalledApp == nil
+                    )
+                }
+            }
+
             Section {
                 if let identifier = plugin.bundleIdentifier {
                     LabeledContent("Identifier") {
@@ -140,11 +150,16 @@ extension Plugin {
         refusal?.explanation ?? whyNobodyCanMove?.explanation
     }
 
+    var nameOfItsInstalledApp: String? {
+        if case .installedApp(let name) = origin { name } else { nil }
+    }
+
     /// What the question before a move says, a paragraph each.
     var whenMoved: [LocalizedStringResource] {
         let forAllUsers: [LocalizedStringResource] = isInstalledForAllUsers
             ? ["Every account on this Mac has it, so moving it takes it from all of them."] : []
         return whatGoes + forAllUsers
+            + [makersUninstaller.map(MakersUninstallerNotice.whatElseGoes(with:))].compactMap(\.self)
     }
 
     private var whatChanges: [LocalizedStringResource] {

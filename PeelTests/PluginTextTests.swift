@@ -123,6 +123,19 @@ struct PluginTextTests {
         ])
     }
 
+    @Test func saysTheMakersStepForAPartOfAProductItsMakerRemoves() throws {
+        let page = try #require(URL(string: "https://www.example.org/uninstall"))
+        var driver = plugin("/Library/Audio/Plug-Ins/HAL/Echo.driver", name: "Echo", category: .audioDrivers)
+        driver.makersUninstaller = MakersUninstaller(
+            maker: "Example", step: .notOnTheMac, instructions: page, removes: nil
+        )
+        let line = "The step from Example also removes what the product put in the system, which may not all be listed here."
+
+        #expect(driver.whenMoved.map { String(localized: $0) }.last == line)
+        driver.makersUninstaller?.removedByHomebrew = true
+        #expect(driver.whenMoved.map { String(localized: $0) }.last?.hasPrefix("Homebrew installed the product") == true)
+    }
+
     @Test func aPlugInThatStaysInTheTrashSaysHowToGetItBack() {
         var named = plugin("/Library/Audio/Plug-Ins/Components/Echo.component", name: "Echo", forAllUsers: true)
         named.origin = .installedApp(name: "Example")

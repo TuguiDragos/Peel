@@ -403,6 +403,9 @@ gone, when the plug-in carries its identifier. You can move each to the Trash. P
 An input method that is an app moves from here by itself. To remove it with its settings and data, drop it on the
 Peel icon in the Dock, or Control-click it in Finder and choose Uninstall with Peel.
 
+A plug-in can be part of a product its maker removes with an uninstaller of its own, such as Boom 3D or Google Japanese
+Input. Its page then names that uninstaller, which also takes what Plug-ins does not list.
+
 ### Package Receipts
 
 Package Receipts shows what installer packages other than those from Apple put on your startup disk, as their

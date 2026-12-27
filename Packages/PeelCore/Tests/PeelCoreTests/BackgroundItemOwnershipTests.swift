@@ -161,6 +161,37 @@ struct BackgroundItemOwnershipTests {
         #expect(try row(runningAScript: true, signed: ["DataStoreMgr.app", running])?.makersUninstallerOfItsPart == nil)
     }
 
+    @Test func aJobOfAnInputMethodNamesTheUninstallerOfItsProduct() throws {
+        let directory = try TemporaryDirectory()
+        let inputMethod = "root/Library/Input Methods/GoogleJapaneseInput.app/Contents"
+        let program = try directory.file("\(inputMethod)/MacOS/Converter").path(percentEncoded: false)
+        let label = "com.google.inputmethod.Japanese.Converter"
+        for (path, info) in [
+            ("\(inputMethod)/Info.plist", ["CFBundleIdentifier": "com.google.inputmethod.Japanese"]),
+            ("root/Library/LaunchAgents/\(label).plist", ["Label": label, "Program": program]),
+        ] {
+            try directory.file(
+                path, contents: PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            )
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let uninstaller = InstalledApp(
+            url: URL(filePath: "/Applications/Uninstaller.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", name: "Uninstaller",
+            teamIdentifier: "EQHXZ8M8AV"
+        )
+        func step(installed: [InstalledApp]) -> MakersUninstaller? {
+            let ownership = BackgroundItemOwnership(installedApps: installed, teamOfProgram: { _ in "EQHXZ8M8AV" })
+            return BackgroundItems.declared(in: environment, ownership: ownership).first?.makersUninstallerOfItsPart
+        }
+
+        #expect(step(installed: [uninstaller])?.maker == "Google")
+        #expect(step(installed: []) == nil)
+    }
+
     @Test func aScanSaysWhetherTheProgramOfEachJobIsOnTheDisk() async throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/Example/agent").path(percentEncoded: false)

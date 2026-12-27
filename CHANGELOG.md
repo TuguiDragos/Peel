@@ -1116,6 +1116,9 @@ Every change is below, in detail.
   macOS leaves an input method running after that too, so it never moved.
 - The question before an input method moves says that you can no longer type with it. It said that apps using it may
   stop working.
+- A plug-in of a product its maker removes with an uninstaller of its own, such as the audio driver of Boom 3D, the
+  settings pane of Nessus, or Google Japanese Input, names that uninstaller on its page and before it moves. The jobs
+  and the receipt of Google Japanese Input name it too.
 
 #### Every page
 

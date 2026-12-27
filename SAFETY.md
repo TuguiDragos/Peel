@@ -865,6 +865,9 @@ it keeps in the system and the settings that manage it. The apps are named below
   its group in Orphaned Files, a job it left in Background Items, and a receipt of its package in Package Receipts.
   That uninstaller also takes what the app kept in the system. While an app of the product is installed, they name
   none, since that uninstaller would take the installed app too.
+- **A plug-in of such a product,** such as the audio driver of Boom 3D, the settings pane of Nessus, or Google Japanese
+  Input itself, names the uninstaller on its page in Plug-ins and in the question before it moves. It still moves by
+  itself when you ask.
 - **A package the uninstaller leaves on purpose** names none. The script of Anka Virtualization leaves the package of
   its agent, which Package Receipts weighs like any other.
 - **An app whose own command removes it.** What it left names the other way its maker documents, while that way is on

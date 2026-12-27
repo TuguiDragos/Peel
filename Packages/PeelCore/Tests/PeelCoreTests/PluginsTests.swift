@@ -254,6 +254,56 @@ struct PluginsTests {
         #expect(origin("Nobody.component", "org.nobody.thing") == nil)
     }
 
+    @Test func namesTheStepOfTheMakerForAPartOfAProductItRemoves() async throws {
+        let directory = try TemporaryDirectory()
+        for (path, identifier) in [
+            ("Audio/Plug-Ins/HAL/Boom.driver", "com.globaldelight.BoomAudio"),
+            ("Input Methods/Kana.app", "com.google.inputmethod.Japanese"),
+        ] {
+            let info = try PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": identifier], format: .xml, options: 0
+            )
+            try directory.file("root/Library/\(path)/Contents/Info.plist", contents: info)
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        func app(_ identifier: String, _ name: String, team: String) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory),
+                bundleIdentifier: identifier, name: name, teamIdentifier: team
+            )
+        }
+        let boom = app("com.globaldelight.Boom3D", "Boom 3D", team: "U4MRT5KL8R")
+        let uninstaller = app(
+            "com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", "Uninstaller", team: "EQHXZ8M8AV"
+        )
+        func found(installed: [InstalledApp], anotherTeam: Bool = false) async -> [String: Plugin] {
+            let teamOf: @Sendable (URL) -> String? = { url in
+                anotherTeam ? "ABCDE12345" : url.pathExtension == "driver" ? "U4MRT5KL8R" : "EQHXZ8M8AV"
+            }
+            let scan = await Plugins.scan(
+                environment: environment, exclusions: .none, installedApps: installed, teamOf: teamOf,
+                measure: { _ in 1 }
+            )
+            return Dictionary(uniqueKeysWithValues: scan.plugins.map { ($0.name, $0) })
+        }
+
+        let withTheirApps = await found(installed: [boom, uninstaller])
+        #expect(withTheirApps["Boom"]?.makersUninstaller?.step == .inTheApp(boom.url))
+        #expect(withTheirApps["Boom"]?.origin == .installedApp(name: "Boom 3D"))
+        #expect(withTheirApps["Kana"]?.makersUninstaller?.maker == "Google")
+        #expect(withTheirApps["Kana"]?.origin == nil, "an uninstaller is no app an input method came with")
+
+        let alone = await found(installed: [])
+        #expect(alone["Boom"]?.makersUninstaller?.step == .notOnTheMac)
+        #expect(alone["Boom"]?.origin == nil)
+
+        let another = await found(installed: [boom, uninstaller], anotherTeam: true)
+        #expect(another.count == 2 && another.values.allSatisfy { $0.makersUninstaller == nil && $0.origin == nil })
+    }
+
     @Test func namesAQuickActionAsTheServicesMenuDoes() {
         let workflow = URL(filePath: "/org.example/Library/Services/Example - ask.workflow")
         let menu: [String: Any] = ["NSServices": [["NSMenuItem": ["default": "Ask Example"]]]]

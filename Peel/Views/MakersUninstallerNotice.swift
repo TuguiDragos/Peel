@@ -92,6 +92,12 @@ struct MakersUninstallerNotice: View {
         }
     }
 
+    static func whatElseGoes(with uninstaller: MakersUninstaller) -> LocalizedStringResource {
+        uninstaller.removedByHomebrew
+            ? "Homebrew installed the product and removes what the product put on this Mac, which may not all be listed here."
+            : "The step from \(uninstaller.maker) also removes what the product put in the system, which may not all be listed here."
+    }
+
     /// The step, what a command run with `sudo` asks for, and why Peel leaves it where it is.
     private var explanation: Text {
         var sentences = [Self.step(of: uninstaller, isForWhatIsLeft: isForWhatIsLeft).map { Text($0) }]
@@ -117,12 +123,7 @@ struct MakersUninstallerNotice: View {
     }
 
     private var said: Text {
-        guard !isForWhatIsLeft else {
-            if uninstaller.removedByHomebrew {
-                return Text("Homebrew installed the product and removes what the product put on this Mac, which may not all be listed here.")
-            }
-            return Text("The step from \(uninstaller.maker) also removes what the product put in the system, which may not all be listed here.")
-        }
+        guard !isForWhatIsLeft else { return Text(Self.whatElseGoes(with: uninstaller)) }
         let why = if uninstaller.removedByHomebrew {
             Text("Homebrew installed it and removes it together with what came with it, which a move would leave behind.")
         } else if let product = uninstaller.removes {

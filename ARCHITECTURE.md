@@ -291,6 +291,9 @@ Node.js was given to run.
 - **A part of such an agent or app follows its rule on the Package Receipts page,** whichever package put it there
   (`RemovedElsewhere.of(part:signedBy:installed:)`). A package is known by its identifier and the file of a job by its
   label, each only with the team that signed an app or a program of the package, or the program the job starts.
+- **A plug-in that is such a part** names the step on its page and still moves when the person asks
+  (`Plugin.makersUninstaller`). It is known by the identifier it declares and by the team that signed it, which is read
+  only for an identifier the table of the makers holds (`MakersUninstaller.teams(naming:)`).
 
 #### The step of a maker, once the app is gone
 

@@ -400,7 +400,9 @@ struct BackgroundItemDetailView: View {
                 ?? (item.ownerBundleIdentifier != nil && app.bundleIdentifier == item.ownerBundleIdentifier)
         }
         if let app, case .byItsMaker(let uninstaller)? = app.removedElsewhere { return (app.name, uninstaller, false) }
-        if let part = item.makersUninstallerOfItsPart { return (item.ownerName ?? part.maker, part, false) }
+        if let part = item.makersUninstallerOfItsPart {
+            return (item.ownerName ?? part.maker, part, part.removes != nil)
+        }
         return item.makersUninstallerForWhatIsLeft.map { (item.appThatLeft?.name ?? $0.maker, $0, true) }
     }
 
@@ -415,7 +417,7 @@ struct BackgroundItemDetailView: View {
     /// the maker's uninstaller takes more than this job.
     static func makersLine(beforeMoving found: MakersStep?) -> String? {
         guard let found, found.isForWhatIsLeft else { return makersWarning(for: found) }
-        return String(localized: "The step from \(found.uninstaller.maker) also removes what the product put in the system, which may not all be listed here.")
+        return String(localized: MakersUninstallerNotice.whatElseGoes(with: found.uninstaller))
     }
 
     private var needsHelper: Bool { item.waitsForTheHelper && !helper.canAct }

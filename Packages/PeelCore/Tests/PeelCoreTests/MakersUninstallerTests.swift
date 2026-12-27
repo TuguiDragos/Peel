@@ -791,6 +791,12 @@ struct MakersUninstallerTests {
         #expect(left(false)?.step == .uninstaller(uninstaller.url))
         #expect(left(true)?.step == .command("brew uninstall --cask google-japanese-ime"))
         #expect(MakersUninstaller.of(agent("com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", team: "ABCDE12345")) == nil)
+        for part in ["inputmethod.Japanese", "inputmethod.Japanese.Converter", "pkg.GoogleJapaneseInput"] {
+            let found = { MakersUninstaller.ofAPart("com.google.\(part)", signedBy: $0, installed: $1)?.uninstaller.maker }
+            #expect(found("EQHXZ8M8AV", [uninstaller]) == "Google", "\(part)")
+            #expect(found("ABCDE12345", [uninstaller]) == nil, "\(part)")
+            #expect(found("EQHXZ8M8AV", []) == nil, "\(part)")
+        }
     }
 
     @Test func leavesOsqueryToTheCommandsOfItsPageThenToHomebrew() {

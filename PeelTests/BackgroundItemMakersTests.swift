@@ -33,6 +33,20 @@ struct BackgroundItemMakersTests {
         #expect(BackgroundItemDetailView.makersLine(beforeMoving: found) == String(localized: "The step from \(found.uninstaller.maker) also removes what the product put in the system, which may not all be listed here."))
     }
 
+    @Test func aJobOfAProductWithAnUninstallerAppIsNotCalledAnUninstaller() throws {
+        let page = try #require(URL(string: "https://www.example.org/uninstall"))
+        let place = URL(filePath: "/Applications/Uninstall Kana.app", directoryHint: .isDirectory)
+        let kana = URL(filePath: "/Library/Input Methods/Kana.app", directoryHint: .isDirectory)
+        var converter = job(of: kana, identifier: "org.example.kana")
+        converter.makersUninstallerOfItsPart = MakersUninstaller(
+            maker: "Example", step: .uninstaller(place), instructions: page, removes: "Kana"
+        )
+
+        let found = try #require(BackgroundItemDetailView.makersUninstaller(of: converter, among: []))
+
+        #expect(MakersUninstallerNotice.title(of: found.uninstaller, isForWhatIsLeft: found.isForWhatIsLeft).key == "Use the uninstaller from its maker")
+    }
+
     @Test func aJobOfAnAppItsMakerRemovesSaysSo() {
         let agent = InstalledApp(
             url: URL(filePath: "/Applications/Kaspersky.app", directoryHint: .isDirectory),

@@ -54,6 +54,7 @@ public struct Plugin: Sendable, Hashable, Identifiable {
     }
 
     public var origin: Origin?
+    public var makersUninstaller: MakersUninstaller?
 
     /// A kind of plug-in nothing on macOS loads anymore, so moving one changes nothing.
     public enum NoLongerLoaded: Sendable, Hashable {
@@ -221,6 +222,7 @@ public enum Plugins {
         exclusions: Exclusions,
         installedApps: [InstalledApp] = [],
         remembered: [RememberedApp] = [],
+        teamOf: @escaping @Sendable (URL) -> String? = CodeSignature.teamIdentifier(at:),
         measure: @escaping FileSize.Measure
     ) async -> PluginScan {
         let (outOfSight, goneApps) = await RememberedApp.split(remembered, installedApps: installedApps)
@@ -257,6 +259,13 @@ public enum Plugins {
             plugin.origin = origin(
                 of: item.url, identifier: plugin.bundleIdentifier, claimants: claimants, goneApps: goneApps
             )
+            if let identifier = plugin.bundleIdentifier,
+               let found = makersStep(
+                   for: identifier, at: item.url, installed: apps, home: environment.homeDirectory, teamOf: teamOf
+               ) {
+                plugin.makersUninstaller = found.uninstaller
+                plugin.origin = plugin.origin ?? found.app.map { .installedApp(name: $0.name) }
+            }
             return plugin
         }
         let sorted = plugins.compactMap(\.self).sorted {
@@ -267,6 +276,20 @@ public enum Plugins {
             unreadable: unreadable,
             needsFullDiskAccess: await FullDiskAccess.wouldOpen(anyThatAnswersAmong: unreadable)
         )
+    }
+
+    private static func makersStep(
+        for identifier: String, at url: URL, installed: [InstalledApp], home: URL, teamOf: (URL) -> String?
+    ) -> (uninstaller: MakersUninstaller, app: InstalledApp?)? {
+        let teams = MakersUninstaller.teams(naming: identifier)
+        guard !teams.isEmpty, let team = teamOf(url), teams.contains(team) else { return nil }
+        guard let found = MakersUninstaller.ofAPart(identifier, signedBy: team, installed: installed) else {
+            return MakersUninstaller.ofWhatIsLeft(team: team, part: identifier, installed: installed, home: home)
+                .map { ($0, nil) }
+        }
+        // An app that is the uninstaller itself is no app the plug-in came with.
+        let isTheProduct = found.uninstaller.removes == nil && !found.uninstaller.removedByHomebrew
+        return (found.uninstaller, isTheProduct ? found.app : nil)
     }
 
     /// Whether nothing on macOS loads the plug-in anymore. macOS no longer loads a Quick Look generator from another

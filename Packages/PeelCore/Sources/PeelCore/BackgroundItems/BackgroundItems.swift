@@ -445,7 +445,9 @@ public enum BackgroundItems {
                    let team = job.program.flatMap(ownership.team(ofProgram:)) {
                     item.makersUninstallerOfItsPart = MakersUninstaller.of(InstalledApp(
                         url: url, bundleIdentifier: owner.bundleIdentifier, name: owner.name ?? "", teamIdentifier: team
-                    ))
+                    )) ?? MakersUninstaller.ofAPart(
+                        job.label, signedBy: team, installed: ownership.installedApps(signedBy: team)
+                    )?.uninstaller
                 }
                 if owner?.isInstalled != true || item.appThatLeft != nil,
                    let team = job.program.flatMap(ownership.team(ofProgram:)) {

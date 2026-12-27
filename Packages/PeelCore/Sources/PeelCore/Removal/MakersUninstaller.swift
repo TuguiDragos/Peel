@@ -561,7 +561,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         // Mozc, `src/mac/Uninstaller/Uninstaller.mm` at `84999435`: the uninstaller removes the input method, which
         // sits in /Library/Input Methods, and the folder in Applications that holds the uninstaller itself.
         .init(
-            "EQHXZ8M8AV", ["com.google.inputmethod.japanese.uninstallgooglejapaneseinput"], "Google",
+            "EQHXZ8M8AV",
+            [
+                "com.google.inputmethod.japanese.uninstallgooglejapaneseinput", .part("com.google.inputmethod.japanese"),
+                .part("com.google.pkg.googlejapaneseinput"),
+            ],
+            "Google",
             .homebrewOtherwise(cask: "google-japanese-ime", .itself(removing: "Google Japanese Input")),
             "https://support.google.com/ime/japanese/answer/166771"
         ),
@@ -1164,6 +1169,15 @@ public struct MakersUninstaller: Sendable, Hashable {
 
     static func app(ofTheProductNaming part: String, team: String, among installed: [InstalledApp]) -> InstalledApp? {
         product(naming: part, team: team).flatMap { app(of: $0, among: installed) }
+    }
+
+    static func ofAPart(
+        _ part: String, signedBy team: String, installed: [InstalledApp]
+    ) -> (uninstaller: MakersUninstaller, app: InstalledApp)? {
+        guard let app = app(ofTheProductNaming: part, team: team, among: installed),
+              case .byItsMaker(let uninstaller)? = app.removedElsewhere
+        else { return nil }
+        return (uninstaller, app)
     }
 
     private static func app(of product: Product, among apps: [InstalledApp]) -> InstalledApp? {
