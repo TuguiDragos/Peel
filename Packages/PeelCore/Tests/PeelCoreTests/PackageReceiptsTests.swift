@@ -1377,6 +1377,7 @@ struct PackageReceiptsTests {
             }
         }
         let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+            .knowing(copies: [])
 
         @Sendable func app(at url: URL, team: String?) -> InstalledApp {
             InstalledApp(url: url, bundleIdentifier: "corp.sap.privileges", name: "Privileges", teamIdentifier: team)

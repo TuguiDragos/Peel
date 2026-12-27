@@ -15,7 +15,7 @@ public struct LeftByHomebrew: Sendable, Equatable {
         var left = LeftByHomebrew()
         // Another copy of the app, which Homebrew leaves in place, uses what the app keeps in the system.
         let staysElsewhere = package.apps(among: apps, under: environment.rootDirectory)
-            .contains { AppInspector.anotherCopyIsInstalled(of: $0, among: apps) }
+            .contains { AppInspector.anotherCopyIsInstalled(of: $0, among: apps, knownCopies: environment.knownCopies) }
         if !staysElsewhere {
             left.inTheSystem = LeftInTheSystem.of(package, environment: environment)
             if CommandToRunFirst.of(package, apps: apps, environment: environment) != nil {

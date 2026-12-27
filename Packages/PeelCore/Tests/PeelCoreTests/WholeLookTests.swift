@@ -40,7 +40,8 @@ struct WholeLookTests {
         }
     }
 
-    @Test(.fillsAFolderPastALimit) func aMoveInTheAppLooksThroughAFolderTooFullAndMovesIt() async throws {
+    @Test(.fillsAFolderPastALimit, .noSyncAppOnThisMac)
+    func aMoveInTheAppLooksThroughAFolderTooFullAndMovesIt() async throws {
         let directory = try TemporaryDirectory()
         let folder = try tooFull(in: directory)
         let service = try service(in: directory)

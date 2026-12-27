@@ -616,7 +616,9 @@ public enum PackageReceipts {
             var first = app.flatMap { CommandToRunFirst.of($0, environment: environment) }
             // As on the page of the app, a copy that stays uses them.
             if let app, root != nil || left != nil || first != nil,
-               AppInspector.anotherCopyIsInstalled(of: app, among: await everyApp()) {
+               AppInspector.anotherCopyIsInstalled(
+                   of: app, among: await everyApp(), knownCopies: environment.knownCopies
+               ) {
                 (root, left, first) = (nil, nil, nil)
             }
             let seen = uninstaller?.holdBack(for: url)

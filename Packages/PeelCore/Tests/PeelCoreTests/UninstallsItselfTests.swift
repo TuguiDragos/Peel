@@ -83,7 +83,7 @@ struct UninstallsItselfTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.daemon = daemon
             self.directory = directory
         }
@@ -269,7 +269,7 @@ struct UninstallsItselfTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.directory = directory
         }
 
@@ -382,7 +382,7 @@ struct UninstallsItselfTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.directory = directory
         }
 
@@ -530,7 +530,7 @@ struct UninstallsItselfTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.directory = directory
         }
     }
@@ -594,7 +594,7 @@ struct UninstallsItselfTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.directory = directory
         }
 

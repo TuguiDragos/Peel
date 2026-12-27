@@ -1900,12 +1900,12 @@ struct LeftoverScannerTests {
     @Test func readsThePlugInsOwnIdentifierWhenItsNameSaysNothing() async throws {
         let directory = try TemporaryDirectory()
         let central = InstalledApp(
-            url: URL(filePath: "/Applications/Waves Central.app"),
-            bundleIdentifier: "com.waves.wavescentral",
-            name: "Waves Central"
+            url: URL(filePath: "/Applications/Tide Central.app"),
+            bundleIdentifier: "org.example.tidecentral",
+            name: "Tide Central"
         )
-        try directory.file("root/Library/Audio/Plug-Ins/VST3/Q10.vst3/Contents/Info.plist", contents: plist("com.waves.Q10"))
-        try directory.file("root/Library/Audio/Plug-Ins/VST3/Pro-Q.vst3/Contents/Info.plist", contents: plist("com.fabfilter.proq"))
+        try directory.file("root/Library/Audio/Plug-Ins/VST3/Q10.vst3/Contents/Info.plist", contents: plist("org.example.Q10"))
+        try directory.file("root/Library/Audio/Plug-Ins/VST3/Pro-Q.vst3/Contents/Info.plist", contents: plist("net.sample.proq"))
 
         let scan = await LeftoverScanner(environment: environment(in: directory)).scan(
             central,

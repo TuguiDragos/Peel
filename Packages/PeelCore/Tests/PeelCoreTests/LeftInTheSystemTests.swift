@@ -13,7 +13,7 @@ import Testing
             environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
         }
 
         func left(_ identifier: String, team: String?) -> LeftInTheSystem? {

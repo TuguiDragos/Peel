@@ -196,6 +196,8 @@ public struct SearchEnvironment: Sendable {
     public let userCacheDirectory: URL?
     public let userTemporaryDirectory: URL?
     public let codeSignCloneDirectory: URL?
+    /// Every copy macOS knows of the app with an identifier, which a test of an app that exists has to say itself.
+    var knownCopies: @Sendable (String) -> [URL] = AppInspector.applicationURLs(forBundleIdentifier:)
     /// Made on the first read and kept for every copy, since the folders it is made from never change.
     private let searchedPlaces = SearchedPlaces()
 

@@ -142,7 +142,7 @@ import Testing
         let environment = SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-        )
+        ).knowing(copies: [])
         try directory.file("root/usr/local/bin/battery")
         let battery = InstalledApp(
             url: try directory.directory("root/Applications/battery.app"),

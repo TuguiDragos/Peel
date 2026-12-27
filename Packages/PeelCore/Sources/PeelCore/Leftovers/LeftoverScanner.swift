@@ -109,8 +109,8 @@ public struct LeftoverScanner: Sendable {
         let elsewhere = await appsElsewhere(like: app, besides: rivals.apps)
         let places = rivals.places
         let profiles = rivals.profiles + elsewhere.apps.map(LeftoverMatcher.Profile.init)
-        var matcher = LeftoverMatcher(app: app, rivals: profiles) {
-            AppInspector.applicationURL(forBundleIdentifier: $0) ?? places[$0.lowercased()]
+        var matcher = LeftoverMatcher(app: app, rivals: profiles) { [environment] in
+            environment.knownCopies($0).first ?? places[$0.lowercased()]
         }
         matcher.makersAreKnown = elsewhere.makersAreKnown
         return matcher
@@ -134,7 +134,7 @@ public struct LeftoverScanner: Sendable {
             known.filter { $0.bundleIdentifier.map { wanted.contains($0.lowercased()) } ?? false }
                 .map { PathPattern.comparablePath(of: PathPattern.canonical($0.url)) }
         )
-        let apps = identifiers.flatMap(AppInspector.applicationURLs).filter { url in
+        let apps = identifiers.flatMap(environment.knownCopies).filter { url in
             let path = PathPattern.comparablePath(of: PathPattern.canonical(url))
             return !listed.contains(path) && !PathComponents.isPath(path, atOrInside: bundle)
                 && environment.keepsOnItsOwn(appAt: path)

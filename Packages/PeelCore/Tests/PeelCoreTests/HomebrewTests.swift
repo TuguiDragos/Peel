@@ -851,7 +851,7 @@ struct HomebrewTests {
         }
         let environment = SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url
-        )
+        ).knowing(copies: [])
         let apps = try ["Applications/battery.app", "home/Downloads/battery.app"].map {
             InstalledApp(url: try directory.directory($0), bundleIdentifier: "co.palokaj.battery", name: "battery")
         }
@@ -859,9 +859,13 @@ struct HomebrewTests {
 
         let alone = await LeftByHomebrew.of(battery, apps: [apps[0]], environment: environment)
         let besideACopy = await LeftByHomebrew.of(battery, apps: apps, environment: environment)
+        let besideOneMacOSKnows = await LeftByHomebrew.of(
+            battery, apps: [apps[0]], environment: environment.knowing(copies: [apps[1].url])
+        )
 
         #expect(alone.inTheSystem != nil && alone.commandToRunFirst != nil)
         #expect(besideACopy.inTheSystem == nil && besideACopy.commandToRunFirst == nil)
+        #expect(besideOneMacOSKnows.inTheSystem == nil && besideOneMacOSKnows.commandToRunFirst == nil)
     }
 
     /// A new Miniconda already has its `envs`, with a file of conda's own.
