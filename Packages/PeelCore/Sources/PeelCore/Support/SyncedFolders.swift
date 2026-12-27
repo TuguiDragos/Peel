@@ -123,12 +123,7 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
 
     /// Whether a process runs a program named `name`, or nil when the processes can't be listed.
     private static func runs(_ name: String) -> Bool? {
-        var pids = [pid_t](repeating: 0, count: 8_192)
-        let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
-        guard count > 0 else { return nil }
-        return pids.prefix(count).contains { pid in
-            pid > 0 && RunningProgram.path(of: pid).map { URL(filePath: $0).lastPathComponent == name } == true
-        }
+        RunningProgram.ofEveryProcess()?.values.contains { URL(filePath: $0).lastPathComponent == name }
     }
 
     /// Whether each app is on this Mac, in place of this Mac's answer, for a test: no test can install a sync app.

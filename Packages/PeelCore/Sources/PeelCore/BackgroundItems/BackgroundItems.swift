@@ -105,9 +105,10 @@ public enum BackgroundItems {
             inTheUserDomain: Launchctl.parseSystemServices(await userDomainPrint.output).map { Set($0.keys) }
         )
         let running = jobs.compactMap { job, kind in
-            if case .running(let pid) = loaded.state(of: job.label, kind) { RunningProgram.path(of: pid) } else { nil }
+            if case .running(let pid) = loaded.state(of: job.label, kind) { pid } else { nil }
         }
-        let ownership = await read.knowing(programs: running, reading: programReading)
+        let programs = Array(RunningProgram.paths(of: running).values)
+        let ownership = await read.knowing(programs: programs, reading: programReading)
 
         var items = await settlingWhereJobsLoadFrom(
             declared(in: environment, ownership: ownership, exclusions: exclusions, loaded: loaded)
@@ -348,6 +349,11 @@ public enum BackgroundItems {
             }
         }
 
+        func program(of label: String, _ kind: BackgroundItem.Kind) -> String? {
+            guard case .running(let pid) = state(of: label, kind) else { return nil }
+            return RunningProgram.paths(of: [pid])[pid]
+        }
+
         /// Whether `launchctl` marks the job `label` of `kind` disabled, or nil when it says nothing of it.
         func override(of label: String, _ kind: BackgroundItem.Kind) -> Bool? {
             overrides(kind)?[label]
@@ -400,7 +406,7 @@ public enum BackgroundItems {
                     continue
                 }
                 let state = loaded.state(of: job.label, kind)
-                let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
+                let running = loaded.program(of: job.label, kind)
                 let owner = ownership.owner(
                     label: job.label, associated: job.associated, program: job.program, running: running
                 )
@@ -561,10 +567,7 @@ public enum BackgroundItems {
         let answer = Launchctl.answer(status: printed.status, output: printed.output)
         var programs: [String] = []
         if case .details(let details) = answer, let program = details.program { programs.append(program) }
-        if case .running(let pid) = loaded.state(of: candidate.label, candidate.kind),
-           let running = RunningProgram.path(of: pid) {
-            programs.append(running)
-        }
+        if let running = loaded.program(of: candidate.label, candidate.kind) { programs.append(running) }
         let ownership = await ownership.knowing(programs: programs, reading: reading)
         return await SlowRead.answer(within: reading.budget) { _ in
             undeclaredItem(candidate, answer: answer, ownership: ownership, loaded: loaded, exclusions: exclusions)
@@ -624,7 +627,7 @@ public enum BackgroundItems {
         let job = path.flatMap(JobDefinition.init(contentsOf:))
         let program = details.program ?? job?.program
         let state = loaded.state(of: candidate.label, candidate.kind)
-        let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
+        let running = loaded.program(of: candidate.label, candidate.kind)
         let owner = ownership.owner(
             label: candidate.label,
             registeredBy: details.parentBundleIdentifier,

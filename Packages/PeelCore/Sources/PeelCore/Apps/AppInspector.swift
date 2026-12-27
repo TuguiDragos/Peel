@@ -364,9 +364,10 @@ public enum AppInspector {
     }
 
     /// The name of a running app as Finder and the Dock show it, its bundle's, which can differ from the name the app
-    /// gives itself, as Visual Studio Code calls itself Code. Without a bundle, the name it gives itself.
+    /// gives itself, as Visual Studio Code calls itself Code. Without a bundle, or with one on a disk that does not
+    /// answer, the name it gives itself.
     public static func name(ofRunningAppAt bundle: URL?, calledByItself ownName: String?) -> String? {
-        bundle.map(displayName(of:)) ?? ownName
+        bundle.flatMap { $0.isOnASilentDisk ? nil : displayName(of: $0) } ?? ownName
     }
 
     static func bundleIdentifier(ofAppAt url: URL) -> String? {

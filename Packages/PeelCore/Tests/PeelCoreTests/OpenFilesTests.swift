@@ -2,6 +2,8 @@ import AppKit
 import Darwin
 import Foundation
 @testable import PeelCore
+import PeelPrivileged
+import Synchronization
 import Testing
 
 struct OpenFilesTests {
@@ -44,6 +46,90 @@ struct OpenFilesTests {
         #expect(!OpenFiles(excluding: nil).holders(of: folder).isEmpty)
         #expect(!OpenFiles(excluding: nil).holders(of: file).isEmpty)
         #expect(OpenFiles(excluding: nil).holders(of: directory.url.appending(path: "Other")).isEmpty)
+    }
+
+    private struct TwoOpenFiles {
+        let film: URL, notes: URL, disk: URL
+        private let question: ProcessQuestion
+        private let handles: [FileHandle]
+
+        init(in directory: borrowing TemporaryDirectory) throws {
+            film = try directory.file("film.mov")
+            notes = try directory.file("notes.txt")
+            disk = try directory.directory("Disk")
+            handles = try [film, notes].map(FileHandle.init(forReadingFrom:))
+            question = ProcessQuestion(pid: getpid(), subject: .file(handles[0].fileDescriptor))
+        }
+
+        func read(waitingFor answer: DispatchSemaphore, asked: @escaping @Sendable () -> Void = {}) -> OpenFiles {
+            OpenFilesTests.whileWaiting(question, for: answer, asked: asked) { OpenFiles(excluding: nil) }
+        }
+    }
+
+    private static func whileWaiting<T>(
+        _ question: ProcessQuestion, for answer: DispatchSemaphore, asked: @escaping @Sendable () -> Void = {},
+        _ read: () -> T
+    ) -> T {
+        ProcessQuestion.$waits.withValue({
+            guard $0 == question else { return }
+            asked()
+            answer.wait()
+            answer.signal()
+        }, operation: read)
+    }
+
+    @Test func aProgramOnADiskThatDoesNotAnswerHidesNoOther() throws {
+        let directory = try TemporaryDirectory()
+        let disk = try directory.directory("Disk")
+        let programs = try directory.runningPrograms(["Bin/silent", "Bin/tide"])
+        defer { programs.forEach { $0.terminate() } }
+        let answer = DispatchSemaphore(value: 0)
+        defer { answer.signal() }
+        let folder = PathPattern.comparablePath(of: PathPattern.canonical(directory.url.appending(path: "Bin")))
+
+        let seen = UnansweringDisk.mounted(at: [disk]) {
+            let silent = ProcessQuestion(pid: programs[0].processIdentifier, subject: .program)
+            return Self.whileWaiting(silent, for: answer) { RunningProgram.running(inside: folder) }
+        }
+
+        #expect(Set(seen.keys) == [programs[1].processIdentifier])
+        #expect(RunningProgram.running(inside: folder)[programs[1].processIdentifier]?.hasSuffix("/tide") == true)
+    }
+
+    @Test func aFileOnADiskThatDoesNotAnswerHoldsUpNoOther() async throws {
+        let directory = try TemporaryDirectory()
+        let open = try TwoOpenFiles(in: directory)
+        let answer = DispatchSemaphore(value: 0)
+        let asked = Mutex(0)
+        let readings = UnansweringDisk.mounted(at: [open.disk]) {
+            (0..<2).map { _ in open.read(waitingFor: answer) { asked.withLock { $0 += 1 } } }
+        }
+
+        for files in readings {
+            #expect(files.holders(of: open.film).isEmpty)
+            #expect(!files.holders(of: open.notes).isEmpty)
+        }
+        #expect(asked.withLock { $0 } == 1, "a question that still waits is not asked again")
+
+        answer.signal()
+        try await until("the film is seen again once its disk answers", asking: {
+            !OpenFiles(excluding: nil).holders(of: open.film).isEmpty
+        })
+    }
+
+    @Test func aLateAnswerIsWaitedForWhileEveryDiskAnswers() throws {
+        let directory = try TemporaryDirectory()
+        let open = try TwoOpenFiles(in: directory)
+        let answer = DispatchSemaphore(value: 0)
+        let asked = Mutex(0)
+        // Each round asks twice, so by the third time every disk has answered once and the question still waits.
+        let files = UnansweringDisk.mounted(at: [open.disk], while: {
+            if asked.withLock({ $0 += 1; return $0 }) == 3 { answer.signal() }
+            return false
+        }) { open.read(waitingFor: answer) }
+
+        #expect(!files.holders(of: open.film).isEmpty)
+        #expect(!files.holders(of: open.notes).isEmpty)
     }
 
     @Test func seesASocketAProgramListensAtAndANamedPipeItHoldsOpen() throws {

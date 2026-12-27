@@ -9,26 +9,36 @@ enum MappedForWriting {
         guard count > 0 else { return [] }
         var pids = [pid_t](repeating: 0, count: Int(count) + 64)
         count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
-        let size = Int32(MemoryLayout<proc_regionwithpathinfo>.size)
-        var files: Set<FileIdentity.Link> = []
-        for pid in pids.prefix(max(0, Int(count))) where pid > 0 {
-            var address: UInt64 = 0
-            var info = proc_regionwithpathinfo()
-            while proc_pidinfo(pid, PROC_PIDREGIONPATHINFO, address, &info, size) == size {
-                let region = info.prp_prinfo
-                let hasAFile = withUnsafeBytes(of: info.prp_vip.vip_path) { $0.first ?? 0 } != 0
-                // `mmap(2)` shares what `MAP_SHARED` maps with a child (`VM_INHERIT_SHARE`) and copies the rest, while
-                // the region's share mode says private for a file mapped either way.
-                if hasAFile, Int32(region.pri_protection) & VM_PROT_WRITE != 0,
-                   region.pri_inheritance == UInt32(VM_INHERIT_SHARE) {
-                    let file = info.prp_vip.vip_vi.vi_stat
-                    files.insert(FileIdentity.Link(device: dev_t(file.vst_dev), inode: ino_t(file.vst_ino)))
-                }
-                let next = region.pri_address + region.pri_size
-                guard next > address else { break }
-                address = next
+        let regions = pids.prefix(max(0, Int(count))).filter { $0 > 0 }.flatMap(sharedAndWritable)
+        return Set(ProcessQuestion.answers(to: regions, file(mappedAt:)).compactMap { $0 ?? nil })
+    }
+
+    private static func sharedAndWritable(of pid: pid_t) -> [ProcessQuestion] {
+        let size = Int32(MemoryLayout<proc_regioninfo>.size)
+        var regions: [ProcessQuestion] = []
+        var address: UInt64 = 0
+        var region = proc_regioninfo()
+        while proc_pidinfo(pid, PROC_PIDREGIONINFO, address, &region, size) == size {
+            // `mmap(2)` shares what `MAP_SHARED` maps with a child (`VM_INHERIT_SHARE`) and copies the rest, while
+            // the region's share mode says private for a file mapped either way.
+            if Int32(region.pri_protection) & VM_PROT_WRITE != 0, region.pri_inheritance == UInt32(VM_INHERIT_SHARE) {
+                regions.append(ProcessQuestion(pid: pid, subject: .region(region.pri_address)))
             }
+            let next = region.pri_address + region.pri_size
+            guard next > address else { break }
+            address = next
         }
-        return files
+        return regions
+    }
+
+    private static func file(mappedAt question: ProcessQuestion) -> FileIdentity.Link? {
+        guard case .region(let address) = question.subject else { return nil }
+        var info = proc_regionwithpathinfo()
+        let size = Int32(MemoryLayout<proc_regionwithpathinfo>.size)
+        guard proc_pidinfo(question.pid, PROC_PIDREGIONPATHINFO, address, &info, size) == size,
+              withUnsafeBytes(of: info.prp_vip.vip_path, { $0.first ?? 0 }) != 0
+        else { return nil }
+        let file = info.prp_vip.vip_vi.vi_stat
+        return FileIdentity.Link(device: dev_t(file.vst_dev), inode: ino_t(file.vst_ino))
     }
 }

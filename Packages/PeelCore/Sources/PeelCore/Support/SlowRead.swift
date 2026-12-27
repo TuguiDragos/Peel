@@ -155,6 +155,35 @@ enum SlowRead {
         lastAnswers.withLock { $0[disk.path] = .now }
     }
 
+    final class DisksAsked {
+        private var waiting: [(disk: String, answer: Answer<Void>)] = []
+        private var isAnyKnownSilent = false
+        private let end = ContinuousClock.now + .seconds(FileSize.budget)
+
+        init(_ table: MountTable) {
+            for disk in table.mounts where !disk.isTheAutomounters {
+                let answer = Answer<Void>()
+                let isAsked = ask(about: disk.path) {
+                    var info = stat()
+                    _ = lstat("\(disk.path)/.\(UUID().uuidString)", &info)
+                    answer.give(())
+                }
+                if isAsked { waiting.append((disk.path, answer)) } else { isAnyKnownSilent = true }
+            }
+        }
+
+        /// Nil while a disk may still answer.
+        var isAnySilent: Bool? {
+            guard !isAnyKnownSilent else { return true }
+            waiting.removeAll { $0.answer.hasCome }
+            guard !waiting.isEmpty else { return false }
+            guard .now >= end else { return nil }
+            for (disk, _) in waiting { noteSilence(of: disk) }
+            isAnyKnownSilent = true
+            return true
+        }
+    }
+
     static func silentEntries(among names: [String], in folder: URL) async -> Set<String> {
         let folder = PathPattern.comparablePath(of: folder)
         let links = Set(names.filter { FollowedPath.link(at: "\(folder)/\($0)") != nil })
@@ -209,6 +238,10 @@ enum SlowRead {
 
         var isGivenUp: Bool {
             state.withLock { $0.isGivenUp }
+        }
+
+        var hasCome: Bool {
+            state.withLock { $0.value != nil }
         }
 
         /// Hands `value` to the waiter, and false when the waiter was woken before it came, so nobody takes it.

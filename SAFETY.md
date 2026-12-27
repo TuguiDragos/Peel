@@ -339,6 +339,9 @@ program again.
   quit, it stays, and its launch job runs on.
 - **Peel itself counts too.** Whatever Peel runs from, and any folder holding it, stays, since only Remove Peel moves
   Peel.
+- **A file open on a network disk that does not answer** is passed over, since nothing on that disk moves until it
+  answers. Everything else the same program has open is still seen. While every disk answers, Peel waits for what macOS
+  says of each open file, however long that takes on a busy Mac.
 - **Programs of another account, or of root.** Of those, the programs of macOS among them, only the program can be
   seen, never the files it holds open. That is why Space also leaves the caches of macOS unselected. In the Library at
   the top of the disk, where those programs keep theirs, Space does not list them at all. You cannot quit such a

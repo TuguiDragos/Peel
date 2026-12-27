@@ -20,19 +20,17 @@ enum ExtensionsLeftRunning {
 
     private static func signal(runningFrom apps: [URL]) -> [pid_t] {
         let bundles = apps.map { PathComponents.of(PathPattern.comparablePath(of: PathPattern.canonical($0))) }
-        guard !bundles.isEmpty else { return [] }
-        var pids = [pid_t](repeating: 0, count: 8_192)
-        let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
-        return pids.prefix(max(count, 0)).filter { pid in
-            guard pid > 0, pid != getpid(), RunningProgram.isThisAccounts(pid),
-                  let program = RunningProgram.path(of: pid)
-            else { return false }
+        guard !bundles.isEmpty, let programs = RunningProgram.ofEveryProcess() else { return [] }
+        return programs.compactMap { pid, program in
+            guard pid != getpid(), RunningProgram.isThisAccounts(pid) else { return nil }
             let names = PathComponents.of(PathPattern.comparablePath(of: URL(filePath: program)))
             let isAnExtension = bundles.contains { bundle in
                 names.count > bundle.count && names.starts(with: bundle)
                     && names.dropFirst(bundle.count).contains(where: { $0.hasSuffix(".appex") })
             }
-            return isAnExtension && kill(pid, SIGTERM) == 0
+            // Asked again: with a silent disk the first answer can be seconds old, and the process another one by now.
+            guard isAnExtension, RunningProgram.paths(of: [pid])[pid] == program else { return nil }
+            return kill(pid, SIGTERM) == 0 ? pid : nil
         }
     }
 }

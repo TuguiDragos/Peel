@@ -222,6 +222,11 @@ An item stays where it is while a program holds it (`OpenFiles`). That means a f
 person holds open, the program that any process runs from the item, or a script in the item that a program such as
 Node.js was given to run.
 
+- **Without waiting for good.** The kernel asks the disk of an open file about it (`vn_stat`), so a question about one
+  on a network disk whose server is gone never comes back. The questions go out one by one on a thread that can be left
+  behind (`ProcessQuestion`): while one waits, another thread goes on with the next. One is given up only once a disk
+  is found silent, and is not asked again while it still waits. The same holds for the program a process runs and for
+  the files it maps.
 - **The background programs of the app.** When only they hold the app, the move stops their launch jobs, moves the
   app, and starts each job again unless its file went to the Trash too. A job that does not start again is in
   `TrashResult.jobsNotStarted`, which the alert and `peel uninstall` tell. A program one of the jobs started counts as

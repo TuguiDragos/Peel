@@ -36,26 +36,68 @@ struct OpenFiles {
         self.attachedImages = attachedImages?.map {
             PathComponents.of(PathPattern.canonicalWithoutOpening(URL(filePath: $0)).path(percentEncoded: false))
         }
-        var pids = [pid_t](repeating: 0, count: 8_192)
-        let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
+        var listed = [pid_t](repeating: 0, count: 8_192)
+        let count = Int(proc_listallpids(&listed, Int32(listed.count * MemoryLayout<pid_t>.size)))
+        let pids = listed.prefix(max(count, 0)).filter { $0 > 0 && $0 != excluded && !Self.isACopyOfThisProcess($0) }
+        let questions = pids.flatMap(Self.questions)
+        var held: [pid_t: Held] = [:]
+        for (question, answer) in zip(questions, ProcessQuestion.answers(to: questions, Self.held(asking:))) {
+            guard let answer else { continue }
+            held[question.pid, default: Held()].add(answer)
+        }
         var files: [File] = []
         var programs: [pid_t: String] = [:]
-        for pid in pids.prefix(max(count, 0)) where pid > 0 && pid != excluded && !Self.isACopyOfThisProcess(pid) {
-            let path = RunningProgram.path(of: pid)
-            let owner = kill(pid, 0) != 0 && errno == EPERM ? Self.owner(ofAccount: Self.uid(of: pid)) : .thisAccount
-            let runs = (path.flatMap(Self.program(at:)).map { [$0] } ?? [])
-                + (owner == .thisAccount ? Self.scripts(runBy: pid, program: path) : [])
-            let paths = Self.paths(openBy: pid) + runs.map { (path: $0, hold: Hold.runs) }
-            guard !paths.isEmpty else { continue }
-            programs[pid] = path
-            let process = Self.name(of: pid, program: path)
-            let isJava = path.map { URL(filePath: $0).lastPathComponent == "java" } == true
-            let daemon = owner == .thisAccount && isJava
-                ? Self.start(of: pid).flatMap { BuildDaemon.running(with: $0.arguments) } : nil
-            files += paths.map { (PathComponents.of($0.path), process, pid, $0.hold, owner, daemon) }
+        for pid in pids {
+            guard let held = held[pid], !held.paths.isEmpty else { continue }
+            programs[pid] = held.program
+            let process = Self.name(of: pid, program: held.program), owner = Self.owner(of: pid)
+            files += held.paths.map { (PathComponents.of($0.path), process, pid, $0.hold, owner, held.daemon) }
         }
         self.files = Self.sorted(files)
         self.programs = programs
+    }
+
+    private struct Held: Sendable {
+        var program: String?
+        var daemon: BuildDaemon?
+        var paths: [(path: String, hold: Hold)] = []
+
+        mutating func add(_ other: Held) {
+            program = program ?? other.program
+            daemon = daemon ?? other.daemon
+            paths += other.paths
+        }
+    }
+
+    private static func questions(about pid: pid_t) -> [ProcessQuestion] {
+        [ProcessQuestion(pid: pid, subject: .program)] + descriptors(of: pid).compactMap { descriptor in
+            switch Int32(descriptor.proc_fdtype) {
+            case PROX_FDTYPE_VNODE: ProcessQuestion(pid: pid, subject: .file(descriptor.proc_fd))
+            case PROX_FDTYPE_SOCKET: ProcessQuestion(pid: pid, subject: .socket(descriptor.proc_fd))
+            default: nil
+            }
+        }
+    }
+
+    private static func held(asking question: ProcessQuestion) -> Held {
+        switch question.subject {
+        case .program: whatRuns(in: question.pid)
+        case .file(let descriptor): Held(paths: [file(descriptor, of: question.pid)].compactMap(\.self))
+        case .socket(let descriptor):
+            Held(paths: [listeningSocket(descriptor, of: question.pid)].compactMap(\.self).map { ($0, .writes) })
+        case .region: Held()
+        }
+    }
+
+    private static func whatRuns(in pid: pid_t) -> Held {
+        var held = Held(program: RunningProgram.path(of: pid))
+        held.paths = [held.program.flatMap(program(at:))].compactMap(\.self).map { ($0, .runs) }
+        guard owner(of: pid) == .thisAccount else { return held }
+        held.paths += scripts(runBy: pid, program: held.program).map { ($0, .runs) }
+        if held.program.map({ URL(filePath: $0).lastPathComponent }) == "java" {
+            held.daemon = start(of: pid).flatMap { BuildDaemon.running(with: $0.arguments) }
+        }
+        return held
     }
 
     /// `paths` held open for reading by one process of this account, for what no Mac holds open on demand.
@@ -273,6 +315,10 @@ struct OpenFiles {
         return (command.map(String.init) ?? String(decoding: named, as: UTF8.self), Array(strings.prefix(count)))
     }
 
+    private static func owner(of pid: pid_t) -> Owner {
+        kill(pid, 0) != 0 && errno == EPERM ? owner(ofAccount: uid(of: pid)) : .thisAccount
+    }
+
     /// A user account starts at 501 on macOS, and the accounts below it are the system's services; `nobody` is -2.
     static func owner(ofAccount uid: uid_t?) -> Owner {
         guard let uid, uid >= 501, uid != uid_t(bitPattern: -2) else { return .system }
@@ -311,40 +357,31 @@ struct OpenFiles {
         }
     }
 
-    private static func paths(openBy pid: pid_t) -> [(path: String, hold: Hold)] {
+    private static func descriptors(of pid: pid_t) -> [proc_fdinfo] {
         let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
         guard size > 0 else { return [] }
         var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.size)
         let filled = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &descriptors, size)
-        guard filled > 0 else { return [] }
-        var folder: String??
-        return descriptors.prefix(Int(filled) / MemoryLayout<proc_fdinfo>.size).compactMap { descriptor in
-            if descriptor.proc_fdtype == PROX_FDTYPE_SOCKET {
-                return listeningSocket(descriptor.proc_fd, of: pid) { name in
-                    if folder == nil { folder = currentFolder(of: pid) }
-                    return folder?.map { "\($0)/\(name)" }
-                }.map { (path: $0, hold: Hold.writes) }
-            }
-            guard descriptor.proc_fdtype == PROX_FDTYPE_VNODE else { return nil }
-            var info = vnode_fdinfowithpath()
-            let expected = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
-            guard proc_pidfdinfo(pid, descriptor.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, expected) == expected,
-                  info.pfi.fi_openflags & UInt32(O_EVTONLY) == 0,
-                  [S_IFREG, S_IFIFO].contains(mode_t(info.pvip.vip_vi.vi_stat.vst_mode) & S_IFMT)
-            else { return nil }
-            let path = withUnsafeBytes(of: info.pvip.vip_path) { bytes in
-                String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
-            }
-            return (path, info.pfi.fi_openflags & UInt32(FWRITE) != 0 ? .writes : .reads)
+        return Array(descriptors.prefix(max(0, Int(filled)) / MemoryLayout<proc_fdinfo>.size))
+    }
+
+    private static func file(_ descriptor: Int32, of pid: pid_t) -> (path: String, hold: Hold)? {
+        var info = vnode_fdinfowithpath()
+        let expected = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
+        guard proc_pidfdinfo(pid, descriptor, PROC_PIDFDVNODEPATHINFO, &info, expected) == expected,
+              info.pfi.fi_openflags & UInt32(O_EVTONLY) == 0,
+              [S_IFREG, S_IFIFO].contains(mode_t(info.pvip.vip_vi.vi_stat.vst_mode) & S_IFMT)
+        else { return nil }
+        let path = withUnsafeBytes(of: info.pvip.vip_path) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
+        return (path, info.pfi.fi_openflags & UInt32(FWRITE) != 0 ? .writes : .reads)
     }
 
     /// The file a UNIX socket of `pid` is bound to, where clients find the program by name: its address as the program
-    /// gave it, a name relative to the process's folder resolved by `relative`, made canonical without opening it. A
+    /// gave it, a name relative to the process's folder read against that folder, made canonical without opening it. A
     /// socket only connected to another names none of its own.
-    private static func listeningSocket(
-        _ descriptor: Int32, of pid: pid_t, relative: (String) -> String?
-    ) -> String? {
+    private static func listeningSocket(_ descriptor: Int32, of pid: pid_t) -> String? {
         var info = socket_fdinfo()
         let expected = Int32(MemoryLayout<socket_fdinfo>.size)
         guard proc_pidfdinfo(pid, descriptor, PROC_PIDFDSOCKETINFO, &info, expected) == expected,
@@ -354,7 +391,9 @@ struct OpenFiles {
         let name = withUnsafeBytes(of: info.psi.soi_proto.pri_un.unsi_addr) { bytes in
             String(decoding: bytes.prefix(Int(bytes[0])).dropFirst(2).prefix { $0 != 0 }, as: UTF8.self)
         }
-        guard !name.isEmpty, let path = name.hasPrefix("/") ? name : relative(name) else { return nil }
+        guard !name.isEmpty,
+              let path = name.hasPrefix("/") ? name : currentFolder(of: pid).map({ "\($0)/\(name)" })
+        else { return nil }
         return PathPattern.canonicalWithoutOpening(URL(filePath: path)).path(percentEncoded: false)
     }
 

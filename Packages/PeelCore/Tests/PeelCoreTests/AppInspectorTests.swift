@@ -38,6 +38,15 @@ struct AppInspectorTests {
         #expect(silent.listed.map(\.isUseRecorded) == listed.map(\.isUseRecorded), "what was known already stays")
     }
 
+    @Test func aRunningAppOnADiskThatDoesNotAnswerIsCalledWhatItCallsItself() throws {
+        let directory = try TemporaryDirectory()
+        let disk = try directory.directory("Disk"), app = try directory.directory("Disk/Tide Pro.app")
+        let name = { AppInspector.name(ofRunningAppAt: app, calledByItself: "Tide") }
+
+        #expect(UnansweringDisk.mounted(at: [disk], name) == "Tide")
+        #expect(name() == "Tide Pro")
+    }
+
     private static let thinX86_64: [UInt8] = [0xCF, 0xFA, 0xED, 0xFE, 0x07, 0x00, 0x00, 0x01]
 
     private static let universal: [UInt8] = [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, 0x02]
