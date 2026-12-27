@@ -21,7 +21,7 @@ struct FileSearchAccessTests {
             readsNotifications: { .notDetermined }
         )
         await home.refresh()
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             var results = FileSearchResults()
             results.needsFullDiskAccess = access.withLock { $0 } != .granted
             return results

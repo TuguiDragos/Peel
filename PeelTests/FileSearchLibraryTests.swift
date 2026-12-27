@@ -18,7 +18,7 @@ struct FileSearchLibraryTests {
                 url: invoice, size: 4_096, length: 4_096, modificationDate: .distantPast, requiresPrivileges: false
             )
         ])
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             let call = calls.withLock { $0 += 1; return $0 }
             starting.yield(call)
             if call == 1 { return found }
@@ -40,7 +40,7 @@ struct FileSearchLibraryTests {
             FoundFile(url: invoice, size: 1, length: 1, modificationDate: .distantPast, requiresPrivileges: false),
             FoundFile(url: locked, size: 1, length: 1, modificationDate: .distantPast, requiresPrivileges: true),
         ])
-        let library = FileSearchLibrary(run: { _, _ in results }, exclusionsNow: { .none })
+        let library = FileSearchLibrary(run: { _, _, _ in results }, exclusionsNow: { .none })
         library.criteria.name = "report"
         await library.search()
 
@@ -64,7 +64,7 @@ struct FileSearchLibraryTests {
         let landing = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
         let narrowingHeld = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
         let holding = OSAllocatedUnfairLock(initialState: true)
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             guard calls.withLock({ $0 += 1; return $0 }) > 1 else { return first }
             await withCheckedContinuation { continuation in landing.withLock { $0 = continuation } }
             return second
@@ -95,7 +95,7 @@ struct FileSearchLibraryTests {
 
     @Test func twoNarrowingsCountWhatTheyLeaveOutOnce() async throws {
         let results = found(invoice)
-        let library = FileSearchLibrary(run: { _, _ in results }, exclusionsNow: { .none })
+        let library = FileSearchLibrary(run: { _, _, _ in results }, exclusionsNow: { .none })
         library.criteria.name = "invoice"
         await library.search()
         let excluded = Exclusions(paths: [invoice])
@@ -112,7 +112,7 @@ struct FileSearchLibraryTests {
         let calls = OSAllocatedUnfairLock(initialState: 0)
         let results = found(invoice)
         let library = FileSearchLibrary(
-            run: { _, _ in
+            run: { _, _, _ in
                 calls.withLock { $0 += 1 }
                 return results
             },
@@ -133,7 +133,7 @@ struct FileSearchLibraryTests {
         let calls = OSAllocatedUnfairLock(initialState: 0)
         var exclusions = Exclusions.unreadable(because: nil)
         let library = FileSearchLibrary(
-            run: { _, _ in
+            run: { _, _, _ in
                 calls.withLock { $0 += 1 }
                 return FileSearchResults()
             },
@@ -153,7 +153,7 @@ struct FileSearchLibraryTests {
         let (answers, answering) = AsyncStream<Void>.makeStream()
         let calls = OSAllocatedUnfairLock(initialState: 0)
         let results = found(invoice)
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             if calls.withLock({ $0 += 1; return $0 }) == 1 {
                 // Detached, so that it waits on once the page has left, as on a disk that does not answer.
                 await Task.detached { for await _ in answers {} }.value
@@ -176,6 +176,32 @@ struct FileSearchLibraryTests {
 
         await library.searchIfDue()
         #expect(calls.withLock { $0 } == 2, "the words have their answer")
+    }
+
+    @Test func looksWhereItMovedFilesFromForTheSameWordsAlone() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let apps = AppLibrary(
+            defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+        )
+        let budget = URL(filePath: "/org.example/budget.pdf")
+        let asked = OSAllocatedUnfairLock(initialState: [Set<URL>]())
+        let results = found(invoice, budget)
+        let library = FileSearchLibrary(run: { _, _, places in
+            asked.withLock { $0.append(places) }
+            return results
+        }, exclusionsNow: { .none })
+        library.criteria.name = "2026"
+        await library.search()
+        for moved in [invoice, budget] {
+            await library.refresh(after: [], moved: MovedItems([moved]), apps: apps)
+        }
+        library.criteria.name = "budget"
+        await library.search()
+
+        #expect(asked.withLock { $0 } == [[], [invoice], [invoice, budget], []])
     }
 
     @Test func aSearchStoppedForOtherWordsLeavesNothingOfTheOldOnes() async {
@@ -221,7 +247,8 @@ struct FileSearchLibraryTests {
         let records = [kept, gone].map {
             FoundFile(url: $0, size: 4_096, length: 16, modificationDate: .distantPast, requiresPrivileges: false)
         }
-        let library = FileSearchLibrary(run: { _, _ in FileSearchResults(files: records) }, exclusionsNow: { .none })
+        let results = FileSearchResults(files: records)
+        let library = FileSearchLibrary(run: { _, _, _ in results }, exclusionsNow: { .none })
         library.criteria.name = "dmg"
         await library.search()
         library.selectedURLs = [kept, gone]
@@ -245,7 +272,8 @@ struct FileSearchLibraryTests {
         let record = FoundFile(
             url: file, size: 4_096, length: 16, modificationDate: .distantPast, requiresPrivileges: false
         )
-        let library = FileSearchLibrary(run: { _, _ in FileSearchResults(files: [record]) }, exclusionsNow: { .none })
+        let results = FileSearchResults(files: [record])
+        let library = FileSearchLibrary(run: { _, _, _ in results }, exclusionsNow: { .none })
         library.criteria.name = "dmg"
         await library.search()
         library.selectedURLs = [file]
@@ -269,7 +297,7 @@ struct FileSearchLibraryTests {
             FoundFile(url: $0, size: 4_096, length: 16, modificationDate: .distantPast, requiresPrivileges: false)
         }
         let calls = OSAllocatedUnfairLock(initialState: 0)
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             let call = calls.withLock { $0 += 1; return $0 }
             return FileSearchResults(files: call == 1 ? records : [records[1]])
         }, exclusionsNow: { .none })

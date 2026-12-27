@@ -171,6 +171,21 @@ struct FileSearchTests {
         #expect(found.files.count == 1 && found.unindexedDisks.isEmpty)
     }
 
+    @Test func listsAFilePutBackBeforeSpotlightFindsIt() async throws {
+        let directory = try TemporaryDirectory()
+        let back = try directory.file("report.txt"), known = try directory.file("report 2.txt")
+        let stillGone = directory.url.appending(path: "report 3.txt")
+        var criteria = FileSearchCriteria()
+        criteria.name = "report"
+
+        let results = await FileSearch.run(
+            criteria, alsoAt: [back, known, stillGone],
+            gather: { _ in FileSearch.Found(paths: [known.path(percentEncoded: false)]) }, disks: { _ in [] }
+        )
+
+        #expect(results.files.map(\.url.lastPathComponent).sorted() == ["report 2.txt", "report.txt"])
+    }
+
     @Test func aSearchThatFindsFilesNamesADiskWhoseIndexIsReadOnly() async throws {
         let directory = try TemporaryDirectory()
         let file = try directory.file("report.txt")

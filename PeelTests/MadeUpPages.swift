@@ -222,7 +222,7 @@ final class MadeUpPages {
             return Made(view: AnyView(ExtensionList().environment(library)), hasAnswer: { library.extensions != nil })
         case .fileSearch:
             let found = Self.foundFiles
-            let library = FileSearchLibrary(run: { _, _ in await gate.pass(); return found })
+            let library = FileSearchLibrary(run: { _, _, _ in await gate.pass(); return found })
             library.criteria.name = "report"
             return Made(view: AnyView(FileSearchList().environment(library)), hasAnswer: { library.results != nil })
         case .homebrew:

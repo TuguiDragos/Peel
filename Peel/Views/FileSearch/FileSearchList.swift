@@ -217,6 +217,7 @@ struct FileSearchList: View {
         .task(id: exclusions.revision) {
             await search.leaveOut(exclusions.exclusions)
         }
+        .rescanAfterPutBack(.fileSearch) { await search.search() }
         .onChange(of: home.fullDiskAccess) { _, access in
             guard access == .granted, search.results?.needsFullDiskAccess == true else { return }
             Task { await search.search() }

@@ -152,15 +152,17 @@ public enum FileSearch {
 
     /// Returns up to `maximumResults` regular files from the Spotlight index that match `criteria` and that the
     /// removal guard allows. Files in a Library folder come after the rest, and each part is sorted largest first.
-    /// Stopping the task stops the query.
+    /// Stopping the task stops the query. A file at one of `places`, which answered `criteria` before it moved, is
+    /// listed too, though Spotlight may not know yet that it is back.
     @concurrent
     public static func run(
         _ criteria: FileSearchCriteria,
         environment: SearchEnvironment = .current,
-        exclusions: Exclusions = .none
+        exclusions: Exclusions = .none,
+        alsoAt places: Set<URL> = []
     ) async -> FileSearchResults {
         let readsTypes = criteria.kind == .movies
-        return await run(criteria, environment: environment, exclusions: exclusions) { query in
+        return await run(criteria, environment: environment, exclusions: exclusions, alsoAt: places) { query in
             await SpotlightGathering(query, readsTypes: readsTypes).found()
         }
     }
@@ -171,6 +173,7 @@ public enum FileSearch {
         _ criteria: FileSearchCriteria,
         environment: SearchEnvironment = .current,
         exclusions: Exclusions = .none,
+        alsoAt places: Set<URL> = [],
         gather: Gather,
         disks: (FileSearchCriteria.Scope) -> [SpotlightIndex.Disk]? = { _ in nil },
         indexState: @escaping @Sendable (URL) async -> SpotlightIndex.State? = SpotlightIndex.recentState
@@ -182,8 +185,10 @@ public enum FileSearch {
         MDQuerySetSearchScope(query, [scope] as CFArray, 0)
         guard let found = await gather(query), !Task.isCancelled else { return FileSearchResults(didRun: false) }
         let attached = await AttachedDiskImages.paths()
+        let others = Set(places.map { $0.path(percentEncoded: false) })
         var results = results(
-            from: found.paths, transportStreams: found.transportStreams, environment: environment,
+            from: found.paths.filter { !others.contains($0) } + others,
+            transportStreams: found.transportStreams, environment: environment,
             exclusions: exclusions, openFiles: OpenFiles(attachedImages: attached)
         )
         guard results.didRun else { return results }

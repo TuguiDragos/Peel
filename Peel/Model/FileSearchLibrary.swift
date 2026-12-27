@@ -36,7 +36,9 @@ final class FileSearchLibrary {
     private var generation = 0
     /// The exclusions the list is filtered by: those the search ran under, or those it was narrowed to since.
     private var filteredBy = Exclusions.none
-    private let run: @Sendable (FileSearchCriteria, Exclusions) async -> FileSearchResults
+    /// Where files left the list that answered these words. Spotlight can take half a minute to find one put back.
+    private var movedFrom: (answering: FileSearchCriteria, places: Set<URL>)?
+    private let run: @Sendable (FileSearchCriteria, Exclusions, Set<URL>) async -> FileSearchResults
     private let narrowing: @Sendable ([FoundFile], Exclusions) async -> [FoundFile]
     private let exclusionsNow: () -> Exclusions
     /// Moves whenever another list lands, so that narrowing the one before it writes nothing over it.
@@ -45,8 +47,8 @@ final class FileSearchLibrary {
     @ObservationIgnored private var lastNarrowing: Task<Void, Never>?
 
     init(
-        run: @escaping @Sendable (FileSearchCriteria, Exclusions) async -> FileSearchResults = {
-            await FileSearch.run($0, exclusions: $1)
+        run: @escaping @Sendable (FileSearchCriteria, Exclusions, Set<URL>) async -> FileSearchResults = {
+            await FileSearch.run($0, exclusions: $1, alsoAt: $2)
         },
         narrowing: @escaping @Sendable ([FoundFile], Exclusions) async -> [FoundFile] = {
             await keeping($0, under: $1)
@@ -89,9 +91,9 @@ final class FileSearchLibrary {
             return
         }
         let exclusions = exclusionsNow()
-        let run = run
+        let run = run, places = movedFrom?.answering == criteria ? movedFrom?.places ?? [] : []
         guard let found = await scanRun.run({
-            let found = await run(criteria, exclusions)
+            let found = await run(criteria, exclusions, places)
             await IconCache.warm(files: found.files.map(\.url), side: AppIcon.inATable)
             return found
         }) else {
@@ -225,6 +227,11 @@ extension FileSearchLibrary: CarriesSelection {
     }
 
     func refresh(after parts: [CarriedSelection.Part], moved: MovedItems, apps: AppLibrary) async {
+        if let answered {
+            let gone = results?.files.map(\.url).filter(moved.touches) ?? []
+            let earlier = movedFrom?.answering == answered ? movedFrom?.places ?? [] : []
+            movedFrom = (answered, earlier.union(gone))
+        }
         await search()
     }
 }

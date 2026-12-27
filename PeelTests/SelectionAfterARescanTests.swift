@@ -126,7 +126,7 @@ struct SelectionAfterARescanTests {
 
     @Test func fileSearch() async {
         let rows = Rows()
-        let library = FileSearchLibrary(run: { _, _ in
+        let library = FileSearchLibrary(run: { _, _, _ in
             FileSearchResults(files: rows.next().map { row in
                 var file = FoundFile(
                     url: row.url, size: 1, length: 1, modificationDate: .distantPast, requiresPrivileges: false
