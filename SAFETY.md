@@ -1004,8 +1004,8 @@ The rest is here.
 - **An app Homebrew did not install.** Through the catalog of casks it keeps on this Mac, Homebrew also answers for an
   app whose bundle a cask names, never for an app from the App Store. That catalog answers last, after the feed of the
   app itself. It counts an update only when its version is written with as many numbers as the version of the app and
-  they are higher. Two products can give their app one file name, so a cask that names no identifier answers only while
-  its version and the version of the app begin with the same number.
+  they are higher. Two products can give their app one file name, so a cask that names nothing else of its app does not
+  answer.
 - **An app that updates itself without changing the copy you installed,** as Obsidian does, is compared at the version
   it runs, and its page says so.
 - **What Homebrew says counts for a day** after it last checked for new versions, the time Homebrew itself waits

@@ -76,11 +76,10 @@ public struct CaskEvidence: Sendable, Hashable {
         return lines.first { isPlain($0.cask) && copy < $0.major }?.cask
     }
 
-    /// Whether the version `cask` lists says something of `app`, which `proves(_:isThe:)` found to be the cask's. When
-    /// only a file name says so, another product can have that name, so both versions must begin with the same number.
-    static func listsAVersion(_ cask: HomebrewPackage, of app: InstalledApp) -> Bool {
-        guard identifiers(of: cask).isEmpty, !provesByItsIdentifier(cask, isThe: app) else { return true }
-        return major(app.versionItRuns).map { $0 == major(cask.latestVersion) } ?? false
+    /// Whether `cask`, which `proves(_:isThe:)` found to be the cask of `app`, names more of it than its file, whose
+    /// name another product can have too.
+    static func namesMoreThanTheFile(_ cask: HomebrewPackage, of app: InstalledApp) -> Bool {
+        !identifiers(of: cask).isEmpty || provesByItsIdentifier(cask, isThe: app)
     }
 
     private static func major(_ version: String?) -> Int? {

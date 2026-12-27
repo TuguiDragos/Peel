@@ -588,7 +588,7 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
             [
                 HomebrewPackage(
                     name: "obsidian", kind: .cask, latestVersion: latest, appNames: ["Obsidian.app"],
-                    appUpdatesItself: true
+                    leftoverPatterns: ["~/Library/Preferences/md.obsidian.plist"], appUpdatesItself: true
                 ).noting(lastUpdateCheck: homebrewChecked),
             ]
         }
