@@ -450,6 +450,8 @@ Every change is below, in detail.
 
 - Uninstall with Peel is no longer offered for Safari, which macOS protects, since nothing moves from there.
 - Nor is it offered for an app on a network share, where macOS keeps no Trash, unless your home folder is there.
+- Uninstall with Peel stays in the menu of Finder while a network disk does not answer. The extension that puts it there
+  waited on that disk.
 
 #### Tweaks
 
@@ -1041,6 +1043,8 @@ Every change is below, in detail.
 - Without Full Disk Access, macOS keeps files in folders such as Documents out of a search and does not say so. The page
   and `peel search` now say that files may be missing, and the page offers to turn it on. Before, the page said No
   Results, or listed fewer files without a word.
+- A search of This Mac ends while a network disk that stopped answering is mounted. Spotlight had answered, and Peel
+  then waited on that disk for as long as it was silent. After a few such searches no page could scan.
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
   search` waited for good and Stop did nothing.
 - A search no longer ends as one Spotlight did not answer while Peel is busy with other scans.

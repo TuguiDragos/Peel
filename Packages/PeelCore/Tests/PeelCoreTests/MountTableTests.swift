@@ -75,6 +75,14 @@ struct MountTableTests {
         #expect(MountTable.now().mount(holding: "/")?.isOnTheNetwork == false)
     }
 
+    /// Foundation asks each disk whether it is hidden, and a network disk that stopped answering never says.
+    @Test func noSourceAsksFoundationWhichDisksAreNotHidden() throws {
+        let asking = try LineLengthTests.swiftFiles().filter { file in
+            try String(contentsOf: file, encoding: .utf8).contains("skipHidden" + "Volumes")
+        }
+        #expect(asking.isEmpty, "Read the kernel's table: \(asking.map(\.lastPathComponent))")
+    }
+
     /// Each file system `mount(8)` lists, by where it is mounted and its type.
     private static func mountedNow() async throws -> [(place: String, type: String)] {
         let output = try await Subprocess.run("/sbin/mount", [], timeout: nil).get()

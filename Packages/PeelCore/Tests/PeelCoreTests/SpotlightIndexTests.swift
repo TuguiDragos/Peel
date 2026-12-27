@@ -1,5 +1,7 @@
 import Foundation
 @testable import PeelCore
+import PeelPrivileged
+import Synchronization
 import Testing
 
 struct SpotlightIndexTests {
@@ -22,17 +24,61 @@ struct SpotlightIndexTests {
         #expect(await SpotlightIndex.state(directory.url) == nil)
     }
 
+    @Test func searchesTypedOneAfterAnotherAskMdutilOnce() async throws {
+        let directory = try TemporaryDirectory()
+        let other = directory.url.appending(path: "Other")
+        let asked = Mutex<[URL]>([])
+
+        await SpotlightIndex.$mdutilStandIn.withValue({ volume in
+            asked.withLock { $0.append(volume) }
+            return volume == other ? nil : .readOnly
+        }) {
+            for _ in 1...3 {
+                #expect(await SpotlightIndex.recentState(directory.url) == .readOnly)
+                #expect(await SpotlightIndex.recentState(other) == nil)
+            }
+        }
+
+        #expect(asked.withLock { $0 } == [directory.url, other])
+    }
+
     @Test func aDiskImageMountedReadOnlyIsNotSearched() async throws {
         let directory = try TemporaryDirectory()
         let place = directory.url.appending(path: "Installer", directoryHint: .isDirectory)
         let disk = try await ScratchVolume(fileSystem: "HFS+", mountedAt: place)
-        #expect(SpotlightIndex.isSearched(place))
+        func isSearched() throws -> Bool {
+            let path = try #require(PathPattern.locatedWithoutOpening(PathPattern.comparablePath(of: place)))
+            var mounted = try #require(MountTable.now().mounts.last { $0.path == path })
+            // A test keeps its disks out of Finder.
+            mounted.isHidden = false
+            return SpotlightIndex.isSearched(mounted)
+        }
+        #expect(try isSearched())
 
         try await disk.remount(at: place, readOnly: true)
 
-        #expect(!SpotlightIndex.isSearched(place))
-        #expect(SpotlightIndex.isSearched(URL(filePath: "/System/Volumes/Data", directoryHint: .isDirectory)))
+        #expect(try !isSearched())
         withExtendedLifetime(disk) {}
+    }
+
+    @Test func aSearchReadsTheLocalDisksOfTheKernelsTable() throws {
+        let directory = try TemporaryDirectory()
+        func disk(_ name: String, onTheNetwork: Bool = false, hidden: Bool = false, triggers: Bool = false) throws
+            -> MountTable.Mount {
+            MountTable.Mount(
+                place: PathComponents.of(try directory.directory(name).path(percentEncoded: false)),
+                isTheAutomounters: triggers, isOnTheNetwork: onTheNetwork, isHidden: hidden
+            )
+        }
+        let mounts = try [
+            disk("Local"), disk("Share", onTheNetwork: true), disk("Preboot", hidden: true), disk("Net", triggers: true),
+        ]
+
+        let disks = MountTable.$alsoMounted.withValue(mounts) {
+            SpotlightIndex.disks(in: .computer, home: directory.url)
+        }
+
+        #expect(disks.map(\.volume.path).filter { $0.hasPrefix(directory.url.path) } == [mounts[0].path])
     }
 
     @Test func theStartupDiskIsAskedThroughTheVolumeThatHoldsThePersonsFiles() throws {

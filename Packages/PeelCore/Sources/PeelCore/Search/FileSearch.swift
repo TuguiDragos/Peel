@@ -171,7 +171,7 @@ public enum FileSearch {
         exclusions: Exclusions = .none,
         gather: Gather,
         disks: (FileSearchCriteria.Scope) -> [SpotlightIndex.Disk]? = { _ in nil },
-        indexState: @Sendable (URL) async -> SpotlightIndex.State? = SpotlightIndex.state
+        indexState: @escaping @Sendable (URL) async -> SpotlightIndex.State? = SpotlightIndex.recentState
     ) async -> FileSearchResults {
         guard criteria.isSearchable, let query = makeQuery(for: criteria) else {
             return FileSearchResults(didRun: false)
@@ -190,8 +190,9 @@ public enum FileSearch {
         let namesUnindexed = results.files.isEmpty || criteria.scope == .computer
         let searched = disks(criteria.scope)
             ?? SpotlightIndex.disks(in: criteria.scope, home: environment.homeDirectory)
-        for disk in searched {
-            switch await indexState(disk.volume) {
+        let indexes = await searched.concurrentMap(width: searched.count) { ($0, await indexState($0.volume)) }
+        for (disk, index) in indexes {
+            switch index {
             case .notIndexing? where namesUnindexed: results.unindexedDisks.append(disk.name)
             case .readOnly?: results.staleDisks.append(disk.name)
             case .notIndexing?, .indexing?, nil: break

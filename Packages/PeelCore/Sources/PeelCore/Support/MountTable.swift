@@ -8,6 +8,8 @@ struct MountTable: Sendable {
         let place: [String]
         let isTheAutomounters: Bool
         var isOnTheNetwork = false
+        var isReadOnly = false
+        var isHidden = false
 
         var path: String { "/" + place.joined(separator: "/") }
     }
@@ -29,7 +31,9 @@ struct MountTable: Sendable {
             let isTheAutomounters = text(of: mount.f_fstypename) == "autofs"
             return Mount(
                 place: PathComponents.of(text(of: mount.f_mntonname)), isTheAutomounters: isTheAutomounters,
-                isOnTheNetwork: mount.f_flags & UInt32(MNT_LOCAL) == 0 && !isTheAutomounters
+                isOnTheNetwork: mount.f_flags & UInt32(MNT_LOCAL) == 0 && !isTheAutomounters,
+                isReadOnly: mount.f_flags & UInt32(MNT_RDONLY) != 0,
+                isHidden: mount.f_flags & UInt32(MNT_DONTBROWSE) != 0
             )
         } + alsoMounted)
     }

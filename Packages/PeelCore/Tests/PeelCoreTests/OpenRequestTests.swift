@@ -1,5 +1,5 @@
 import Foundation
-import PeelLink
+@testable import PeelLink
 import Testing
 
 /// What Peel's own notifications and the Finder menu send: `peel://open?path=` and the path of a bundle.
@@ -132,6 +132,15 @@ struct OpenRequestTests {
             URL(filePath: "/Volumes/Home/Users/example/Applications", directoryHint: .isDirectory),
             URL(filePath: "/Volumes/Work/Applications", directoryHint: .isDirectory),
         ])
+    }
+
+    @Test func theVolumesNowAreThoseFinderShowsWithTheirFlags() throws {
+        let volumes = OpenRequest.volumesNow()
+
+        let startup = try #require(volumes.first { $0.url.path == "/" })
+        #expect(startup.isLocal && startup.isReadOnly)
+        #expect(!volumes.contains { $0.url.path.hasPrefix("/System/Volumes/") })
+        #expect(OpenRequest.foldersToWatchNow().contains(URL(filePath: "/", directoryHint: .isDirectory)))
     }
 
     /// Nothing moves from a network share, where macOS keeps no Trash unless the home folder is on it.

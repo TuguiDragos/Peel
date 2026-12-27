@@ -187,6 +187,28 @@ struct FileSearchTests {
         #expect(results.staleDisks == ["Macintosh HD"] && results.unindexedDisks.isEmpty)
     }
 
+    /// While a network disk is silent `mdutil` says nothing until its wait ends, whatever disk it is asked about.
+    @Test func aSearchAsksAboutEveryIndexAtOnce() async throws {
+        var criteria = FileSearchCriteria()
+        criteria.name = "report"
+        let disks = ["One", "Two", "Three"].map {
+            SpotlightIndex.Disk(volume: URL(filePath: "/Volumes/\($0)"), name: $0)
+        }
+        let asked = Mutex(0)
+
+        let results = await FileSearch.run(
+            criteria, gather: { _ in FileSearch.Found() }, disks: { _ in disks },
+            indexState: { _ in
+                asked.withLock { $0 += 1 }
+                let end = ContinuousClock.now + .seconds(5)
+                while asked.withLock({ $0 < disks.count }), .now < end { try? await Task.sleep(for: .milliseconds(1)) }
+                return asked.withLock { $0 == disks.count } ? .readOnly : nil
+            }
+        )
+
+        #expect(results.staleDisks == ["One", "Two", "Three"])
+    }
+
     @Test func aSearchKnowsWhenFullDiskAccessMayBeMissing() async throws {
         let directory = try TemporaryDirectory()
         let report = try directory.file("report.txt").path(percentEncoded: false)

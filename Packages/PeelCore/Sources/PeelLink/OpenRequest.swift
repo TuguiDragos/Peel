@@ -39,14 +39,23 @@ public enum OpenRequest {
 
     /// The folders to watch among the volumes mounted now.
     public static func foldersToWatchNow() -> Set<URL> {
-        let keys: Set<URLResourceKey> = [.volumeIsReadOnlyKey, .volumeIsLocalKey]
-        let volumes = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: Array(keys), options: [.skipHiddenVolumes]
-        ) ?? []
-        return foldersToWatch(volumes.map { volume in
-            let values = try? volume.resourceValues(forKeys: keys)
-            return (volume, values?.volumeIsReadOnly ?? true, values?.volumeIsLocal ?? false)
-        }, home: accountsHome())
+        foldersToWatch(volumesNow(), home: accountsHome())
+    }
+
+    /// The volumes Finder shows, as the kernel keeps them, which asks none of them (`getfsstat(2)`, `MNT_NOWAIT`): one
+    /// on the network that stopped answering would hold the extension.
+    static func volumesNow() -> [(url: URL, isReadOnly: Bool, isLocal: Bool)] {
+        var buffer: UnsafeMutablePointer<statfs>?
+        let count = getmntinfo_r_np(&buffer, MNT_NOWAIT)
+        defer { free(buffer) }
+        return UnsafeBufferPointer(start: buffer, count: max(0, Int(count))).compactMap { volume in
+            let flags = Int32(bitPattern: volume.f_flags)
+            guard flags & MNT_DONTBROWSE == 0 else { return nil }
+            let place = withUnsafeBytes(of: volume.f_mntonname) {
+                String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
+            }
+            return (URL(filePath: place, directoryHint: .isDirectory), flags & MNT_RDONLY != 0, flags & MNT_LOCAL != 0)
+        }
     }
 
     /// The account's real home: a sandboxed process's own home is its container.
