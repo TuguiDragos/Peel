@@ -23,6 +23,7 @@ struct IssueReport {
         case notAnswering = "Not answering"
         case ofAnotherCopy = "Installed by another copy of Peel"
         case notInstalled = "Not installed"
+        case tooOld = "Needs a newer Peel"
     }
 
     var mac: Mac
@@ -91,6 +92,7 @@ extension IssueReport.Helper {
         case (_, .waitingForApproval): .waitingToBeAllowed
         case (_, .notAnswering): .notAnswering
         case (_, .notInstalled): helper.isRegisteredByAnotherCopy ? .ofAnotherCopy : .notInstalled
+        case (_, .tooOld): .tooOld
         }
     }
 }

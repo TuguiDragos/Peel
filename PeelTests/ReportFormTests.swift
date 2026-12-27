@@ -54,7 +54,7 @@ struct ReportFormTests {
         }
         #expect(IssueReport.Helper.allCases.map { helper in value(of: "Helper") { $0.mac.helper = helper } } == [
             "Not checked", "Ready", "Waiting to be allowed", "Not answering", "Installed by another copy of Peel",
-            "Not installed",
+            "Not installed", "Needs a newer Peel",
         ])
         #expect(value(of: "Account") { $0.mac.isAdministrator = false } == "Standard")
         #expect(value(of: "Home folder on the startup disk") { $0.mac.homeIsOnTheStartupDisk = false } == "No")

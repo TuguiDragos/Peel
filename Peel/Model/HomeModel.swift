@@ -239,7 +239,7 @@ final class HomeModel {
         case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: openLoginItemsSettings()
         case .repairTheHelper: return await helper.repair()
         case .appManagementRefused: openAppManagementSettings()
-        case .checkFullDiskAccess, .helperOfAnotherCopy: break
+        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperTooOld: break
         }
         return nil
     }
@@ -561,7 +561,7 @@ final class HomeModel {
         return switch standing {
         case .ready: .on
         case .waitingForApproval: .pending
-        case .notInstalled, .notAnswering: .missing
+        case .notInstalled, .notAnswering, .tooOld: .missing
         }
     }
 

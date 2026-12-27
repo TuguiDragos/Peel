@@ -11,6 +11,7 @@ final class HelperModel {
     private(set) var status: PrivilegedHelper.Status?
     private(set) var changing: Action?
     private(set) var isResponding: Bool?
+    private var isTooOld = false
 
     struct Failure {
         let action: Action
@@ -36,7 +37,7 @@ final class HelperModel {
     }
 
     var standing: PrivilegedHelper.Standing? {
-        status.map { PrivilegedHelper.Standing(status: $0, isResponding: isResponding) }
+        status.map { PrivilegedHelper.Standing(status: $0, isResponding: isResponding, isTooOld: isTooOld) }
     }
 
     private(set) var isAdministrator = PrivilegedHelper.isAdministrator
@@ -67,12 +68,14 @@ final class HelperModel {
     }
 
     /// What a check of the helper reads: its status (nil when macOS does not answer), whether this account is an
-    /// administrator, whether the helper answers, and whether another copy of Peel registered it.
+    /// administrator, whether the helper answers, whether another copy of Peel registered it, and whether the helper
+    /// of a newer Peel has run on this Mac.
     struct Reading {
         var status: PrivilegedHelper.Status?
         var isAdministrator: Bool
         var isResponding: Bool?
         var isRegisteredByAnotherCopy: Bool
+        var isTooOld = false
     }
 
     init(
@@ -112,13 +115,14 @@ final class HelperModel {
     static func read() async -> Reading {
         let status = await PrivilegedHelper.currentStatus()
         let isAdministrator = await PrivilegedHelper.isAdministratorNow()
-        let isResponding = status == .enabled ? await PrivilegedHelper.isResponding() : nil
+        let isTooOld = await PrivilegedHelper.isTooOld()
+        let isResponding = status == .enabled && !isTooOld ? await PrivilegedHelper.isResponding() : nil
         let isRegisteredByAnotherCopy = status.map(asksWhetherAnotherCopyRegistered) == true
             ? await PrivilegedHelper.isRegisteredByAnyCopy()
             : false
         return Reading(
             status: status, isAdministrator: isAdministrator, isResponding: isResponding,
-            isRegisteredByAnotherCopy: isRegisteredByAnotherCopy
+            isRegisteredByAnotherCopy: isRegisteredByAnotherCopy, isTooOld: isTooOld
         )
     }
 
@@ -153,6 +157,7 @@ final class HelperModel {
         }
         self.status = status
         isResponding = read.isResponding
+        isTooOld = read.isTooOld
         isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy
         hasChecked = true
         readBegan = began

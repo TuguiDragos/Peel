@@ -75,7 +75,7 @@ struct HelperStandingTests {
 
     @Test func everyAccountSeesWhatTheRegistrationSays() {
         func standing(_ status: PrivilegedHelper.Status, _ isResponding: Bool?) -> PrivilegedHelper.Standing {
-            PrivilegedHelper.Standing(status: status, isResponding: isResponding)
+            PrivilegedHelper.Standing(status: status, isResponding: isResponding, isTooOld: false)
         }
         #expect(standing(.enabled, true) == .ready)
         #expect(standing(.enabled, nil) == .ready)
@@ -84,6 +84,12 @@ struct HelperStandingTests {
         #expect(standing(.notRegistered, nil) == .notInstalled)
         #expect(standing(.notFound, nil) == .notInstalled)
         #expect(standing(.unavailable, nil) == .notInstalled)
+    }
+
+    @Test func onceANewerPeelHasRunNeitherAnInstallNorAnApprovalMakesTheHelperServe() {
+        for status in [PrivilegedHelper.Status.enabled, .requiresApproval, .notRegistered, .notFound, .unavailable] {
+            #expect(PrivilegedHelper.Standing(status: status, isResponding: true, isTooOld: true) == .tooOld)
+        }
     }
 
     @Test func aHelperMacOSHasNoRecordOfReadsAsNotFound() {

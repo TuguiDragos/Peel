@@ -17,6 +17,7 @@ public enum PermissionStep: Sendable, Equatable {
     case repairTheHelper
     /// Another copy of Peel registered the helper, which this copy can neither use nor replace.
     case helperOfAnotherCopy
+    case helperTooOld
     /// macOS refused to move the app, named when Peel knows it, for want of App Management.
     case appManagementRefused(app: String?)
 
@@ -130,6 +131,7 @@ public enum PermissionStep: Sendable, Equatable {
                     ? .helperWaitingAfterARestart(isAdministrator: readings.isAdministrator) : .helperStillWaiting
             }
         case .notAnswering: .repairTheHelper
+        case .tooOld: .helperTooOld
         }
     }
 
@@ -138,7 +140,7 @@ public enum PermissionStep: Sendable, Equatable {
         case .turnOnFullDiskAccess, .reopenForFullDiskAccess, .fullDiskAccessStillOff, .checkFullDiskAccess:
             .fullDiskAccess
         case .installTheHelper, .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart, .repairTheHelper,
-             .helperOfAnotherCopy:
+             .helperOfAnotherCopy, .helperTooOld:
             .helper
         case .appManagementRefused: .appManagement
         }

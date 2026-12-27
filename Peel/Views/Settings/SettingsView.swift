@@ -922,7 +922,7 @@ struct HelperSettingsView: View {
                     SystemSettings.loginItems.open()
                 }
                 .buttonStyle(.borderedProminent)
-            case .ready:
+            case .ready, .tooOld:
                 EmptyView()
             case .notAnswering:
                 Button("Repair Helper") {
@@ -961,7 +961,7 @@ struct HelperSettingsView: View {
         } else {
             switch helper.standing {
             case nil: ("hourglass", .secondary)
-            case .notAnswering: ("exclamationmark.triangle", .orange)
+            case .notAnswering, .tooOld: ("exclamationmark.triangle", .orange)
             case .ready: ("checkmark.circle", .green)
             case .waitingForApproval: ("clock", .orange)
             case .notInstalled where helper.isRegisteredByAnotherCopy: ("exclamationmark.triangle", .orange)

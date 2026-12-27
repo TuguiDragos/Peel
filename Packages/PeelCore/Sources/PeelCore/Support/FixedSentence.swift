@@ -10,8 +10,8 @@ public enum FixedSentence: CaseIterable, Sendable {
     case onlyAppsThere, partOfAnotherApp
     case notThereAnymore, alreadyThere, protectedByMacOS, irreplaceable, codeFolder, onlyLinksThere, leadsSomewhere
     case onlyGoneProgramsThere
-    case helperOutOfDate, accountNotAllowed, notAuthorized, tooManyItems, noTrash, pathTooLong, cannotKeepRecord
-    case cannotReadRecord
+    case helperOutOfDate, newerPeelRan, accountNotAllowed, notAuthorized, tooManyItems, noTrash, pathTooLong
+    case cannotKeepRecord, cannotReadRecord
     case notInTrash, notInHelpersRecord, invalidRequest, configurationMissing, declaredTwice, keptByTheHelper
     case anotherDisk, ranOutOfTime, helperMayStillMove
     case toolTimedOut, toolStopped, notOnItsOwn
@@ -60,6 +60,7 @@ public enum FixedSentence: CaseIterable, Sendable {
         case .leadsSomewhere: PrivilegedPathPolicy.Rejection.leadsSomewhere.explanation
         case .onlyGoneProgramsThere: PrivilegedPathPolicy.Rejection.startsAProgram.explanation
         case .helperOutOfDate: HelperRefusal.outOfDate.rawValue
+        case .newerPeelRan: HelperRefusal.newerPeelRan.rawValue
         case .accountNotAllowed: HelperRefusal.notAllowed.rawValue
         case .notAuthorized: HelperRefusal.notAuthorized.rawValue
         case .tooManyItems: HelperRefusal.tooManyItems.rawValue

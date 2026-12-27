@@ -140,6 +140,7 @@ extension HelperModel {
         case .waitingForApproval: "Waiting to be allowed"
         case .notInstalled where isRegisteredByAnotherCopy: "Installed by another copy of Peel"
         case .notInstalled: "Not installed"
+        case .tooOld: "Needs a newer Peel"
         }
     }
 }
@@ -231,6 +232,7 @@ extension PermissionStep {
         case .helperWaitingAfterARestart: "Still waiting after a restart"
         case .repairTheHelper: "The Peel helper is not answering"
         case .helperOfAnotherCopy: "Another copy of Peel installed the helper"
+        case .helperTooOld: "A newer Peel has run on this Mac"
         case .appManagementRefused(let app?): "macOS did not let Peel move \(app)"
         case .appManagementRefused(nil): "macOS did not let Peel move an app"
         }
@@ -261,6 +263,7 @@ extension PermissionStep {
             "If the switch beside Peel is on, run the command below in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off."
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
+        case .helperTooOld: "The helper of this older version no longer does anything. Update Peel to use it."
         case .appManagementRefused:
             "Turn on Peel under \(MacOSName.kept(HomeModel.Permission.appManagement.title)), or add it with +. Then click \(quitAndReopen) and try again."
         }
@@ -274,7 +277,7 @@ extension PermissionStep {
         case .installTheHelper: "Install"
         case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: "Open Login Items & Extensions"
         case .repairTheHelper: "Repair"
-        case .checkFullDiskAccess, .helperOfAnotherCopy: nil
+        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperTooOld: nil
         }
     }
 

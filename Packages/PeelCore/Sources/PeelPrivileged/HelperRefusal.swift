@@ -3,6 +3,7 @@
 /// (`FixedSentence`) and shows it in the reader's language.
 public enum HelperRefusal: String, CaseIterable, Sendable {
     case outOfDate = "Peel and its helper are from different versions. Repair the helper in Settings > Helper."
+    case newerPeelRan = "A newer version of Peel has run on this Mac, so the helper of this older version no longer does anything. Update Peel, then try again."
     case notAllowed = "This account isn’t allowed to use Peel’s helper."
     /// An account that isn't an administrator asked without an administrator's approval in force.
     case notAuthorized = "An administrator didn’t allow this."

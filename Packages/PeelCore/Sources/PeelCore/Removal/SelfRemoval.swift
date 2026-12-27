@@ -11,7 +11,7 @@ public enum SelfRemoval {
         let helperMayBeChanged: () async -> Bool
         let helperAnswers: () async -> Bool
         let moveLedger: () async -> PrivilegedHelper.LedgerMove
-        let ledger: URL
+        let ledgers: [URL]
         let uninstallHelper: () async -> HelperUninstall
         let pauseWork: () async -> Void
         let resumeWork: () async -> Void
@@ -37,7 +37,7 @@ public enum SelfRemoval {
                 helperMayBeChanged: { await PrivilegedHelper.isAdministratorNow() },
                 helperAnswers: { await PrivilegedHelper.isResponding() },
                 moveLedger: { await PrivilegedHelper.moveLedgerToTrash() },
-                ledger: PrivilegedHelper.ledgerFolder,
+                ledgers: PrivilegedHelper.ledgerFolders,
                 uninstallHelper: uninstallHelper,
                 pauseWork: { await work.pause() },
                 resumeWork: { await work.resume() },
@@ -66,7 +66,7 @@ public enum SelfRemoval {
             helperMayBeChanged: @escaping () async -> Bool,
             helperAnswers: @escaping () async -> Bool,
             moveLedger: @escaping () async -> PrivilegedHelper.LedgerMove,
-            ledger: URL,
+            ledgers: [URL],
             uninstallHelper: @escaping () async -> HelperUninstall,
             pauseWork: @escaping () async -> Void,
             resumeWork: @escaping () async -> Void,
@@ -80,7 +80,7 @@ public enum SelfRemoval {
             self.helperMayBeChanged = helperMayBeChanged
             self.helperAnswers = helperAnswers
             self.moveLedger = moveLedger
-            self.ledger = ledger
+            self.ledgers = ledgers
             self.uninstallHelper = uninstallHelper
             self.pauseWork = pauseWork
             self.resumeWork = resumeWork
@@ -272,7 +272,7 @@ public enum SelfRemoval {
                 using: service,
                 answers: steps.helperAnswers,
                 moveLedger: steps.moveLedger,
-                ledger: steps.ledger
+                ledgers: steps.ledgers
             )
             let uninstall = await steps.uninstallHelper()
             // A helper still registered would point into the Trash, so Peel moves only once the helper is gone.
@@ -303,14 +303,8 @@ public enum SelfRemoval {
             return .stayed(.appStayed(failures: result.failures, ledger: ledger, helperIsGone: helperWasRegistered))
         }
         // The helper is gone and Peel is in the Trash, so what the helper didn't take can only be removed by hand.
-        let leftBehind = TrashFailure.Reason.failed(PrivilegedHelper.leftBehind)
-        var stayed = result.failures + movedLinks.failures.map { TrashFailure(url: $0.url, reason: leftBehind) }
-        if case .stayed(let failure) = ledger {
-            stayed.append(TrashFailure(url: failure.url, reason: leftBehind))
-        } else if !helperWasRegistered, steps.ledger.isThere {
-            // A helper uninstalled before Peel leaves its ledger to an administrator.
-            stayed.append(TrashFailure(url: steps.ledger, reason: .failed(PrivilegedHelper.leftBehind)))
-        }
+        let left = movedLinks.failures.map(\.url) + steps.ledgers.filter(\.isRealFolder)
+        let stayed = result.failures + left.map { TrashFailure(url: $0, reason: .failed(PrivilegedHelper.leftBehind)) }
         var keyIsGone = keyIsAside == true && !keyIsBack
         if keyIsAside == nil, !historyStays {
             keyIsGone = await steps.forgetHistoryKey()
@@ -352,21 +346,18 @@ public enum SelfRemoval {
 
     /// Has the helper take Peel's own links in the root folders and its ledger before it is unregistered, asking it
     /// once first: a helper that cannot start would keep each request waiting, so then nothing is sent and both stay.
-    public static func beforeTheHelperGoes(
+    static func beforeTheHelperGoes(
         links: [URL],
         helperIsEnabled: Bool,
         using service: TrashService,
-        answers: () async -> Bool = { await PrivilegedHelper.isResponding() },
-        moveLedger: () async -> PrivilegedHelper.LedgerMove = { await PrivilegedHelper.moveLedgerToTrash() },
-        ledger: URL = PrivilegedHelper.ledgerFolder
+        answers: () async -> Bool,
+        moveLedger: () async -> PrivilegedHelper.LedgerMove,
+        ledgers: [URL]
     ) async -> (links: TrashResult, ledger: PrivilegedHelper.LedgerMove) {
         guard helperIsEnabled, await answers() else {
             let reason = TrashFailure.Reason.failed(PrivilegedHelper.leftBehind)
             let left = helperIsEnabled ? links.map { TrashFailure(url: $0, reason: reason) } : []
-            return (
-                TrashResult(failures: left),
-                ledger.isThere ? .stayed(TrashFailure(url: ledger, reason: reason)) : .none
-            )
+            return (TrashResult(failures: left), ledgers.contains(where: \.isRealFolder) ? .stayed : .none)
         }
         return (await service.trash(links, usingHelperFor: Set(links)), await moveLedger())
     }

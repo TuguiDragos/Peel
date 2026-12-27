@@ -775,6 +775,32 @@ Peel brings its new helper with it.
 
 </details>
 
+<details>
+<summary><strong>Going back to an older Peel</strong></summary>
+
+<br>
+
+Once a newer Peel has run its helper on your Mac, the helper of an older one moves nothing and puts nothing back. The
+older Peel says on Home to update it. Peel 1.4.1 and earlier say, when you try a move, that the helper cannot keep its
+record of what it moves. What Peel does without the helper still works, and once you update Peel, its helper works
+again.
+
+To use an older Peel with its helper all the same:
+
+1. Quit Peel, and put the older one in the place of the newer one.
+2. From an administrator account, remove the file where the helper notes its build. Run this in Terminal:
+
+   ```bash
+   sudo rm /private/var/db/com.tuguidragos.Peel.Helper
+   ```
+
+3. Open the older Peel.
+
+The helper of Peel 1.4.1 or earlier then starts a record of its own. What a newer helper moved stays in the Trash, and
+you can drag it back out in Finder.
+
+</details>
+
 </details>
 
 <details>
@@ -828,6 +854,10 @@ After Remove Peel, what Peel changed for you stays as it is:
 Peel leaves the shell and ssh settings in its folder, in `Terminal`, where the line you added to `~/.zshrc` and the
 2 at the end of `~/.ssh/config` read them. Turn these off first if you want them gone, or afterward delete those
 lines and that folder.
+
+The helper leaves one small file, `/private/var/db/com.tuguidragos.Peel.Helper`, with the number of its build. While it
+is there, the helper of an older Peel moves nothing on this Mac. [Setting up the helper](#setting-up-the-helper) says
+how to remove it.
 
 While Only apps that are running is on in Tweaks, Peel holds what you keep in the Dock. Turn it off before you remove
 Peel, or that does not come back.

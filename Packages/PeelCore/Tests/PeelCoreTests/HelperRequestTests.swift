@@ -93,6 +93,24 @@ struct HelperRequestTests {
         }
     }
 
+    @Test func onceANewerPeelHasRunNobodyIsServedNorAskedForAnApproval() {
+        var asked = 0
+        for isAdministrator in [true, false] {
+            #expect(throws: HelperRefusal.newerPeelRan) {
+                try HelperRequest.caller(
+                    user: 501, approval: Data(repeating: 7, count: 32), isTheNewest: { false },
+                    isAdministrator: { _ in isAdministrator },
+                    isApproved: { _ in
+                        asked += 1
+                        return true
+                    },
+                    homeDirectory: { _ in "/Users/someone" }
+                ).get()
+            }
+        }
+        #expect(asked == 0)
+    }
+
     @Test func answersWithTheCallerOfASoundRequest() throws {
         var asked = 0
         let caller = try admit(items: 3, paths: ["/Library/Caches/org.example.app"], asked: &asked).get()

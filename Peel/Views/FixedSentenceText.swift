@@ -22,6 +22,7 @@ extension FixedSentence {
         case .leadsSomewhere: "It is a link that still leads to something on this Mac, and from that folder the Peel helper removes only links that lead nowhere."
         case .onlyGoneProgramsThere: "From that folder, Peel removes only what starts a program that is no longer there."
         case .helperOutOfDate: "Peel and its helper are from different versions. Repair the helper in Settings > Helper."
+        case .newerPeelRan: "A newer version of Peel has run on this Mac, so the helper of this older version no longer does anything. Update Peel, then try again."
         case .accountNotAllowed: "This account isn’t allowed to use Peel’s helper."
         case .notAuthorized: "An administrator didn’t allow this."
         case .tooManyItems: "Too many items in one request."
@@ -80,9 +81,9 @@ extension FixedSentence {
         case .helperSaidNothing: "The Peel helper said nothing about these, so Peel does not know what became of them."
         case .helperLeftItBehind: "The Peel helper could not take these with it. To remove them, choose Go > Go to Folder in Finder, enter the folder they are in, and drag them to the Trash, which asks for an administrator."
         case .tooManyOpenFolders, .onlyAppsThere, .alreadyThere, .onlyLinksThere, .onlyGoneProgramsThere,
-             .helperOutOfDate, .accountNotAllowed, .notAuthorized, .tooManyItems, .cannotKeepRecord, .cannotReadRecord,
-             .invalidRequest, .configurationMissing, .declaredTwice, .toolTimedOut, .toolStopped, .notOnItsOwn,
-             .homebrewNotInstalled, .helperUnavailable, .helperStoppedMidway, .homebrewElsewhere: nil
+             .helperOutOfDate, .newerPeelRan, .accountNotAllowed, .notAuthorized, .tooManyItems, .cannotKeepRecord,
+             .cannotReadRecord, .invalidRequest, .configurationMissing, .declaredTwice, .toolTimedOut, .toolStopped,
+             .notOnItsOwn, .homebrewNotInstalled, .helperUnavailable, .helperStoppedMidway, .homebrewElsewhere: nil
         }
     }
 

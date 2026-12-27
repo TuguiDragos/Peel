@@ -1820,9 +1820,14 @@ It is deliberately small: no shell, no arbitrary paths, and it fails closed.
   - speaks the same version as the helper
 - **Checked with each request.** All of it is checked again with each request, so an account that stops being an
   administrator is refused from then on, and a message from any other program closes the connection.
-- **Only the real helper runs.** macOS starts the helper only as the build the developer made of it, so other code put
+- **Only the real helper runs.** macOS starts the helper only as a build of it the developer signed, so other code put
   in its place never runs as root. The helper reads from its own signature which team and build to trust, and does not
   start when macOS answers that its file is no longer the code that runs.
+- **Never back to an older helper.** Once the helper of a newer Peel has run on this Mac, the helper of an older one
+  moves nothing and puts nothing back, so what the newer one refuses stays refused. A small file that belongs to root,
+  `/private/var/db/com.tuguidragos.Peel.Helper`, holds the build of that newest helper. Remove Peel leaves the file in
+  its place, so this holds afterward too. [GUIDE.md](GUIDE.md#setting-up-the-helper) says how an administrator removes
+  it to use an older Peel.
 
 ### What it refuses and what it serves
 
@@ -1905,6 +1910,8 @@ It is deliberately small: no shell, no arbitrary paths, and it fails closed.
   and lose the record.
 - **A ledger that cannot be read.** While the ledger cannot be read, the helper moves nothing and puts nothing back. A
   ledger it cannot make sense of is kept under another name, never written over, and a new one begins.
+- **An update keeps it.** The helper of a newer Peel takes over the ledger of the one before it, so Put Back still
+  works for what that one moved.
 - **Its size.** The ledger holds the last 20,000 items it moved. An item it has no record of stays in the Trash, and
   Put Back says so.
 - **Folders that code is loaded from** take back only what is still owned by root and writable by nobody else. Peel

@@ -268,6 +268,9 @@ Every change is below, in detail.
 - Settings > Helper, and every page that needs the helper, say the step the helper asks for in the words of Home, with
   the same button, and call a helper that waits Waiting to be allowed. On a page, a command to copy stands in a box of
   its own under the note.
+- Once a newer Peel has run its helper on your Mac, the helper of an older copy moves nothing and puts nothing back. An
+  update keeps what the helper before it wrote down, so Put Back still works for what that one moved. The guide says how
+  to use an older Peel with its helper all the same, and which small file Remove Peel leaves for this.
 - Remove Peel ends by naming the lines of your shell startup files that still name Peel, such as the line that runs
   its command, as any other removal does. Peel changes none of those files.
 - Privacy says what Peel sends in four short rows, each under its own name, as it lists the hosts Peel can contact.

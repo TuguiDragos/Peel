@@ -36,14 +36,17 @@ public enum HelperRequest {
         return caller()
     }
 
-    /// The account the helper serves a request for, with its home folder, which the helper's rules need.
+    /// The account the helper serves a request for, with its home folder, which the helper's rules need: none once a
+    /// newer helper has run, asked each time, so it serves again as soon as an administrator takes the file away.
     public static func caller(
         user: uid_t?,
         approval: Data,
+        isTheNewest: () -> Bool = { NewestHelper().allows(CodeSigning.currentBuild) },
         isAdministrator: (uid_t) -> Bool = UserAuthorization.isAdministrator,
         isApproved: (Data) -> Bool = AdministratorAuthorization.isGranted(by:),
         homeDirectory: (uid_t) -> String? = UserAuthorization.homeDirectory(of:)
     ) -> Result<Caller, HelperRefusal> {
+        guard isTheNewest() else { return .failure(.newerPeelRan) }
         guard let user, let home = homeDirectory(user) else { return .failure(.notAllowed) }
         // An administrator is served as one, and only another account's approval costs a question to macOS.
         guard isAdministrator(user) || isApproved(approval) else { return .failure(.notAuthorized) }

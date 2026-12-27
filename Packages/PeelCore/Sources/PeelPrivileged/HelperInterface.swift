@@ -7,7 +7,7 @@ public enum HelperIdentity {
     public static let launchdPlistName = "com.tuguidragos.Peel.Helper.plist"
     /// Raise it whenever the helper changes, so Peel never works with a helper of another version. The helper
     /// refuses requests that carry any other version.
-    public static let protocolVersion = 30
+    public static let protocolVersion = 31
 }
 
 /// The complete set of privileged operations. The helper validates every argument itself.
@@ -15,8 +15,9 @@ public enum HelperIdentity {
 /// Each call carries the protocol version of the app making it. Any administrator can write to
 /// `/Applications`, so an older copy of Peel, signed by the same team but with older checks, can be put
 /// there. The helper answers only the version it was installed with, and only a build no older than its own, so
-/// that copy gets nothing from it. A request that changes anything carries `approval`: empty from an administrator,
-/// and from any other account the external form of an administrator's approval (`AdministratorAuthorization`).
+/// that copy gets nothing from it, nor from its own helper once a newer one has run (`NewestHelper`). A request that
+/// changes anything carries `approval`: empty from an administrator, and from any other account the external form of an
+/// administrator's approval (`AdministratorAuthorization`).
 @objc public protocol PeelHelperProtocol {
     func protocolVersion(withReply reply: @escaping @Sendable (Int) -> Void)
 

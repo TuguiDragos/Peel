@@ -593,7 +593,7 @@ asks the person to approve it once. It talks to the app over XPC.
   runs, the same Put Back sends it nothing more, whether an item goes back in a batch or alone, and a daemon put back
   stays stopped, said to be so because the helper is not answering.
 - Every request passes `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer
-  than macOS allows, and then the account behind it.
+  than macOS allows, no newer helper that has run on this Mac, and then the account behind it.
 
 ### What it does
 
@@ -635,7 +635,11 @@ asks the person to approve it once. It talks to the app over XPC.
 ### Its ledger
 
 - **What it is.** The helper keeps a ledger of what it moved, in a folder only root can write
-  (`/private/var/db/com.tuguidragos.Peel.Helper`), and puts back only what that ledger knows.
+  (`/private/var/db/com.tuguidragos.Peel.Helper.Ledger`), and puts back only what that ledger knows.
+- **From an earlier helper.** Up to Peel 1.4.1 that folder was `/private/var/db/com.tuguidragos.Peel.Helper`. As it
+  starts, the helper takes it over whole, with what a move cut short left in `Staging` (`HelperLedger.takeOver`). When
+  it has a ledger already, because somebody went back to an older Peel for a while, the records of both are joined and
+  the older folder is kept inside its own.
 - **The record first.** An item moves only once its record is on the drive (`DriveFlush`, `F_FULLFSYNC`), and History
   is on the drive before the journal lets the items of a removal go. A record taken off once its item is back does not
   wait for the drive, since it can move nothing.
@@ -660,6 +664,18 @@ asks the person to approve it once. It talks to the app over XPC.
   version that changes either has to register the helper again.
 - **The protocol version.** Any change to the helper means bumping `HelperIdentity.protocolVersion`, so Peel never
   works with a helper of another version.
+- **Never back to an older helper.** As it starts, the helper writes its build in a file of root,
+  `/private/var/db/com.tuguidragos.Peel.Helper`, unless a newer build is there (`HelperStart`, `NewestHelper`). With a
+  newer one there, it touches nothing and refuses each request (`HelperRefusal.newerPeelRan`). The file is read with
+  each request, so once an administrator removes it, the next request is served.
+  - The file stands at the name where the helpers up to Peel 1.4.1 look for the folder of their ledger. Without that
+    folder they move nothing and put nothing back.
+  - A file that holds no build stops no helper, and is written again. Only root writes it, whole, and refusing over it
+    would stop the newest helper too.
+  - Peel reads the file too, with each check of the helper (`PrivilegedHelper.isTooOld`). So an older copy asks no app
+    to quit and resets no permission for a move its helper would refuse, and Home says to update it
+    (`PermissionStep.helperTooOld`).
+  - A Debug build neither writes the file nor is stopped by it, so a developer can go back and forth between builds.
 
 </details>
 
@@ -1209,7 +1225,8 @@ Homebrew install takes them from there.
 | `~/Library/Logs/Peel/<name>` | What the app measured while `PEEL_MEASURE=<name>` was set. |
 | `~/Library/Caches/com.tuguidragos.Peel/org.sparkle-project.Sparkle/` | The download Sparkle makes of an update the person chose to install, and what it prepares to install it. |
 | `~/Library/Caches/com.tuguidragos.Peel/Cache.db`, `fsCachedData/`, `~/Library/HTTPStorages/com.tuguidragos.Peel/`, `~/Library/HTTPStorages/com.tuguidragos.Peel.binarycookies` | What macOS networking keeps for the requests Sparkle makes: a cache of their answers, what servers said about reaching them again, and a store of cookies that stays empty, since Peel accepts none (`PeelUpdater`). |
-| `/private/var/db/com.tuguidragos.Peel.Helper/` | The ledger the helper keeps of what it moved, and `Staging`, where it checks each item on the way. |
+| `/private/var/db/com.tuguidragos.Peel.Helper.Ledger/` | The ledger the helper keeps of what it moved, and `Staging`, where it checks each item on the way. |
+| `/private/var/db/com.tuguidragos.Peel.Helper` | The build of the newest helper that has run on this Mac (`NewestHelper`). Remove Peel leaves it. |
 | The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, the lists of the Dock, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
 | Outside the Peel files | `~/.hushlogin` from the Terminal page. The lists of the Dock (`persistent-apps`, `persistent-others`, and `recent-apps`, through `DockTiles`). The settings Tweaks changes. The Terminal profiles and options. The Git settings. The Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it. The background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
 
@@ -1225,7 +1242,8 @@ shows one item, and leaves what Peel changed outside them as it is.
 - **What the helper does first.** The helper moves its own ledger to the Trash, since nothing else can, just before
   Peel unregisters it. Before that it moves the link to the `peel` command, when only an administrator can move that
   link (`Uninstallation.unreviewedLinks`). The link leads into Peel until Peel has moved, and the helper takes such a
-  link only when it leads to the `peel` tool inside the Peel it runs from (`ownTool` of `PrivilegedPathPolicy`).
+  link only when it leads to the `peel` tool inside the Peel it runs from (`ownTool` of `PrivilegedPathPolicy`). The
+  file with the build of the newest helper stays (`NewestHelper`).
 - **Only a helper that answers is asked.** Peel asks the helper for both moves only once the helper has answered
   (`SelfRemoval.beforeTheHelperGoes`). A helper that cannot start would keep each request waiting. So in that case the
   ledger and the link both stay, and Remove Peel names them with what stayed.

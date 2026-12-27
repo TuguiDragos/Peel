@@ -104,6 +104,8 @@ This is the part that matters most. Each of these is in scope:
   code from.
 - **Downgrade attacks.** Getting the helper to answer a copy of Peel that is older than the helper, unsigned, signed
   by anyone else, or debuggable. A copy as new or newer, signed the same way, is served wherever it sits, by design.
+  Getting an older helper to move or put back anything once a newer one has run on the Mac is in scope too, unless an
+  administrator removed the file that notes it, as [GUIDE.md](GUIDE.md#setting-up-the-helper) says.
 - **Argument injection or unexpected behavior** in the 4 operations that move none of your items. One runs
   `launchctl` for a launch daemon (bootstrap, bootout, kickstart, enable, and disable). One reads which team signed
   the program such a daemon runs. One makes your Trash on the startup disk. One moves the ledger of the helper to the

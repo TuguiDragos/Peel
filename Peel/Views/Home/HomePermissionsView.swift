@@ -339,6 +339,8 @@ extension HomeModel {
         case (.helper, .missing):
             if helper.standing == .notAnswering {
                 "Not answering"
+            } else if helper.standing == .tooOld {
+                "Needs a newer Peel"
             } else if helper.isRegisteredByAnotherCopy {
                 // The helper belongs to the bundle that registered it, and that is not this one.
                 "Installed by another copy of Peel"

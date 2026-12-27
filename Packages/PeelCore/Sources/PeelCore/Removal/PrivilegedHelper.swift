@@ -37,9 +37,12 @@ public enum PrivilegedHelper {
         case notInstalled
         case waitingForApproval
         case notAnswering
+        /// The helper of a newer Peel has run on this Mac, so this one serves nothing, installed or not.
+        case tooOld
 
-        public init(status: Status, isResponding: Bool?) {
+        public init(status: Status, isResponding: Bool?, isTooOld: Bool) {
             self = switch status {
+            case _ where isTooOld: .tooOld
             case .enabled: isResponding == false ? .notAnswering : .ready
             case .requiresApproval: .waitingForApproval
             case .notRegistered, .notFound, .unavailable: .notInstalled
@@ -308,6 +311,13 @@ public enum PrivilegedHelper {
         await isAdministrator() ? .approved : await ask()
     }
 
+    /// Whether a newer helper has run on this Mac, read from the file it left, so nobody is offered or asked for what
+    /// this one would refuse.
+    @concurrent
+    public static func isTooOld() async -> Bool {
+        !NewestHelper().allows(CodeSigning.currentBuild)
+    }
+
     public static func openLoginItemsSettings() {
         SMAppService.openSystemSettingsLoginItems()
     }
@@ -506,19 +516,23 @@ public enum PrivilegedHelper {
         URL(filePath: HelperLedger.defaultFolder, directoryHint: .isDirectory)
     }
 
+    /// The folders a ledger can be in: the helper's own, and an earlier helper's until a newer one takes it over.
+    static var ledgerFolders: [URL] {
+        [ledgerFolder, URL(filePath: HelperLedger.earlierFolder, directoryHint: .isDirectory)]
+    }
+
     /// What became of the helper's ledger when Peel asked for it to go to the Trash.
     public enum LedgerMove: Sendable, Equatable {
         /// There was no ledger.
         case none
         case moved
-        case stayed(TrashFailure)
+        case stayed
     }
 
     /// Has the helper move its own ledger to this user's Trash, since nothing else can move it.
     @concurrent
     public static func moveLedgerToTrash() async -> LedgerMove {
-        let folder = ledgerFolder
-        guard folder.isThere else { return .none }
+        guard ledgerFolder.isThere else { return .none }
         // Only an administrator removes Peel, and the helper serves one with no approval.
         let failure: String? = await request(
             connecting: helperConnection, fallback: Self.unavailable, refused: Self.unavailable, approval: { Data() }
@@ -527,7 +541,7 @@ public enum PrivilegedHelper {
                 finish(failure)
             }
         }
-        return failure.map { .stayed(TrashFailure(url: folder, reason: .failed($0))) } ?? .moved
+        return failure == nil ? .moved : .stayed
     }
 
     /// The team that signed the program each of the system daemons `labels` runs, keyed by label, which the helper

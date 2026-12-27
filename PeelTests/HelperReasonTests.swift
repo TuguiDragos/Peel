@@ -28,6 +28,29 @@ struct HelperReasonTests {
         #expect(waiting.stateWords == "Waiting to be allowed")
     }
 
+    @Test func aHelperANewerPeelHasOvertakenCannotActAndPeelSaysToUpdate() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let overtaken = HelperModel(status: .enabled, reading: {
+            .init(
+                status: .enabled, isAdministrator: true, isResponding: nil, isRegisteredByAnotherCopy: false,
+                isTooOld: true
+            )
+        })
+        let home = HomeModel(
+            helper: overtaken, defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
+            readsFullDiskAccess: { .granted }, readsModelName: { nil }
+        )
+        await home.refresh()
+
+        #expect(!overtaken.canAct, "Peel would ask apps to quit and reset their permissions for a move that is refused")
+        #expect(overtaken.stateWords == "Needs a newer Peel")
+        #expect(home.status(of: .helper) == "Needs a newer Peel")
+        #expect(home.step == .helperTooOld && home.helperStep == .helperTooOld)
+        #expect(home.action(for: .helper) == nil && PermissionStep.helperTooOld.button == nil)
+        #expect(home.needsAttention)
+    }
+
     @Test func aCopySignedOtherwiseAsksWhetherAnotherCopyRegisteredTheHelper() {
         #expect(HelperModel.asksWhetherAnotherCopyRegistered(.notRegistered))
         #expect(HelperModel.asksWhetherAnotherCopyRegistered(.unavailable))

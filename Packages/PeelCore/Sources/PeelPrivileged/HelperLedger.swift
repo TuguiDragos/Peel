@@ -22,7 +22,10 @@ public final class HelperLedger: Sendable {
         }
     }
 
-    public static let defaultFolder = "/private/var/db/\(HelperIdentity.helperIdentifier)"
+    /// Where every helper up to Peel 1.4.1 keeps its ledger. Without that folder it moves nothing, so a newer helper
+    /// leaves a file in its place (`NewestHelper`).
+    public static let earlierFolder = "/private/var/db/\(HelperIdentity.helperIdentifier)"
+    public static let defaultFolder = earlierFolder + ".Ledger"
     public static let defaultURL = URL(filePath: defaultFolder + "/moved.plist")
     /// How many of the items it moved last the ledger keeps. An older one can no longer be put back by the helper.
     public static let entriesKept = 20_000
@@ -77,6 +80,24 @@ public final class HelperLedger: Sendable {
         }
     }
 
+    /// Takes over the folder an earlier helper kept its ledger in, so Put Back knows what that helper moved. Once this
+    /// ledger has a folder, as after someone went back to an older Peel for a while, the earlier one is joined to it.
+    static func takeOver(_ earlier: String, into folder: String) {
+        lock.withLock {
+            guard isTheHelpersOwn(earlier) else { return }
+            if renamex_np(earlier, folder, UInt32(RENAME_EXCL)) == 0 { return }
+            guard let theirs = HelperLedger(at: URL(filePath: earlier + "/moved.plist"))?.read(),
+                  let ledger = HelperLedger(at: URL(filePath: folder + "/moved.plist")), let ours = ledger.read(),
+                  ledger.write((theirs + ours).sorted { $0.date < $1.date }.suffix(ledger.maximumEntries))
+            else { return }
+            mkdir(folder + "/Staging", 0o700)
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: earlier + "/Staging")) ?? [] {
+                rename("\(earlier)/Staging/\(name)", "\(folder)/Staging/\(name)")
+            }
+            rename(earlier, "\(folder)/Earlier-\(UUID().uuidString)")
+        }
+    }
+
     /// Moves the folder the ledger lives in to `trash` and returns where it went, or nil when there is none. It is
     /// for Remove Peel, just before the helper goes, since nothing else can move it, and it moves only a folder that
     /// is the helper's own and closed to everyone else, as the ledger keeps its folder.
@@ -112,7 +133,8 @@ public final class HelperLedger: Sendable {
                 // Given to `user`, so emptying the Trash asks no password: the files here, while the folder is root's
                 // and closed, as the Trash can't be listed; the folder once there, not the user's where root reads it.
                 let inside = item.parent.child(item.name)
-                let entries = (try? FileManager.default.contentsOfDirectory(atPath: item.path)) ?? []
+                let entries = ((try? FileManager.default.subpathsOfDirectory(atPath: item.path)) ?? [])
+                    .filter { !$0.contains("Staging/") }
                 func giveEntries(to owner: uid_t) {
                     guard let inside else { return }
                     for entry in entries {
@@ -167,7 +189,7 @@ public final class HelperLedger: Sendable {
     }
 
     /// Moves what a move cut short left in `Staging` to the Trash of the account it was moving for.
-    public static func recoverStaged(
+    static func recoverStaged(
         in folder: String = defaultFolder,
         homeDirectory: (uid_t) -> String? = UserAuthorization.homeDirectory(of:),
         disk: String = AccountTrash.helpersDisk,
@@ -253,26 +275,37 @@ public final class HelperLedger: Sendable {
         }
     }
 
-    /// Writes the new ledger beside the old one and renames it over it once its bytes are on the drive ahead of the
-    /// rename, so a power cut leaves the old ledger or the new one, never the name over bytes the drive never wrote.
-    /// launchd runs one helper at a time, so one name beside it is enough.
+    /// launchd runs one helper at a time, so one name beside the ledger is enough for the new one on its way.
     private func write(_ entries: some Sequence<Entry>, flushing: Bool = true) -> Bool {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let data = try? encoder.encode(Array(entries)) else { return false }
         let path = url.path(percentEncoded: false)
-        let beside = path + ".new"
-        let descriptor = open(beside, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard Self.write(data, to: path, through: path + ".new", mode: 0o600, ahead: ahead) else { return false }
+        return !flushing || flush(path)
+    }
+
+    /// Writes `data` to the file `beside`, in a folder only the helper can reach, and renames it to `path` once its
+    /// bytes are on the drive ahead of the rename, so a power cut leaves the old file or the new one, never the name
+    /// over bytes the drive never wrote.
+    static func write(
+        _ data: Data,
+        to path: String,
+        through beside: String,
+        mode: mode_t,
+        ahead: (Int32) -> Bool = { DriveFlush.ahead(of: $0, acrossDrives: false) }
+    ) -> Bool {
+        let descriptor = open(beside, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, mode)
         guard descriptor >= 0 else { return false }
         defer { close(descriptor) }
-        guard Self.writeWhole(data, to: descriptor), fchmod(descriptor, 0o600) == 0, ahead(descriptor),
+        guard writeWhole(data, to: descriptor), fchmod(descriptor, mode) == 0, ahead(descriptor),
               rename(beside, path) == 0
         else {
             // Kept empty for the next write rather than deleted.
             ftruncate(descriptor, 0)
             return false
         }
-        return !flushing || flush(path)
+        return true
     }
 
     private static func writeWhole(_ data: Data, to descriptor: Int32) -> Bool {

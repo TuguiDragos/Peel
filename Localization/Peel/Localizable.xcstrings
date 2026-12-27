@@ -19457,6 +19457,7 @@
         }
       }
     },
+    "A newer Peel has run on this Mac" : {},
     "A newer version is installed" : {
       "localizations" : {
         "cs" : {
@@ -19563,6 +19564,7 @@
         }
       }
     },
+    "A newer version of Peel has run on this Mac, so the helper of this older version no longer does anything. Update Peel, then try again." : {},
     "A newer version of each waits in iCloud, so Peel left the ones on this Mac alone." : {
       "localizations" : {
         "cs" : {
@@ -145211,6 +145213,7 @@
         }
       }
     },
+    "Needs a newer Peel" : {},
     "Needs administrator access" : {
       "localizations" : {
         "cs" : {
@@ -277213,6 +277216,7 @@
         }
       }
     },
+    "The helper of this older version no longer does anything. Update Peel to use it." : {},
     "The helper serves every account on this Mac, so this removes it for all of them. Until it is installed again, Peel can’t move what only an administrator can change." : {
       "comment" : "The message of the question before Uninstall Helper in Settings > Helper.",
       "localizations" : {

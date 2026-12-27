@@ -100,7 +100,9 @@ struct SelfRemovalTests {
             helperMayBeChanged: { helperMayBeChanged },
             helperAnswers: { true },
             moveLedger: { await log.note("move ledger"); return ledgerMove },
-            ledger: directory.url.appending(path: "root/var/db/org.example.helper", directoryHint: .isDirectory),
+            ledgers: ["org.example.helper.ledger", "org.example.helper"].map {
+                directory.url.appending(path: "root/var/db/\($0)", directoryHint: .isDirectory)
+            },
             uninstallHelper: { await log.uninstallHelper() },
             pauseWork: { await log.note("pause") },
             resumeWork: { await log.note("resume") },
@@ -391,12 +393,17 @@ struct SelfRemovalTests {
         #expect(stayed.isEmpty)
     }
 
-    @Test func saysTheHelpersLedgerStaysWhenTheHelperWasUninstalledFirst() async throws {
+    /// The second folder is where an earlier helper kept its ledger, and where a newer one leaves a file, which stays.
+    @Test(arguments: [
+        [], ["org.example.helper.ledger"], ["org.example.helper"], ["org.example.helper.ledger", "org.example.helper"],
+    ])
+    func saysWhichLedgersStayWhenTheHelperWasUninstalledFirst(_ names: [String]) async throws {
         let directory = try TemporaryDirectory()
         let log = StepLog(helperIsRegistered: false)
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
-        let ledger = try directory.directory("root/var/db/org.example.helper")
+        let ledgers = try names.map { try directory.directory("root/var/db/\($0)") }
+        if !names.contains("org.example.helper") { try directory.file("root/var/db/org.example.helper") }
 
         let outcome = await SelfRemoval.remove(
             [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
@@ -407,8 +414,8 @@ struct SelfRemovalTests {
             Issue.record("Peel stayed: \(outcome)")
             return
         }
-        #expect(stayed == [TrashFailure(url: ledger, reason: .failed(PrivilegedHelper.leftBehind))])
-        #expect(ledger.isThere)
+        #expect(stayed == ledgers.map { TrashFailure(url: $0, reason: .failed(PrivilegedHelper.leftBehind)) })
+        #expect(ledgers.filter(\.isThere) == ledgers)
     }
 
     @Test func whatTheHelperDidNotTakeBeforeItWentSaysHowToRemoveIt() async throws {
@@ -417,11 +424,10 @@ struct SelfRemovalTests {
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
         let ledger = try directory.directory("root/var/db/org.example.helper")
-        let unanswered = TrashFailure(url: ledger, reason: .failed(PrivilegedHelper.unavailable))
 
         let outcome = await SelfRemoval.remove(
             [app], links: [], app: app, folder: folder,
-            steps: steps(log, in: directory, ledgerMove: .stayed(unanswered)), using: try service(in: directory)
+            steps: steps(log, in: directory, ledgerMove: .stayed), using: try service(in: directory)
         ) { _ in }
 
         guard case .moved(_, let stayed, _, _) = outcome else {
@@ -652,14 +658,14 @@ struct SelfRemovalTests {
             using: try service(in: directory, sendingTo: requests),
             answers: { false },
             moveLedger: { await requests.moveLedger(); return .moved },
-            ledger: ledger
+            ledgers: [ledger]
         )
 
         #expect(await requests.sent.isEmpty)
         #expect(await requests.ledgerMoves == 0)
         #expect(links.trashed.isEmpty)
         #expect(links.failures == [TrashFailure(url: link, reason: .failed(PrivilegedHelper.leftBehind))])
-        #expect(moved == .stayed(TrashFailure(url: ledger, reason: .failed(PrivilegedHelper.leftBehind))))
+        #expect(moved == .stayed)
     }
 
     @Test func aHelperWaitingForApprovalIsNotAskedAndItsLedgerStays() async throws {
@@ -674,14 +680,14 @@ struct SelfRemovalTests {
             using: try service(in: directory, sendingTo: requests),
             answers: { await requests.ask(); return true },
             moveLedger: { await requests.moveLedger(); return .moved },
-            ledger: ledger
+            ledgers: [ledger]
         )
 
         #expect(await requests.questions == 0)
         #expect(await requests.sent.isEmpty)
         #expect(await requests.ledgerMoves == 0)
         #expect(links.trashed.isEmpty && links.failures.isEmpty)
-        #expect(moved == .stayed(TrashFailure(url: ledger, reason: .failed(PrivilegedHelper.leftBehind))))
+        #expect(moved == .stayed)
     }
 
     @Test func withNoLedgerNoneStaysWhenTheHelperDoesNotAnswer() async throws {
@@ -694,7 +700,7 @@ struct SelfRemovalTests {
             using: try service(in: directory, sendingTo: requests),
             answers: { false },
             moveLedger: { await requests.moveLedger(); return .moved },
-            ledger: directory.url.appending(path: "root/var/db/org.example.helper", directoryHint: .isDirectory)
+            ledgers: [directory.url.appending(path: "root/var/db/org.example.helper", directoryHint: .isDirectory)]
         )
 
         #expect(moved == .none)
@@ -713,7 +719,7 @@ struct SelfRemovalTests {
             using: try service(in: directory, sendingTo: requests),
             answers: { true },
             moveLedger: { await requests.moveLedger(); return .moved },
-            ledger: ledger
+            ledgers: [ledger]
         )
 
         #expect(paths(await requests.sent) == paths([link]))

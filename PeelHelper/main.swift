@@ -26,7 +26,7 @@ listener.setConnectionCodeSigningRequirement(requirement)
 let lifetime = HelperLifetime()
 let delegate = HelperListenerDelegate(lifetime: lifetime, codeSigningRequirement: requirement)
 listener.delegate = delegate
-HelperLedger.recoverStaged()
+HelperStart.run(build: build)
 listener.resume()
 lifetime.start()
 dispatchMain()
