@@ -82,6 +82,7 @@ enum PrivateStructure {
         case listColumn
         case columnFade
         case sidebarFocus
+        case firstRows
 
         var consequence: String {
             switch self {
@@ -90,6 +91,7 @@ enum PrivateStructure {
             case .listColumn: "the list's divider moves when the sidebar hides or returns"
             case .columnFade: "a list that changes no longer fades in"
             case .sidebarFocus: "the sidebar no longer takes the keyboard focus when nothing holds it"
+            case .firstRows: "the first rows of a list that was empty are cut"
             }
         }
     }

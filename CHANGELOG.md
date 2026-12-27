@@ -1056,6 +1056,8 @@ Every change is below, in detail.
   then waited on that disk for as long as it was silent. After a few such searches no page could scan.
 - When you come back to the page before its search has ended, it searches again. The page said it was searching, with
   no search running.
+- The first search after you open Peel shows each row whole. When Spotlight answered within half a second, the rows were
+  cut in half, without the size of each file, until you resized the window or came back to the page.
 - A file you moved from the list and put back, with Undo or from History, is listed again at once. It came back only
   with Rescan, and Spotlight can take half a minute to find such a file.
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel

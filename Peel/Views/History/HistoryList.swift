@@ -74,8 +74,7 @@ struct HistoryList: View {
                 )
             }
             .listRows(lined: false)
-            // No heading when the list would start with it: a list that begins with a heading and fills all at
-            // once keeps its rows at the table's default height.
+            // What the list starts with has no heading.
             if listed.isEmpty {
                 ForEach(refused) { RefusalBatchRow(batch: $0) }
                     .listRows(lined: false)
