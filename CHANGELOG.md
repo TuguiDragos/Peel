@@ -844,6 +844,8 @@ Every change is below, in detail.
 - More casks that need an administrator password go to Terminal from the start: one with a keyboard layout, one whose
   uninstall deletes a root certificate, and one with a file in a folder only an administrator can change, such as the
   demos of KiCad. Peel offered Upgrade or Uninstall for them, and Homebrew stopped halfway, at the password.
+- The page of a package no longer holds the window while it reads what an uninstall leaves on this Mac and what it
+  deletes for good, as it did on a slow disk each time the page appeared or Peel came forward.
 - A pinned package has a note with the command that unpins it, and Uninstall stays off until then. Homebrew refuses to
   uninstall such a package, which you learned only after Peel had quit its app, and the Pinned badge gave `brew unpin`
   without the name it needs.

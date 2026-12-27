@@ -19,9 +19,8 @@ enum BlockingWork {
         return await answer.wait(nil)
     }
 
-    /// The same for work on the disk of `place`, which says it goes on each time it asks `isGivenUp`. Nil too once it
-    /// says nothing and that disk, a network one, does not answer. A read begun on a disk that does not answer keeps
-    /// the whole process from ending until it does, so the disk is asked first.
+    /// The same on the disk of `place`, asked first, since a read begun on a silent disk keeps the process from ending.
+    /// Nil too once the work, which goes on as long as it asks `isGivenUp`, falls still and that disk does not answer.
     static func run<T: Sendable>(
         onTheDiskOf place: URL, _ work: @escaping @Sendable (_ isGivenUp: @escaping @Sendable () -> Bool) -> T
     ) async -> T? {
