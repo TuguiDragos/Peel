@@ -18,6 +18,8 @@ public struct ReleaseNotes: Sendable, Hashable {
     /// The most characters read of one release's notes. A feed or a page can hold a whole history, which the box has no
     /// room for, so the rest stays behind the link.
     static let limit = 20_000
+    /// Each list inside another stands further in, and deeper ones would leave their words no room.
+    private static let deepest = 6
 
     public let blocks: [Block]
 
@@ -25,6 +27,10 @@ public struct ReleaseNotes: Sendable, Hashable {
     public init?(_ text: String, format: Format) {
         blocks = Self.blocks(of: text, format)
         if blocks.isEmpty { return nil }
+    }
+
+    static func depth(inLists lists: Int) -> Int {
+        min(max(lists - 1, 0), deepest)
     }
 
     /// Whether a link in the notes stays one. Any but an https one is only its words.
@@ -93,7 +99,7 @@ public struct ReleaseNotes: Sendable, Hashable {
             }
             if kinds.contains(where: { if case .listItem = $0 { true } else { false } }) {
                 let lists = kinds.count { $0 == .orderedList || $0 == .unorderedList }
-                return .item(words, depth: max(lists - 1, 0))
+                return .item(words, depth: depth(inLists: lists))
             }
             return .paragraph(words)
         }
@@ -152,8 +158,10 @@ extension ReleaseNotes: Codable {
 
     private static func canBeRead(as blocks: [Block]) -> Bool {
         let text = blocks.map { String($0.words.characters) }.joined()
-        return text.count <= limit && text.utf8.count <= 4 * limit
-            && blocks.allSatisfy { $0.words.runs.allSatisfy { $0.link.map(keeps) ?? true } }
+        return text.count <= limit && text.utf8.count <= 4 * limit && blocks.allSatisfy { block in
+            if case .item(_, let depth) = block, !(0...deepest).contains(depth) { return false }
+            return block.words.runs.allSatisfy { $0.link.map(keeps) ?? true }
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {

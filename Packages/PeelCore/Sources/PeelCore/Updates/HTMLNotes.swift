@@ -68,7 +68,7 @@ struct HTMLNotes {
         case "li":
             endItem()
             endLine()
-            let depth = max(lists - 1, 0)
+            let depth = ReleaseNotes.depth(inLists: lists)
             open.append((.item, { .item($0, depth: depth) }))
         case "ul", "ol", "menu", "dir":
             endLine()

@@ -37,4 +37,15 @@ struct UpdatePanelTests {
 
         #expect(page.fittingSize.height > 20)
     }
+
+    @Test func anItemNestedThousandsDeepStillReadsOnItsLine() throws {
+        func height(_ lists: Int) throws -> CGFloat {
+            let html = String(repeating: "<ul>", count: lists) + "<li>Fixed a crash"
+            let notes = try #require(ReleaseNotes(html, format: .html))
+            return NSHostingView(rootView: ReleaseNotesView(notes: notes, version: "2.0").frame(width: 400))
+                .fittingSize.height
+        }
+
+        #expect(try height(4_000) == height(1))
+    }
 }

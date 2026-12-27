@@ -610,7 +610,7 @@ Every change is below, in detail.
   its signature then is still reported.
 - Peel reads the release notes of an update once, as they come, in a time that grows only with their length. HTML with
   many font tags left open kept a processor busy for up to a minute and took over a gigabyte of memory, at each check
-  of that app and each time its page opened.
+  of that app and each time its page opened. A list nested very deep no longer runs out of the page.
 - Release notes show where Peel found none to show, as in the notes of Quicken, whose page starts the way an XML file
   does. Words after a text field are no longer lost, and the cells of a table, a summary, and a centered line no longer
   run into the words beside them.

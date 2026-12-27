@@ -112,7 +112,7 @@ struct ReleaseNotesTests {
         let levels = (ReleaseNotes.limit - 5) / tags.count
         let html = String(repeating: tags, count: levels) + "words"
 
-        #expect(outline(html) == [tags == "<ul><li>" ? "i\(levels - 1) words" : "p words"])
+        #expect(outline(html) == [tags == "<ul><li>" ? "i6 words" : "p words"])
     }
 
     /// macOS's own reader took minutes over the first two: it opens a `<font>` left open again in every block.
@@ -143,6 +143,19 @@ struct ReleaseNotesTests {
     ])
     func readsHTMLTheWayABrowserMendsIt(html: String, shown: [String]) {
         #expect(outline(html) == shown)
+    }
+
+    @Test func aListNestedThousandsDeepStandsNoFurtherInThanItsWordsHaveRoom() {
+        let deepest = ReleaseNotes.Block.item(AttributedString("Fixed a crash"), depth: 6)
+        let html = String(repeating: "<ul>", count: 4_000) + "<li>Fixed a crash"
+        let markdown = (0..<40).map { String(repeating: "  ", count: $0) + "- " + "Level \($0)" }.joined(separator: "\n")
+
+        #expect(ReleaseNotes(html, format: .html)?.blocks == [deepest])
+        let depths = ReleaseNotes(markdown, format: .markdown)?.blocks.map { block in
+            if case .item(_, let depth) = block { depth } else { -1 }
+        }
+        #expect(depths?.prefix(8) == [0, 1, 2, 3, 4, 5, 6, 6])
+        #expect(depths?.max() == 6)
     }
 
     @Test func aStyleLeftOpenEndsWithItsBlock() {
@@ -207,6 +220,11 @@ struct ReleaseNotesTests {
 
         let marked = AttributedString("e" + String(repeating: "\u{301}", count: 2 * ReleaseNotes.limit))
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(ReleaseNotes.self, from: kept(marked)) }
+        for depth in [-1, 4_000] {
+            let block = ReleaseNotes.Block.item(AttributedString("Fixed a crash"), depth: depth)
+            let kept = try JSONEncoder().encode(["blocks": [block]])
+            #expect(throws: DecodingError.self) { try JSONDecoder().decode(ReleaseNotes.self, from: kept) }
+        }
     }
 
     @Test func readsTheNotesAnEarlierPeelKept() throws {
