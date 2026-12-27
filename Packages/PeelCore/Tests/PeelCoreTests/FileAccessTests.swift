@@ -131,7 +131,11 @@ struct FileAccessTests {
         await SlowRead.$isSilent.withValue({ $0 == "/Volumes/org.example.Silent" }) {
             #expect(FileAccess.answering([silent, other]) == [other])
             let closed = await FileAccess.closed(among: [silent, other], within: 60) { _ in .permissions }
-            #expect(closed.byPermissions == 1)
+            #expect(closed == .init(byPermissions: 1))
+        }
+        await UnansweringDisk.mounted(at: [silent]) {
+            let closed = await FileAccess.closed(among: [silent, other], within: 60) { _ in .permissions }
+            #expect(closed == .init(byPermissions: 1, onASilentDisk: [silent]))
         }
     }
 }

@@ -22,7 +22,7 @@ extension URL {
         TrashService.hasALinkOnTheWay(self, below: home) || isOnASilentDisk || isSymbolicLink
     }
 
-    var isOnASilentDisk: Bool {
+    package var isOnASilentDisk: Bool {
         OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self), followingALinkThere: false)
             .map(SlowRead.isSilentNow) == true
     }

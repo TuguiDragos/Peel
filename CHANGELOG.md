@@ -1199,7 +1199,8 @@ Every change is below, in detail.
 - A folder where a running program listens at a UNIX socket, or holds a named pipe open, stays where it is until the
   program quits, as one holding a file a program has open does, and Developer no longer lists one in the temporary
   folder.
-- The note on what Peel could not read no longer waits for a network disk that stopped answering, here and in `peel`.
+- The note on what Peel could not read no longer waits for a network disk that stopped answering, and says that the disk
+  did not answer, here and in `peel`.
 - Peel no longer stops while a network disk it shows a path of stops answering, as Duplicates did with a folder on
   such a disk: paths are compared without asking the disk.
 - The window no longer freezes when you open the page of an app on a network disk that stopped answering, choose it

@@ -296,18 +296,25 @@ enum Output {
         return tooMany + part
     }
 
-    /// The sentence that says the permissions kept Peel out of `items`, or nil when they didn't.
     static func whyNotRead(_ items: [URL]) -> String? {
         whyNotRead(items, within: FileSize.budget, asking: FileAccess.isClosedByItsPermissions)
     }
 
-    /// One of `items` that does not answer within `budget` is not counted.
     static func whyNotRead(
         _ items: [URL], within budget: TimeInterval, asking isClosed: @escaping @Sendable (URL) -> Bool
     ) -> String? {
         let closed = answersInTime(for: FileAccess.answering(items), within: budget, isClosed).count { $0 == true }
+        let silent = items.filter(\.isOnASilentDisk)
+        let whyClosed = whyClosed(closed, of: items.count)
+        guard !silent.isEmpty else { return whyClosed }
+        let disk = silent.count == items.count
+            ? "The disk there did not answer." : "The disk of \(list(named(silent))) did not answer."
+        return [disk, whyClosed].compactMap(\.self).joined(separator: " ")
+    }
+
+    private static func whyClosed(_ closed: Int, of count: Int) -> String? {
         if closed == 0 { return nil }
-        if closed < items.count { return "The permissions of some of them don't let your account read them." }
+        if closed < count { return "The permissions of some of them don't let your account read them." }
         return closed == 1
             ? "Its permissions don't let your account read it."
             : "Their permissions don't let your account read them."

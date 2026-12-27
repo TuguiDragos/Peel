@@ -62,7 +62,7 @@ struct UnreadableFoldersTests {
         #expect(reason(2, 0, .onceTurnedOn) == String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access."))
     }
 
-    @Test func aFolderMacOSKeepsClosedWithFullDiskAccessOnIsSaidSoWithoutAskingForIt() {
+    @Test func aFolderFullDiskAccessDoesNotOpenIsSaidWhyWithoutAskingForIt() {
         func says(_ why: String.LocalizationValue, _ count: Int, _ closed: FileAccess.Closed) -> Bool {
             let detail = UnreadableFoldersNotice.detail(count: count, closed: closed, help: .none, steps: "Steps.")
             return detail == [String(localized: why), String(localized: "Something there may not be listed.")]
@@ -73,6 +73,10 @@ struct UnreadableFoldersTests {
         #expect(says("macOS keeps them closed to Peel even with Full Disk Access.", 4, .init(byPrivacy: 4)))
         #expect(says("macOS keeps some of them closed to Peel even with Full Disk Access.", 4, .init(byPrivacy: 1)))
         #expect(says("macOS keeps some of them closed to Peel even with Full Disk Access, and the permissions of others keep your account out.", 4, .init(byPermissions: 1, byPrivacy: 3)))
+        let (nas, shared) = (URL(filePath: "/Volumes/nas"), URL(filePath: "/Volumes/shared"))
+        #expect(says("The disk there did not answer.", 1, .init(onASilentDisk: [nas])))
+        #expect(says("They are on a disk that did not answer in time.", 2, .init(onASilentDisk: [nas, shared])))
+        #expect(UnreadableFoldersNotice.reason(count: 2, closed: .init(onASilentDisk: [nas]), help: .none) == nil)
         #expect(UnreadableFoldersNotice.detail(count: 2, help: .afterARescan)
             == String(localized: "Peel has Full Disk Access now. Rescan to look there too."))
     }

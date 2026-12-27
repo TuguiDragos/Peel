@@ -104,7 +104,12 @@ struct UnreadableFoldersNotice: View {
                 ? String(localized: "macOS keeps it closed to Peel even with Full Disk Access.")
                 : String(localized: "macOS keeps them closed to Peel even with Full Disk Access.")
         }
-        if closed.byPermissions == 0 { return nil }
+        if closed.byPermissions == 0 {
+            guard closed.onASilentDisk.count == count else { return nil }
+            return count == 1
+                ? String(localized: "The disk there did not answer.")
+                : String(localized: "They are on a disk that did not answer in time.")
+        }
         if closed.byPermissions < count {
             return String(localized: "Some of them have permissions of their own that keep your account out.")
         }
@@ -322,8 +327,14 @@ struct UnreadableFoldersList: View {
         return alone + permissions
     }
 
+    /// Those the notice over the list does not speak of.
+    private var silentAmongOthers: Set<URL> {
+        let silent = counted.closed(for: question).onASilentDisk
+        return silent.count < folders.count ? silent : []
+    }
+
     var body: some View {
-        FolderListPopover(folders: folders, notes: notes)
+        FolderListPopover(folders: folders, onASilentDisk: silentAmongOthers, notes: notes)
             .countsClosedFolders(of: question, into: $counted)
     }
 }

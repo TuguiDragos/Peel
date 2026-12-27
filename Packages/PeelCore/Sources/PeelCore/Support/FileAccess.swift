@@ -44,11 +44,16 @@ public enum FileAccess {
         public var byPermissions: Int
         public var byPrivacy: Int
         public var mayOpenWithFullDiskAccess: Bool
+        public var onASilentDisk: Set<URL>
 
-        public init(byPermissions: Int = 0, byPrivacy: Int = 0, mayOpenWithFullDiskAccess: Bool = false) {
+        public init(
+            byPermissions: Int = 0, byPrivacy: Int = 0, mayOpenWithFullDiskAccess: Bool = false,
+            onASilentDisk: Set<URL> = []
+        ) {
             self.byPermissions = byPermissions
             self.byPrivacy = byPrivacy
             self.mayOpenWithFullDiskAccess = mayOpenWithFullDiskAccess
+            self.onASilentDisk = onASilentDisk
         }
     }
 
@@ -56,7 +61,6 @@ public enum FileAccess {
         items.filter { !SlowRead.isStillAsked(about: $0) }
     }
 
-    /// An item on a disk that does not answer within `budget` is not counted.
     @concurrent public static func closed(
         among items: [URL], within budget: TimeInterval = FileSize.budget
     ) async -> Closed {
@@ -71,15 +75,20 @@ public enum FileAccess {
         among items: [URL], within budget: TimeInterval,
         asking whatCloses: @escaping @Sendable (URL) -> FullDiskAccess.Refusal?
     ) async -> Closed {
-        await withTaskGroup(of: FullDiskAccess.Refusal?.self) { group in
+        await withTaskGroup(of: (item: URL, answer: FullDiskAccess.Refusal??).self) { group in
             for item in items {
                 group.addTask {
-                    await SlowRead.answer(about: PathPattern.comparablePath(of: item), within: budget) {
+                    (item, await SlowRead.answer(about: PathPattern.comparablePath(of: item), within: budget) {
                         whatCloses(item)
-                    } ?? nil
+                    })
                 }
             }
-            return await group.reduce(into: Closed()) { closed, refusal in
+            return await group.reduce(into: Closed()) { closed, found in
+                guard let refusal = found.answer else {
+                    let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: found.item))
+                    if disk != nil { closed.onASilentDisk.insert(found.item) }
+                    return
+                }
                 if refusal == .permissions { closed.byPermissions += 1 }
                 if refusal == .privacy { closed.byPrivacy += 1 }
             }

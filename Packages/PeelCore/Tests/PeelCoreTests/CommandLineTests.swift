@@ -1100,6 +1100,20 @@ struct CommandLineTests {
         #expect(!answered.withLock { $0 }, "the note waited for a disk that does not answer")
     }
 
+    @Test func theNoteOnWhatWasNotReadSaysWhichDiskDidNotAnswer() {
+        let nas = URL(filePath: "/Volumes/org.example.Silent"), other = URL(filePath: "/nowhere/Closed")
+        let why = { (items: [URL]) in Output.whyNotRead(items, within: 60) { _ in true } }
+
+        UnansweringDisk.mounted(at: [nas]) {
+            #expect(why([nas]) == "The disk there did not answer.")
+            #expect(why([nas, other]) == """
+                The disk of /Volumes/org.example.Silent did not answer. \
+                The permissions of some of them don't let your account read them.
+                """)
+        }
+        #expect(why([other]) == "Its permissions don't let your account read it.")
+    }
+
     /// Names and paths come from other developers' bundles. A newline would split a row into two for a script
     /// reading it, and an escape sequence could rewrite the line above the list the user is asked to confirm.
     @Test func printsNamesWithoutTheControlCharactersInThem() {
