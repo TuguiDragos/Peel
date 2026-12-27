@@ -705,7 +705,7 @@ extension OrphanLibrary {
     /// why.
     func ownersNotSaved(_ why: FileProblem?) -> String {
         let said = owners == nil
-            ? String(localized: "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in the Exclusions tab of Settings.")
+            ? String(localized: "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in Settings > Exclusions.")
             : String(localized: "Nothing changed.")
         return why.said(after: said, about: OrphanOwners.defaultURL)
     }

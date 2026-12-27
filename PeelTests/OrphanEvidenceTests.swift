@@ -80,6 +80,7 @@ struct OrphanEvidenceTests {
         }
         await orphans.refresh(from: apps)
         #expect(orphans.owners == nil && orphans.scan?.groups.count == 1)
+        #expect(orphans.ownersNotSaved(nil) == "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in Settings > Exclusions.")
 
         try whole.write(to: saved.url)
         await orphans.readOwnersAgainIfUnread(from: apps)

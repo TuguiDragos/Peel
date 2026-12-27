@@ -499,9 +499,8 @@ public enum SpaceInventory {
             handling: .readOnly,
             managedBy: ManagingApps(identifiers: ["io.rancherdesktop.app"], leftBehind: .holdsVirtualMachines)
         ),
-        // Apple's container tool keeps its containers, images, volumes, and Linux kernel here
-        // (`ApplicationRoot.defaultPath` at af7c4391). `container volume prune` is not given: right after
-        // `container prune` it deletes the volumes of every stopped container, and it asks nothing.
+        // Where Apple's container tool keeps everything (`ApplicationRoot.defaultPath` at af7c4391). `container volume
+        // prune` is not given: after `container prune` it deletes the volumes of every stopped container, unasked.
         Definition(
             id: "apple-container",
             category: .virtualMachines,

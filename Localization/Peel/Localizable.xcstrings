@@ -62364,7 +62364,7 @@
         }
       }
     },
-    "Files you said belong to an app or a tool are listed here again until Peel can read their list or you start it over in the Exclusions tab of Settings." : {},
+    "Files you said belong to an app or a tool are listed here again until Peel can read their list or you start it over in Settings > Exclusions." : {},
     "Filters" : {
       "localizations" : {
         "cs" : {
@@ -184734,7 +184734,7 @@
         }
       }
     },
-    "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in the Exclusions tab of Settings." : {},
+    "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in Settings > Exclusions." : {},
     "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all. Start the list over in Settings > Exclusions." : {
       "extractionState" : "stale",
       "localizations" : {
