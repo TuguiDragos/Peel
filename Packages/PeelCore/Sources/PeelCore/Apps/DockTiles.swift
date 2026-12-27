@@ -142,10 +142,12 @@ public struct DockTiles: Sendable {
     let store: any DockTileStore
     private let memory: URL
 
-    public init(
-        store: any DockTileStore = DockPreferences(),
-        memory: URL = PeelFolder.url.appending(path: "dock-tiles.json")
-    ) {
+    /// The Dock of this Mac.
+    public init() {
+        self.init(store: DockPreferences(), memory: PeelFolder.url.appending(path: "dock-tiles.json"))
+    }
+
+    public init(store: any DockTileStore, memory: URL) {
         self.store = store
         self.memory = memory
     }

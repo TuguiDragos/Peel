@@ -10,8 +10,22 @@ public enum PeelFolder {
     }
 
     static func url(inHome home: URL) -> URL {
-        home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        #if DEBUG
+        if let folder = ofTheTestHost.withLock({ $0 }),
+           PathPattern.comparablePath(of: home) == PathPattern.comparablePath(of: .homeDirectory) {
+            return folder
+        }
+        #endif
+        return home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
     }
+
+    #if DEBUG
+    private static let ofTheTestHost = Mutex<URL?>(nil)
+
+    public static func keepForTheTestHost(in folder: URL) {
+        ofTheTestHost.withLock { $0 = folder }
+    }
+    #endif
 
     /// The folders Remove Peel has taken. Holding this lock across each write lets a write under way finish first.
     private static let taken = Mutex<[String]>([])

@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 @testable import Peel
+@testable import PeelCore
 import Testing
 
 struct HostingTests {
@@ -27,6 +28,19 @@ struct HostingTests {
         PeelPreferences.store.set(true, forKey: key)
         defer { PeelPreferences.store.removeObject(forKey: key) }
         #expect(UserDefaults.standard.object(forKey: key) == nil)
+    }
+
+    @Test func theHostKeepsPeelsFilesApartFromThoseOfThePeelOnTheMac() {
+        let ofTheHost = TestHost.folder.path(percentEncoded: false)
+        let files = [
+            RemovalHistory.defaultURL, RemovalHistory.homebrewDeletionsURL, ExclusionStore.defaultURL,
+            AppMemory.url(inHome: SearchEnvironment.current.homeDirectory),
+        ]
+        for file in files.map({ $0.path(percentEncoded: false) }) {
+            #expect(file.hasPrefix(ofTheHost), "\(file)")
+        }
+        let madeUp = URL(filePath: "/Users/me", directoryHint: .isDirectory)
+        #expect(AppMemory.url(inHome: madeUp).path == "/Users/me/Library/Application Support/Peel/apps.json")
     }
 
     @Test func theHostKeepsPeelsCookiesInMemory() {

@@ -1226,10 +1226,11 @@ shows one item, and leaves what Peel changed outside them as it is.
   `PEEL_HOSTS_TESTS` set. Peel then starts none of its work, opens no window, and shows no menu bar item, so the tests
   drive the models alone and leave the Peel on the Mac as it was. The host carries the identifier of Peel, so its
   standard preferences are the ones of the Peel on the Mac: Peel reaches its own preferences only through
-  `PeelPreferences.store`, which the host makes for the run in a folder it takes away when it ends. Its shared store
-  of cookies is the one of that Peel too, so Peel reaches the cookies of the requests of Sparkle only through
-  `PeelUpdater.cookies`, which the host keeps in memory. Only a Debug build
-  answers that variable, and a release carries nothing of the host. This runs them:
+  `PeelPreferences.store`, which the host makes for the run in a folder it takes away when it ends. History, the
+  exclusions, and every other file of Peel would be the ones of that Peel too, so the host has `PeelFolder` keep them
+  in the same folder. Its shared store of cookies is also the one of that Peel, so Peel reaches the cookies of the
+  requests of Sparkle only through `PeelUpdater.cookies`, which the host keeps in memory. Only a Debug build answers
+  that variable, and a release carries nothing of the host. This runs them:
   ```bash
   xcodebuild test -project Peel.xcodeproj -scheme PeelTests \
     -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData

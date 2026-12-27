@@ -1,4 +1,5 @@
 import AppKit
+import PeelCore
 import SwiftUI
 
 /// Where Peel starts: Peel itself, or, for the PeelTests scheme, a host that only runs the tests, which only a
@@ -8,6 +9,7 @@ enum Launch {
     static func main() {
         #if DEBUG
         if PeelApp.isHostingTests {
+            PeelFolder.keepForTheTestHost(in: TestHost.folder.appending(path: "Peel", directoryHint: .isDirectory))
             TestHost.main()
             return
         }
@@ -28,13 +30,16 @@ struct TestHost: App {
 }
 
 extension TestHost {
-    /// Where the host keeps Peel's preferences for the run, taken away when the host ends.
-    nonisolated static let folder = FileManager.default.temporaryDirectory
-        .appending(path: "PeelTestHost-\(UUID().uuidString)", directoryHint: .isDirectory)
-
-    static let preferences: UserDefaults = {
+    /// Where the host keeps Peel's preferences and files for the run, taken away when the host ends.
+    nonisolated static let folder: URL = {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "PeelTestHost-\(UUID().uuidString)", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         atexit { _ = try? FileManager.default.removeItem(at: TestHost.folder) }
+        return folder
+    }()
+
+    static let preferences: UserDefaults = {
         let file = folder.appending(path: "org.example.peel-test-host.plist").path(percentEncoded: false)
         guard let preferences = UserDefaults(suiteName: file) else { preconditionFailure("No store at \(file)") }
         return preferences

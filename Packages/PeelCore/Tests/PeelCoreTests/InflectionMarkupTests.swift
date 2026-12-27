@@ -130,6 +130,16 @@ struct InflectionMarkupTests {
         #expect(givenToViews.isEmpty, "Each AppStorage of Peel names its store, so a default one does nothing: \(givenToViews)")
     }
 
+    @Test func peelReachesItsFilesOnlyThroughItsFolder() throws {
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        let naming = try LineLengthTests.swiftFiles().filter { file in
+            let path = file.path(percentEncoded: false).dropFirst(root.count)
+            guard path.hasPrefix("Peel/") || path.hasPrefix("Packages/PeelCore/Sources/PeelCore/") else { return false }
+            return try String(contentsOf: file, encoding: .utf8).contains("Application Support/Peel")
+        }
+        #expect(naming.map(\.lastPathComponent) == ["PeelFolder.swift"], "Use PeelFolder.url")
+    }
+
     /// The shared store of cookies in the host is the one of the Peel on the Mac, written when the host ends.
     @Test func peelReachesItsCookiesOnlyThroughItsStore() throws {
         let root = LineLengthTests.repository.path(percentEncoded: false)
