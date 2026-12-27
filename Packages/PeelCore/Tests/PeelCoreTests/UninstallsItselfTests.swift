@@ -6,14 +6,37 @@ import Testing
 struct UninstallsItselfTests {
     @Test(.launchdHasEveryJob) func mullvadUninstallsItselfOnceItLeavesTheApplicationsFolder() async throws {
         let installed = try Installed()
+        let signed = InstalledApp(
+            url: installed.app.url, bundleIdentifier: "net.mullvad.vpn", name: "Mullvad VPN",
+            teamIdentifier: "CKG9MXH72F", isSealIntact: true
+        )
 
-        let uninstallsItself = await UninstallsItself.of(installed.app, environment: installed.environment)
+        let uninstallsItself = await UninstallsItself.of(signed, environment: installed.environment)
 
         let script = installed.app.url.appending(path: "Contents/Resources/uninstall.sh").path(percentEncoded: false)
-        #expect(uninstallsItself?.app == installed.app)
+        #expect(uninstallsItself?.app == signed)
         #expect(uninstallsItself?.uninstaller == .logsOut(command: script.wordForTheShell))
         #expect(script.contains(" "), "the place holds the space a command has to quote")
         #expect(uninstallsItself?.letsItsProgramsRun == true)
+    }
+
+    @Test(.launchdHasEveryJob, arguments: [
+        ("CKG9MXH72F", false), ("CKG9MXH72F", nil), ("A1B2C3D4E5", true), (nil, true),
+    ] as [(String?, Bool?)])
+    func givesNoCommandForAScriptInAnAppNothingVouchesFor(team: String?, isSealIntact: Bool?) async throws {
+        let installed = try Installed()
+        let app = InstalledApp(
+            url: installed.app.url, bundleIdentifier: "net.mullvad.vpn", name: "Mullvad VPN", teamIdentifier: team,
+            isSealIntact: isSealIntact
+        )
+
+        let uninstallsItself = await UninstallsItself.of(app, environment: installed.environment)
+
+        #expect(uninstallsItself?.uninstaller == .logsOut(command: nil))
+        #expect(UninstallCommand.warnings(
+            moving: [app.url], of: app, uninstallsItself: uninstallsItself, leftInTheSystem: nil,
+            commandToRunFirst: nil, resettingPrivacy: false
+        ).first?.hasSuffix("Write down the account number first.") == true)
     }
 
     /// The apps Peel lists come from a folder walk, whose URLs name a folder with a slash at the end.

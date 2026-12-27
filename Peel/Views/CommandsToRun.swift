@@ -24,7 +24,7 @@ struct CommandToRun: Identifiable {
     ) -> [CommandToRun] {
         let name = naming ?? app.name
         var commands: [CommandToRun] = []
-        if let uninstallsItself, case .logsOut(let command) = uninstallsItself.uninstaller {
+        if let uninstallsItself, case .logsOut(let command?) = uninstallsItself.uninstaller {
             commands.append(CommandToRun(
                 app: name, said: Text("\(app.name) removes itself once it leaves Applications."), command: command,
                 isForAfterwards: false, isInsteadOfTheMove: true, more: uninstallsItself.warning

@@ -297,6 +297,7 @@ public enum AppInspector {
             isSealIntact: MakersUninstaller.keepsItsScriptInside(
                 team: signing.teamIdentifier, identifier: bundleIdentifier
             ) || CommandToRunFirst.runsAPackageInside(team: signing.teamIdentifier, identifier: bundleIdentifier)
+                || UninstallsItself.keepsItsScriptInside(team: signing.teamIdentifier, identifier: bundleIdentifier)
                 ? CodeSignature.sealHolds(at: url) : nil
         )
     }

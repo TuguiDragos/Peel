@@ -173181,6 +173181,7 @@
         }
       }
     },
+    "Once %@ leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History cannot bring back. Before it goes, write down your account number." : {},
     "Once %@ leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History can’t bring back. Write down your account number first, or run the app’s own uninstaller instead: `%@`." : {
       "localizations" : {
         "cs" : {

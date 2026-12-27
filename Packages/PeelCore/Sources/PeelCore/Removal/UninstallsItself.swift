@@ -5,8 +5,8 @@ internal import PeelPrivileged
 public struct UninstallsItself: Sendable, Hashable {
     public enum Uninstaller: Sendable, Hashable {
         /// Logs the Mac out of the account and deletes the settings; its uninstaller can be run instead, with
-        /// `command`, written for the shell.
-        case logsOut(command: String)
+        /// `command`, written for the shell, nil unless its maker signed the app and nothing in it has changed since.
+        case logsOut(command: String?)
         /// Asks for an administrator, then deletes the app, even from the Trash, and its system files.
         case deletesTheApp
         /// Asks to remove the components it keeps in the system, then deletes them.
@@ -36,7 +36,7 @@ public struct UninstallsItself: Sendable, Hashable {
     /// Mullvad VPN's daemon watches `/Applications/Mullvad VPN.app`, and when its own program goes it logs the Mac out
     /// of the account and runs `uninstall_macos.sh`, which deletes the settings (`mullvad-daemon/src/macos.rs`).
     private static let mullvad = (
-        identifier: "net.mullvad.vpn",
+        app: SignedApp("net.mullvad.vpn", team: "CKG9MXH72F"),
         path: "Applications/Mullvad VPN.app",
         daemon: "Library/LaunchDaemons/net.mullvad.daemon.plist"
     )
@@ -195,6 +195,12 @@ public struct UninstallsItself: Sendable, Hashable {
         home: [String]()
     )
 
+    /// Whether the uninstaller of the app `team` signed under `identifier` is a script inside it, whose whole seal is
+    /// then read with the app (`InstalledApp.isSealIntact`).
+    static func keepsItsScriptInside(team: String?, identifier: String?) -> Bool {
+        team == mullvad.app.team && identifier == mullvad.app.identifier
+    }
+
     /// An app Peel knows by name, with the launchd job that runs its uninstaller.
     private typealias Known = (uninstallsItself: UninstallsItself, job: LaunchdCleanup.Job)
 
@@ -211,14 +217,17 @@ public struct UninstallsItself: Sendable, Hashable {
     private static func mullvad(_ app: InstalledApp, environment: SearchEnvironment) -> Known? {
         let place = environment.rootDirectory.appending(path: mullvad.path)
         guard
-            app.bundleIdentifier == mullvad.identifier,
+            app.bundleIdentifier == mullvad.app.identifier,
             PathPattern.comparablePath(of: app.url) == PathPattern.comparablePath(of: place),
             let daemon = job(in: mullvad.daemon, environment: environment)
         else { return nil }
         let script = place.appending(path: "Contents/Resources/uninstall.sh")
+        let isItsMakers = app.signed == mullvad.app && app.isSealIntact == true
         let uninstaller = UninstallsItself(
             app: app,
-            uninstaller: .logsOut(command: script.wordForTheShell(home: environment.homeDirectory)),
+            uninstaller: .logsOut(
+                command: isItsMakers ? script.wordForTheShell(home: environment.homeDirectory) : nil
+            ),
             removed: paths(mullvadRemoves, in: environment)
         )
         return (uninstaller, daemon.job)

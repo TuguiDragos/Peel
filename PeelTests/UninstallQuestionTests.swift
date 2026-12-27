@@ -165,6 +165,7 @@ struct UninstallQuestionTests {
             ("Burp Suite Community Edition", ("com.install4j.6592-1155-2163-3973.70", "N82YM748DZ"), nil),
             ("Proxyman", ("com.proxyman.NSProxy", "3X57WP8E8V"), nil),
             ("Mullvad VPN", nil, .logsOut(command: "'/Applications/Mullvad VPN.app/Contents/Resources/uninstall.sh'")),
+            ("Mullvad VPN", nil, .logsOut(command: nil)),
             ("Citrix Workspace", nil, .deletesTheApp),
             ("IDrive", nil, .removesItsComponents),
             ("BlueStacks", nil, .deletesItsSuite),

@@ -483,7 +483,7 @@ struct MultipleAppsView: View {
     /// An app that has a command to run instead of the move says all this beside the command.
     private func toKnowFirst(moving urls: Set<URL>) -> [Text] {
         uninstallingThemselves(moving: urls)
-            .filter { if case .logsOut = $0.uninstaller { false } else { true } }.map(\.warning)
+            .filter { if case .logsOut(_?) = $0.uninstaller { false } else { true } }.map(\.warning)
             + Self.rootCertificates(of: leavingARootCertificate(moving: urls))
     }
 

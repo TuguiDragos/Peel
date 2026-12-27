@@ -628,6 +628,8 @@ Every change is below, in detail.
   while another copy of the app stays on this Mac, which still uses them. For an old copy of AnyDesk in Downloads, Peel
   gave the command that deletes the ID of the AnyDesk you keep. They are named only for an app its maker signed, on its
   page, in Package Receipts, and by `peel uninstall`.
+- The command that runs the uninstaller of Mullvad VPN, a script inside the app, is given only while Mullvad signed the
+  app and nothing in it has changed since. Otherwise Peel says what Mullvad VPN does once it moves, and gives no command.
 - Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
   the first of them.
 - When several `peel://` links wait for Peel, as while it asks a question, Peel then shows the app of the last one and

@@ -436,7 +436,8 @@ lists what the app would remove and never moves it, since moving it would stop t
 
 - **Mullvad VPN.** Its service logs the Mac out of its account and deletes its settings when the app leaves the
   Applications folder. What that service removes: the file of its launch daemon, its command links and shell
-  completions, its receipt, its logs, its caches, and its settings.
+  completions, its receipt, its logs, its caches, and its settings. Mullvad also puts an uninstaller inside the app. Peel
+  gives the command that runs it only while Mullvad signed the app and nothing in it has changed since.
 - **Citrix Workspace.** Its own agent opens the uninstaller from Citrix once the app is gone from the Applications
   folder. That uninstaller asks for an administrator password and, if you continue, deletes the app, even from the
   Trash, and its system files. What it deletes: its launch agents and daemons, its folders in the Library, its logs,

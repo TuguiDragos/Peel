@@ -161,8 +161,10 @@ extension UninstallsItself {
 extension UninstallsItself.Uninstaller {
     func warning(of app: String) -> Text {
         switch self {
-        case .logsOut(let command):
+        case .logsOut(let command?):
             Text("Once \(app) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History can’t bring back. Write down your account number first, or run the app’s own uninstaller instead: `\(command)`.")
+        case .logsOut(nil):
+            Text("Once \(app) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History cannot bring back. Before it goes, write down your account number.")
         case .deletesTheApp:
             Text("Once \(app) leaves the Applications folder, its own uninstaller opens and asks for an administrator’s password. If you continue there, it deletes the app, even from the Trash, and its system files, which History can’t bring back.")
         case .removesItsComponents:
