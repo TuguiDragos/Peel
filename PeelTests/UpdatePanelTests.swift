@@ -19,6 +19,8 @@ struct UpdatePanelTests {
         #expect(line(.found(notes), toTheNotes) == (.notes(notes), nil))
         #expect(line(.found(notes), elsewhere) == (.notes(notes), false))
         #expect(line(.found(notes), nil) == (.notes(notes), nil))
+        #expect(line(.onPage(page), toTheNotes) == (nil, true))
+        #expect(line(.onPage(page), elsewhere) == (.onPage(page), false))
         #expect(line(.notGiven, toTheNotes) == (nil, true))
         #expect(line(.notGiven, elsewhere) == (.noneCame, false))
         #expect(line(.notGiven, nil) == (.noneCame, nil))

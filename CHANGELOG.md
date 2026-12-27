@@ -614,6 +614,8 @@ Every change is below, in detail.
 - Release notes show where Peel found none to show, as in the notes of Quicken, whose page starts the way an XML file
   does. Words after a text field are no longer lost, and the cells of a table, a summary, and a centered line no longer
   run into the words beside them.
+- When Homebrew finds an update and its notes are on a web page Peel cannot show, such as a release page on GitHub,
+  Release Notes opens that page. The panel said No release notes.
 - An app that updates itself and that Homebrew installed with a package, as it installs Microsoft Office and Zoom, is
   no longer reported up to date whatever its version. Homebrew never compares such a cask, so Peel asks the source of
   the app itself, and says that it cannot check when there is none. `peel updates` says the same.

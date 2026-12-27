@@ -6,8 +6,9 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
     private struct Entry: Sendable, Equatable, Codable {
         let version: String
         /// Nil once asked for and none were given.
-        let notes: ReleaseNotes?
-        let unanswered: Unanswered?
+        var notes: ReleaseNotes?
+        var page: URL?
+        var unanswered: Unanswered?
     }
 
     /// The tries in a row that no server answered, the last one at `at`.
@@ -35,10 +36,11 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
         entries[identifier].flatMap { $0.version == version ? $0.notes : nil }
     }
 
-    /// What is known of the notes of an update: found, asked for and none given, asked for and no server answered,
-    /// or not asked for yet, as while a round is still checking or the Mac was offline.
+    /// What is known of the notes of an update: found, on a page Peel cannot show, asked for and none given, asked for
+    /// and no server answered, or not asked for yet, as while a round is still checking or the Mac was offline.
     public enum Standing: Sendable, Equatable {
         case found(ReleaseNotes)
+        case onPage(URL)
         case notGiven
         case unanswered
         case notAskedYet
@@ -47,6 +49,7 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
     public func standing(of identifier: String, version: String) -> Standing {
         guard let entry = entries[identifier], entry.version == version else { return .notAskedYet }
         if let notes = entry.notes { return .found(notes) }
+        if let page = entry.page, page.isWebPage { return .onPage(page) }
         return entry.unanswered == nil ? .notGiven : .unanswered
     }
 
@@ -78,14 +81,16 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
         let before = entries[identifier].flatMap { $0.version == version ? $0 : nil }
         switch lookup {
         case .found(let notes):
-            entries[identifier] = Entry(version: version, notes: notes, unanswered: nil)
+            entries[identifier] = Entry(version: version, notes: notes)
+        case .onPage(let page):
+            entries[identifier] = Entry(version: version, page: page)
         case .notGiven:
-            entries[identifier] = Entry(version: version, notes: nil, unanswered: nil)
+            entries[identifier] = Entry(version: version)
         case .unanswered:
             // Notes already found stay, and a try made before the wait was over keeps the wait it had.
             if let before, before.unanswered.map({ !$0.isOver(at: now) }) ?? true { return }
             let times = (before?.unanswered?.times ?? 0) + 1
-            entries[identifier] = Entry(version: version, notes: nil, unanswered: Unanswered(at: now, times: times))
+            entries[identifier] = Entry(version: version, unanswered: Unanswered(at: now, times: times))
         case .offline:
             break
         }

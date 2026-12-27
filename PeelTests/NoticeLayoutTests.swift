@@ -271,7 +271,10 @@ struct UpdatePanelLayoutTests {
         }
         let alone = try await height(.notAskedYet, link: nil)
 
-        for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered, .notAskedYet] {
+        let standings: [ReleaseNotesMemory.Standing] = [
+            .found(notes), .onPage(site.url), .notGiven, .unanswered, .notAskedYet,
+        ]
+        for standing in standings {
             let withLink = try await height(standing, link: site)
             #expect(withLink < alone + 10, "\(standing) took a line of its own")
         }
@@ -283,7 +286,7 @@ struct UpdatePanelLayoutTests {
         )
         let notes = try #require(ReleaseNotes("Fixes a crash.", format: .plainText))
         let isInk: (Int) -> Bool = { $0 < 200 }
-        for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered] {
+        for standing in [ReleaseNotesMemory.Standing.found(notes), .onPage(site.url), .notGiven, .unanswered] {
             let panel = UpdatePanel(version: "2.0", notes: standing, link: site) {
                 Text(verbatim: "The maker has it. Update from inside the app.")
             } action: {

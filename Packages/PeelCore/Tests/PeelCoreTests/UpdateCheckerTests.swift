@@ -1045,6 +1045,19 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         #expect(await checker.releaseNotes(for: sparkleApp(), answer: latin) == .found(latinNotes))
     }
 
+    @Test func leadsToThePageOfNotesItCannotShow() async throws {
+        let page = try #require(URL(string: "https://notes.example.com/2.0"))
+        reply("feed.example.com", appcast("<item><enclosure url=\"https://feed.example.com/a.zip\" sparkle:version=\"200\" sparkle:shortVersionString=\"2.0\" /><sparkle:releaseNotesLink>\(page.absoluteString)</sparkle:releaseNotesLink></item>"))
+        let answer = await checker.answer(for: sparkleApp())
+        let styles = String(repeating: "p{color:#111;margin:0}", count: 1_000)
+
+        reply("notes.example.com", "<html><head><style>\(styles)</style></head><body><p>New search</p></body></html>")
+        #expect(await checker.releaseNotes(for: sparkleApp(), answer: answer) == .onPage(page))
+
+        reply("notes.example.com", " \n")
+        #expect(await checker.releaseNotes(for: sparkleApp(), answer: answer) == .notGiven, "the page is empty")
+    }
+
     @Test func takesANotesPageTheServerRefusesForNoNotes() async {
         let item = "<item><enclosure url=\"https://feed.example.com/a.zip\" sparkle:version=\"200\" sparkle:shortVersionString=\"2.0\" /><sparkle:releaseNotesLink>https://notes.example.com/2.0.html</sparkle:releaseNotesLink></item>"
         reply("feed.example.com", appcast(item))

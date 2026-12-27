@@ -479,8 +479,10 @@ public struct UpdateChecker: Sendable {
                 ? nil : String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))
         }
         let text = String(data: data, encoding: encoding ?? .utf8) ?? String(decoding: data, as: UTF8.self)
-        let notes = ReleaseNotes(text, format: Self.format(ofNotesAt: page, type: reply.mimeType))
-        return notes.map(ReleaseNotesLookup.found) ?? .notGiven
+        if let notes = ReleaseNotes(text, format: Self.format(ofNotesAt: page, type: reply.mimeType)) {
+            return .found(notes)
+        }
+        return text.allSatisfy(\.isWhitespace) ? .notGiven : .onPage(page)
     }
 
     /// A reply that brought nothing: no notes for this version when the server refused the address itself (a 4xx, but
@@ -783,6 +785,8 @@ public struct HomebrewCannotTell: Sendable, Hashable {
 /// What asking for an update's notes came to.
 public enum ReleaseNotesLookup: Sendable, Hashable {
     case found(ReleaseNotes)
+    /// They are on this page, of which Peel can show nothing, as when a whole web page starts with its styles.
+    case onPage(URL)
     /// None are given for this version, or there is no address of the app's own to ask: not asked again.
     case notGiven
     /// The server did not answer, so they are asked for again once a wait is over.

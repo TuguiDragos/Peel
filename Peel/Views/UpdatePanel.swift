@@ -54,6 +54,8 @@ struct UpdatePanel<Detail: View, Action: View>: View {
                 switch line.mention {
                 case .notes(let notes):
                     ReleaseNotesButton(notes: notes, version: version)
+                case .onPage(let page):
+                    ReleaseNotesLink(url: page, title: "Release Notes", leadsToTheNotes: true)
                 case .noneCame:
                     Text("No release notes")
                         .foregroundStyle(.secondary)
@@ -79,6 +81,7 @@ struct UpdatePanel<Detail: View, Action: View>: View {
 /// What the line of a waiting update says of its notes, before its link.
 enum NotesMention: Equatable {
     case notes(ReleaseNotes)
+    case onPage(URL)
     case noneCame
     /// No server answered when Peel asked for them.
     case unanswered
@@ -91,6 +94,7 @@ extension ReleaseNotesMemory.Standing {
         let toTheNotes = link?.leadsToTheNotes == true
         return switch self {
         case .found(let notes): (.notes(notes), toTheNotes ? nil : link)
+        case .onPage(let page): (toTheNotes ? nil : .onPage(page), link)
         case .notGiven: (toTheNotes ? nil : .noneCame, link)
         case .unanswered: (toTheNotes ? nil : .unanswered, link)
         case .notAskedYet: (nil, link)

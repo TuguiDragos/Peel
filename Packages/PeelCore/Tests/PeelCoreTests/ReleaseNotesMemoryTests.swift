@@ -30,6 +30,26 @@ struct ReleaseNotesMemoryTests {
         #expect(memory.notes(of: "org.example.editor", version: "2.0") == nil)
     }
 
+    @Test func keepsThePageOfNotesPeelCannotShow() throws {
+        let page = try #require(URL(string: "https://example.com/2.0"))
+        var memory = ReleaseNotesMemory()
+
+        memory.record(.onPage(page), of: "org.example.editor", version: "2.0")
+        let kept = try JSONDecoder().decode(ReleaseNotesMemory.self, from: JSONEncoder().encode(memory))
+
+        #expect(kept.standing(of: "org.example.editor", version: "2.0") == .onPage(page))
+        #expect(!kept.asks("org.example.editor", version: "2.0", force: true))
+    }
+
+    @Test func leadsToNoKeptAddressThatIsNotAWebPage() throws {
+        let share = try #require(URL(string: "smb://files.example.com/2.0"))
+        var memory = ReleaseNotesMemory()
+
+        memory.record(.onPage(share), of: "org.example.editor", version: "2.0")
+
+        #expect(memory.standing(of: "org.example.editor", version: "2.0") == .notGiven)
+    }
+
     @Test func notesNobodyAnsweredAboutAreNotSaidToBeMissing() {
         var memory = ReleaseNotesMemory()
         let before = memory.standing(of: "org.example.editor", version: "2.0")
