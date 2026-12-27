@@ -4,8 +4,11 @@ import AppKit
 /// Select All off; otherwise it stays the Select All of macOS, which selects the words of a field.
 @MainActor
 enum SelectAllKey {
+    /// AppKit leaves the monitor to whoever asked for it. This one watches for as long as Peel runs.
+    private static var monitor: Any?
+
     static func install() {
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard isCommandA(event), let menu = NSApp.mainMenu else { return event }
             return pressPagesSelectAll(firstResponder: NSApp.keyWindow?.firstResponder, in: menu) ? nil : event
         }
