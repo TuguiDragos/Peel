@@ -13,6 +13,8 @@ struct SpotlightIndexTests {
         let neverIndexed = "/Volumes/Backup:\n\tIndexing and searching disabled because of \".metadata_never_index\" "
             + "file at root of volume.\n"
         #expect(SpotlightIndex.state(mdutil: neverIndexed) == .notIndexing)
+        #expect(SpotlightIndex.state(mdutil: "/Volumes/Backup:\n\tNo index.\n") == .notIndexing)
+        #expect(SpotlightIndex.state(mdutil: "/:\n\tSpotlight server is disabled.\n") == .notIndexing)
         #expect(SpotlightIndex.state(mdutil: "/Users/someone:\n\tError: unknown indexing state.\n") == nil)
         #expect(SpotlightIndex.state(mdutil: "Error: invalid path `/nowhere'.\n") == nil)
     }

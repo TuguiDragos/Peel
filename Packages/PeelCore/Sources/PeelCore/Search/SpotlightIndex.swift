@@ -22,10 +22,8 @@ enum SpotlightIndex {
     static func state(mdutil output: String) -> State? {
         if output.contains("Index is read-only.") { return .readOnly }
         if output.contains("Indexing enabled.") { return .indexing }
-        if output.contains("Indexing disabled.") || output.contains("Indexing and searching disabled") {
-            return .notIndexing
-        }
-        return nil
+        let words = ["Indexing disabled.", "Indexing and searching disabled", "No index.", "Spotlight server is disabled."]
+        return words.contains(where: output.contains) ? .notIndexing : nil
     }
 
     /// What `mdutil` says in a test, which can't make an index read-only.
