@@ -509,6 +509,7 @@ final class MadeUpPages {
         results.syncedBy = [.app(.syncthing, marker: URL(filePath: "/Users/you/Documents/.stfolder"))]
         results.unindexedDisks = ["Backup"]
         results.staleDisks = ["Archive"]
+        results.needsFullDiskAccess = true
         return results
     }
 

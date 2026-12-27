@@ -324539,6 +324539,7 @@
         }
       }
     },
+    "Without Full Disk Access, files in folders such as Documents may be missing here." : {},
     "Without it, Move to Trash moves what is selected right away, resets the privacy permissions of the app, and removes it from the Dock. History cannot bring the permissions back. Peel still asks when it has a warning to show." : {
       "localizations" : {
         "cs" : {

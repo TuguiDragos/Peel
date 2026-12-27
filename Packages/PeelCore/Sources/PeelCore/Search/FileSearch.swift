@@ -88,6 +88,9 @@ public struct FileSearchResults: Sendable {
     public var staleDisks: [String] = []
     /// True when nothing was found and Spotlight indexes none of the disks searched.
     public var isNothingIndexed = false
+    /// True when Full Disk Access may be missing. Spotlight then leaves out what macOS keeps from the program that
+    /// asks, such as a file in Documents, and does not say so.
+    public var needsFullDiskAccess = false
 }
 
 public enum FileSearch {
@@ -181,6 +184,7 @@ public enum FileSearch {
             exclusions: exclusions
         )
         guard results.didRun else { return results }
+        results.needsFullDiskAccess = FullDiskAccess.mayBeMissing()
         // Files found on one disk say nothing of another, while a search of the home that found any has read its disk.
         // An index that is read-only answers with what it held, so every disk is asked about that.
         let namesUnindexed = results.files.isEmpty || criteria.scope == .computer

@@ -323,6 +323,7 @@ disks of this Mac, not network volumes, and shows up to 2,000 at a time.
 
 - **Type words from the name of a file,** in any order: "invoice 2024" finds `Invoice March 2024.pdf`.
 - **It finds files through Spotlight.** So a folder in System Settings > Spotlight > Search Privacy is not searched.
+- **Without Full Disk Access,** macOS may keep files in folders such as Documents out of a search. The page says so.
 - **The size of a file is what moving it frees,** and the list goes by it.
 - **What is never recommended:** a file in a Library folder, in a repository, or in Shared, and a wallet file or a
   password database. A file that needs an administrator stays where it is.
@@ -727,7 +728,7 @@ It takes you straight to the right place in System Settings, or, for the command
 
 | Permission | What it lets Peel do |
 |---|---|
-| Full Disk Access | Look inside the Trash and the private folders where apps keep their data. Without it, Peel cannot find everything an app leaves behind. Watch the Trash, the iCloud Drive page, and the list of iPhone and iPad backups need it too. Put Back needs it as well, since it takes things out of the Trash. |
+| Full Disk Access | Look inside the Trash and the private folders where apps keep their data. Without it, Peel cannot find everything an app leaves behind. Watch the Trash, the iCloud Drive page, and the list of iPhone and iPad backups need it too, and without it File Search may miss files in folders such as Documents. Put Back needs it as well, since it takes things out of the Trash. |
 | App Management | Move an app from another developer to the Trash. Without it, macOS may refuse to move an app, and Peel then leaves the files of that app where they are too. Homebrew needs it as well, when Peel runs it to upgrade or uninstall an app another account owns. |
 | Helper | Move to the Trash, and put back, what sits in folders only an administrator can change, such as the leftovers of an app, the caches and logs Space lists for every account, and the files and receipt of an installer package. Start, stop, enable, or disable background items from other developers that run as root. For an administrator alone, tell who signed the program such an item runs when your account cannot open it, so Background Items knows the agents of your organization. |
 | Notifications (optional) | Tell you when your apps have updates, when Homebrew finishes an upgrade or runs into a problem, when your disk is almost full if you turn that warning on, and, with Watch the Trash on, when you move an app to the Trash yourself. While they are off, Settings > General says so under those 2 switches. |

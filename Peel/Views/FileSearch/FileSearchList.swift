@@ -7,7 +7,10 @@ struct FileSearchList: View {
     @Environment(FileSearchLibrary.self) private var search
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(RemovalHistoryStore.self) private var history
+    @Environment(HomeModel.self) private var home
     @State private var isShowingFilters = false
+
+    static let mayMissFiles: LocalizedStringResource = "Without Full Disk Access, files in folders such as Documents may be missing here."
 
     static var capWords: String {
         String(inflecting: "Peel lists at most ^[\(FileSearch.maximumResults) file](inflect: true): the largest first, with what apps keep in a Library folder last. Narrow the search to see the rest.")
@@ -34,6 +37,7 @@ struct FileSearchList: View {
             }
             ScanResults(skeleton: { FileSearchSkeleton.Rows() }) {
                 if let results = search.results, !results.files.isEmpty {
+                    ClosedPlacesNotice(needsFullDiskAccess: results.needsFullDiskAccess, staysClosed: false)
                     if !results.leftOut.isEmpty {
                         FileSearchNote(kind: .leftOut(results.leftOut, syncedBy: results.syncedBy))
                     }
@@ -100,9 +104,14 @@ struct FileSearchList: View {
                     } description: {
                         VStack(spacing: 8) {
                             LeftOutLines(leftOut: results.leftOut, syncedBy: results.syncedBy)
+                            missingAccess(in: results)
                             if !results.unindexedDisks.isEmpty {
                                 Text("Spotlight isn’t indexing \(disks), so File Search can’t find anything there.")
                             }
+                        }
+                    } actions: {
+                        if results.needsFullDiskAccess {
+                            EmptyStateActions { UnreadableFoldersActions(folders: [], needsFullDiskAccess: true) }
                         }
                     }
                 } else {
@@ -112,6 +121,7 @@ struct FileSearchList: View {
                         Label("No Results", systemImage: "magnifyingglass")
                     } description: {
                         VStack(spacing: 8) {
+                            missingAccess(in: results)
                             if !criteria.trimmedName.isEmpty {
                                 Text("Check the spelling or try a new search.")
                             }
@@ -130,8 +140,13 @@ struct FileSearchList: View {
                             }
                         }
                     } actions: {
-                        if criteria.narrowingFilters > 0 {
-                            Button("Clear Filters") { search.criteria = criteria.clearingFilters() }
+                        if results.needsFullDiskAccess || criteria.narrowingFilters > 0 {
+                            EmptyStateActions {
+                                UnreadableFoldersActions(folders: [], needsFullDiskAccess: results.needsFullDiskAccess)
+                                if criteria.narrowingFilters > 0 {
+                                    Button("Clear Filters") { search.criteria = criteria.clearingFilters() }
+                                }
+                            }
                         }
                     }
                 }
@@ -170,7 +185,7 @@ struct FileSearchList: View {
         .announcesScan(
             search.isSearching,
             found: search.summary,
-            couldNotLook: message,
+            couldNotLook: search.results.flatMap(Self.message(for:)),
             wasStopped: search.scanRun.wasStopped || !search.criteria.isSearchable
         )
         // Here the column's search field is part of the search, so it is always shown.
@@ -206,6 +221,10 @@ struct FileSearchList: View {
         }
         .task(id: exclusions.revision) {
             await search.leaveOut(exclusions.exclusions)
+        }
+        .onChange(of: home.fullDiskAccess) { _, access in
+            guard access == .granted, search.results?.needsFullDiskAccess == true else { return }
+            Task { await search.search() }
         }
     }
 
@@ -273,12 +292,24 @@ struct FileSearchList: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
-    /// The title of the page's own message where it says more than that nothing was found.
-    private var message: LocalizedStringResource? {
-        guard let results = search.results else { return nil }
+    @ViewBuilder
+    private func missingAccess(in results: FileSearchResults) -> some View {
+        if results.needsFullDiskAccess {
+            if home.fullDiskAccessMayBeMissing {
+                Text(Self.mayMissFiles)
+            } else {
+                Text(verbatim: UnreadableFoldersNotice.rescan)
+            }
+        }
+    }
+
+    /// The page's own words where they say more than that nothing was found.
+    static func message(for results: FileSearchResults) -> LocalizedStringResource? {
         if !results.didRun { return "Spotlight Didn’t Answer" }
         if results.isNothingIndexed { return "Not Indexed by Spotlight" }
-        return results.files.isEmpty && !results.leftOut.isEmpty ? "All Results Left Out" : nil
+        guard results.files.isEmpty else { return nil }
+        if !results.leftOut.isEmpty { return "All Results Left Out" }
+        return results.needsFullDiskAccess ? mayMissFiles : nil
     }
 
     private var phase: ScanPhase {
@@ -427,7 +458,8 @@ private struct FileSearchNote: View {
 /// section of files with its heading and Select at its end, and the files as many as the last search listed.
 private enum FileSearchSkeleton {
     /// The shape of the search: its files, whether it said the limit, why it left files out, its notes on the disks
-    /// Spotlight does not index, whether it could only be read, and the apps that sync what it left out.
+    /// Spotlight does not index, whether it could only be read, the apps that sync what it left out, and whether it
+    /// lacked Full Disk Access.
     static func shape(of results: FileSearchResults, isOnlyToRead: Bool) -> [[Int]] {
         guard !results.files.isEmpty else { return [] }
         let reasons = FileSearch.LeftOut.allCases
@@ -444,6 +476,7 @@ private enum FileSearchSkeleton {
                 return (SyncApp.allCases.firstIndex(of: app) ?? 0)
                     | SkeletonNames.letters(asWideAs: marker.abbreviatedPath) << 3
             },
+            ClosedPlacesNotice.shape(needsFullDiskAccess: results.needsFullDiskAccess, staysClosed: false),
         ]
     }
 
@@ -495,17 +528,22 @@ private enum FileSearchSkeleton {
                 FileSearch.LeftOut.allCases.indices.contains($0.kind & 7)
             }
             let disks = SkeletonShapes.part(3, of: .fileSearch, fresh: [])
+            let access = ClosedPlacesNotice(shape: SkeletonShapes.part(6, of: .fileSearch, fresh: []))
             let limits = FileSearchSkeleton.limits
+            let hasBegun = limits || access != nil
             let readsOnly = FileSearchSkeleton.readsOnly
+            if let access {
+                access.beginsSkeleton(!limits)
+            }
             if !leftOut.isEmpty {
                 let counts = leftOut.map { (FileSearch.LeftOut.allCases[$0.kind & 7], $0.kind >> 3) }
                 FileSearchNote(kind: .leftOut(Dictionary(counts) { first, _ in first }, syncedBy: syncedBy))
-                    .beginsSkeleton(!limits)
+                    .beginsSkeleton(!hasBegun)
             }
             ForEach(disks) { note in
                 let names = SkeletonNames.of(note.kind >> 2)
                 FileSearchNote(kind: note.kind & 3 == notIndexed ? .notIndexed(names) : .stale(names))
-                    .beginsSkeleton(!limits && leftOut.isEmpty && note.index == 0)
+                    .beginsSkeleton(!hasBegun && leftOut.isEmpty && note.index == 0)
             }
             Section {
                 ForEach(FileSearchSkeleton.files) { row in
@@ -530,7 +568,7 @@ private enum FileSearchSkeleton {
                         SkeletonSelectMenu()
                     }
                 }
-                .beginsSkeleton(!limits && leftOut.isEmpty && disks.isEmpty)
+                .beginsSkeleton(!hasBegun && leftOut.isEmpty && disks.isEmpty)
             }
         }
     }

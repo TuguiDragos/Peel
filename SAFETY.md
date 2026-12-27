@@ -1551,7 +1551,8 @@ open it, which takes an internet connection.
 
 - **It finds files through Spotlight.** So a folder in System Settings > Spotlight > Search Privacy is not searched.
   The page names any disk Spotlight is not indexing, or whose index it stopped updating, as on a full disk, where
-  files added or changed since may be missing.
+  files added or changed since may be missing. Without Full Disk Access, macOS may keep files in folders such as
+  Documents out of a search, and the page says so.
 - **What is never recommended.** A file in a Library folder, which is the working data of an app, is listed last and
   never recommended. The same goes for a wallet file, a password database, the state of Terraform, a file in a
   repository, which may be part of the work of a project, and a file in Shared, which belongs to every account. A file

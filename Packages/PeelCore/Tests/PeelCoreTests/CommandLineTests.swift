@@ -2388,6 +2388,20 @@ struct CommandLineTests {
         #expect(collected.notes == "Only the first 2000 files are shown, yours before those an app keeps in a Library folder, each largest first. Narrow the search to see the rest.\n")
     }
 
+    @Test func searchSaysThatFilesMayBeMissingWithoutFullDiskAccess() throws {
+        let search = try #require(try PeelCommand.parseAsRoot(["search", "--name", "report"]) as? SearchCommand)
+        func notes(needsFullDiskAccess: Bool) throws -> String {
+            var results = FileSearchResults()
+            results.needsFullDiskAccess = needsFullDiskAccess
+            let collected = Output.Collected()
+            try Output.$collected.withValue(collected) { try search.report(results) }
+            return collected.notes
+        }
+
+        #expect(try notes(needsFullDiskAccess: true) == "Files in folders such as Documents may be missing here. Give your terminal app Full Disk Access in System Settings to read the folders macOS protects.\n")
+        #expect(try notes(needsFullDiskAccess: false) == "")
+    }
+
     /// The disks Spotlight leaves out are named as an English list, as File Search names them.
     @Test func searchNamesTheDisksSpotlightLeavesOutAsAList() throws {
         var results = FileSearchResults()

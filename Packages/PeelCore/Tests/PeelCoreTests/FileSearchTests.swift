@@ -187,6 +187,22 @@ struct FileSearchTests {
         #expect(results.staleDisks == ["Macintosh HD"] && results.unindexedDisks.isEmpty)
     }
 
+    @Test func aSearchKnowsWhenFullDiskAccessMayBeMissing() async throws {
+        let directory = try TemporaryDirectory()
+        let report = try directory.file("report.txt").path(percentEncoded: false)
+        var criteria = FileSearchCriteria()
+        criteria.name = "report"
+        func search() async -> FileSearchResults {
+            await FileSearch.run(criteria, gather: { _ in FileSearch.Found(paths: [report]) }, disks: { _ in [] })
+        }
+
+        let without = await FullDiskAccess.$listing.withValue({ _ in .privacy }) { await search() }
+        let with = await FullDiskAccess.$listing.withValue({ _ in nil }) { await search() }
+
+        #expect(without.files.count == 1 && without.needsFullDiskAccess)
+        #expect(with.files.count == 1 && !with.needsFullDiskAccess)
+    }
+
     @Test func aSearchOfThisMacNamesTheDisksSpotlightDoesNotIndexWhateverItFinds() async throws {
         let directory = try TemporaryDirectory()
         let file = try directory.file("report.txt")

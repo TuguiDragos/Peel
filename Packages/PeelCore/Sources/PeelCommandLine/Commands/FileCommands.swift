@@ -1505,6 +1505,9 @@ struct SearchCommand: AsyncParsableCommand {
             Output.note(Self.note(for: reason, count: count))
             if reason == .syncs { results.syncedBy.compactMap(\.note).forEach(Output.note) }
         }
+        if results.needsFullDiskAccess {
+            Output.note("Files in folders such as Documents may be missing here. " + Output.fullDiskAccessAdvice)
+        }
         if !results.unindexedDisks.isEmpty {
             let unindexed = Output.list(results.unindexedDisks.map(Output.plain))
             Output.note("Spotlight isn't indexing \(unindexed), so nothing there was searched.")
