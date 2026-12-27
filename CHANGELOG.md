@@ -1190,6 +1190,9 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- An item that an access rule keeps from being deleted, as an organization can set on its apps with `chmod +a`, needs an
+  administrator in Peel too: the helper moves it where it may, and otherwise it is left alone. It was offered and
+  counted like any other, and refused only once you moved it.
 - What is on a network disk, such as a shared folder of a NAS, says that macOS keeps no Trash there, and is left alone
   on every page and in `peel`. It was selected and counted like any other, and refused only once you moved it. When
   your home folder is on a server, what is on that server still goes to your own Trash.

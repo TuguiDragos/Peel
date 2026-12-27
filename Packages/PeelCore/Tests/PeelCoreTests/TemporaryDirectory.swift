@@ -221,11 +221,13 @@ func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
     try #require(status == 0)
 }
 
-/// Writes a rule that denies this account the right to delete `url` (`chmod +a`, `man chmod`), or takes the rules off.
+/// Writes a rule that denies this account the right to delete `url`, and what is in it when it is a folder (`chmod +a`,
+/// `man chmod`), or takes the rules off.
 func denyDeletion(_ isDenied: Bool, of url: URL) throws {
+    let rule = "\(NSUserName()) deny delete" + (url.hasDirectoryPath ? ",delete_child" : "")
     let process = Process()
     process.executableURL = URL(filePath: "/bin/chmod")
-    process.arguments = (isDenied ? ["+a", "\(NSUserName()) deny delete"] : ["-N"]) + [url.path(percentEncoded: false)]
+    process.arguments = (isDenied ? ["+a", rule] : ["-N"]) + [url.path(percentEncoded: false)]
     try process.run()
     process.waitUntilExit()
     try #require(process.terminationStatus == 0)
