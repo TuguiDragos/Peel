@@ -36,6 +36,7 @@ struct HomeFinderExtensionTests {
             helper: .notAsking(), defaults: madeUp.defaults, readsFinderExtension: (
                 isEnabled: {
                     answers.wait()
+                    answers.signal()
                     return true
                 },
                 runsFromAnotherCopy: { false }
