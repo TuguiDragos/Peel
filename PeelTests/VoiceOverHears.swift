@@ -7,6 +7,7 @@ struct VoiceOverHears {
     let values: [String]
     /// The words of a tooltip are heard as a hint.
     let hints: [String]
+    let dimmedButtons: [String]
 
     init(in view: some View, size: CGSize) {
         let listening = "accessibilityEnhancedUserInterface"
@@ -24,6 +25,10 @@ struct VoiceOverHears {
         let elements = Self.elements(under: host)
         values = elements.compactMap { $0.value(forKey: "accessibilityValue") as? String }
         hints = elements.compactMap { $0.value(forKey: "accessibilityHelp") as? String }
+        dimmedButtons = elements.filter { element in
+            element.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.button.rawValue
+                && element.value(forKey: "accessibilityEnabled") as? Bool == false
+        }.compactMap { $0.value(forKey: "accessibilityLabel") as? String }
     }
 
     private static func elements(under element: NSObject) -> [NSObject] {

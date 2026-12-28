@@ -122,9 +122,12 @@ public enum SelfRemoval {
     /// Why Remove Peel would move nothing of Peel's from where it runs.
     public enum Block: Sendable, Equatable {
         case excluded
-        /// Peel runs from a copy that can't be moved: the read-only one macOS runs while an app is marked as
-        /// downloaded, its disk image, one on a network disk, which has no Trash, or one inside another app.
+        case movedSinceItOpened
+        /// Peel runs from a copy that can't be moved from where it is: on a disk that is read-only or has no Trash,
+        /// inside another app, or in a folder the guard keeps, such as one that syncs.
         case copyThatCannotMove
+        case locked
+        case inALockedFolder
         /// Peel belongs to another account, named here, which may move it from where it is.
         case needsItsOwner(String)
         /// Neither this account nor the one Peel belongs to may move Peel from where it is, so only Finder can,
@@ -132,19 +135,23 @@ public enum SelfRemoval {
         case leftToFinder
     }
 
-    /// Why a plan that selects `selection` of Peel's at `app` would move nothing, or nil when it moves something.
-    public static func block(selection: [URL], isExcluded: Bool, app: URL) -> Block? {
-        guard selection.isEmpty else { return nil }
-        if isExcluded { return .excluded }
-        return blockAhead(of: app) ?? .copyThatCannotMove
+    /// Why Peel at `app` won't move itself, known before any plan is made. It reads the disk.
+    @concurrent
+    public static func blockAhead(of app: URL, exclusions: Exclusions) async -> Block? {
+        blockAhead(of: app, by: RemovalGuard(environment: .current, exclusions: exclusions))
     }
 
-    /// Why Peel at `app` won't move itself, known from where it is before any plan is made.
-    public static func blockAhead(of app: URL) -> Block? {
-        if isOnAReadOnlyVolume(app) || FileAccess.whyNobodyCanMove(app) == .onADiskWithoutATrash
+    static func blockAhead(of app: URL, by removalGuard: RemovalGuard) -> Block? {
+        if app.isMissing { return .movedSinceItOpened }
+        let refusal = removalGuard.refusal(of: app)
+        if refusal == .excluded { return .excluded }
+        let whyNobodyCan = FileAccess.whyNobodyCanMove(app)
+        if refusal != nil || isOnAReadOnlyVolume(app) || whyNobodyCan == .onADiskWithoutATrash
             || app.enclosingPackage != nil {
             return .copyThatCannotMove
         }
+        if whyNobodyCan == .locked { return .locked }
+        if whyNobodyCan == .inALockedFolder { return .inALockedFolder }
         guard FileAccess.requiresPrivilegesToRemove(app) else { return nil }
         return block(
             forAnAccountThatMayNotMove: FolderPermissions(of: app, followingALink: false),

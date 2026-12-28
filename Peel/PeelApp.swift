@@ -420,6 +420,7 @@ struct PeelApp: App {
         // which every page reads to lock the rows that need it, so nothing below waits for them.
         async let homeChecked: Void = Marks.interval("Home checks") { await home.refresh() }
         await exclusionsRead
+        Task { await selfUninstall.lookAhead(exclusions: exclusions.exclusions) }
         if watchesTrash {
             trashMonitor.start()
         }

@@ -16703,6 +16703,7 @@
       }
     },
     "A copy Homebrew installed is removed with Homebrew." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -185589,6 +185590,7 @@
         }
       }
     },
+    "Peel cannot tell whether Homebrew installed this copy. A copy Homebrew installed is removed with Homebrew." : {},
     "Peel cannot tell whether ^[%lld item](inflect: true) were in %@ before they moved to the Trash, and another program may be sending them there. Put them back only if they were there." : {
       "localizations" : {
         "cs" : {
@@ -201473,6 +201475,7 @@
         }
       }
     },
+    "Peel has moved since it opened. Quit Peel, open it from where it is now, and choose Remove Peel again." : {},
     "Peel installs, repairs, and uninstalls it in Settings, so it can’t be started or stopped from here." : {
       "localizations" : {
         "cs" : {
@@ -202131,6 +202134,7 @@
         }
       }
     },
+    "Peel is locked. In Finder, choose File > Get Info and deselect Locked, then choose Remove Peel again." : {},
     "Peel is removing itself, so it moves nothing else meanwhile." : {
       "comment" : "Why a Move to Trash, a Put Back or an Undo is off for the few seconds Remove Peel runs, since it takes History and Peel’s folder with it.",
       "localizations" : {
@@ -226044,6 +226048,8 @@
         }
       }
     },
+    "Reading your apps…" : {},
+    "Reading your exclusions…" : {},
     "Rebase when pulling" : {
       "localizations" : {
         "cs" : {
@@ -275929,6 +275935,7 @@
         }
       }
     },
+    "The folder Peel is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then choose Remove Peel again." : {},
     "The folder each goes back to is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again." : {
       "localizations" : {
         "cs" : {
@@ -315848,6 +315855,7 @@
         }
       }
     },
+    "Waiting for the helper…" : {},
     "Waiting to be allowed" : {
       "localizations" : {
         "cs" : {

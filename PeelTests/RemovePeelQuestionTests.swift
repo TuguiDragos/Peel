@@ -73,40 +73,17 @@ struct RemovePeelQuestionTests {
 @MainActor
 struct RemovePeelRowTests {
     @Test func whilePeelRemovesItselfItsSpinnerStandsBesideTheButton() async throws {
-        let scratch = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: scratch) }
-        let madeUp = try MadeUpDefaults()
-        defer { madeUp.forget() }
-        let helper = HelperModel.notAsking()
-        let exclusions = ExclusionsStore(store: ExclusionStore(url: scratch.appending(path: "exclusions.json")))
-        await exclusions.load()
-        let history = RemovalHistoryStore(
-            log: RemovalLog(url: scratch.appending(path: "removals.json")),
-            refusals: RefusalLog(url: scratch.appending(path: "refusals.json")),
-            knowsTheExclusions: { true }
-        )
-        let library = AppLibrary(
-            defaults: madeUp.defaults,
-            releaseNotesStore: ReleaseNotesStore(url: scratch.appending(path: "notes.json")),
-            appMemory: AppMemory(url: scratch.appending(path: "apps.json")), home: scratch
-        )
-        let selfUninstall = SelfUninstall(tell: { _, _ in })
-        let pane = GeneralSettingsView()
-            .environment(TrashMonitor { _ in }).environment(library)
-            .environment(HomebrewLibrary(exclusions: { Exclusions() }))
-            .environment(helper).environment(history).environment(exclusions).environment(StandingWork())
-            .environment(HomeModel(helper: helper, defaults: madeUp.defaults)).environment(selfUninstall)
-            .environment(TweakLibrary.overStandIns(keepingIn: madeUp))
+        let pane = try MadeUpGeneralPane()
+        defer { pane.forget() }
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 2400), styleMask: [.titled], backing: .buffered,
             defer: false
         )
-        let host = NSHostingView(rootView: pane)
+        let host = NSHostingView(rootView: pane.view)
         window.contentView = host
         let (waiting, ends) = AsyncStream<Void>.makeStream()
         let removal = Task {
-            await selfUninstall.runAlone(quitGuard: QuitGuard(asksToStop: { false }, answer: { _ in })) {
+            await pane.selfUninstall.runAlone(quitGuard: QuitGuard(asksToStop: { false }, answer: { _ in })) {
                 for await _ in waiting {}
             }
         }

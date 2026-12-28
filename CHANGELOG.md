@@ -568,6 +568,12 @@ Every change is below, in detail.
   uninstall the helper, quit Peel, and drag it to the Trash. It said only what stays behind.
 - From a copy of Peel inside another app, Remove Peel says to move it to the Applications folder first. It sent you to
   an administrator, who could not remove it either.
+- Remove Peel says under its button, before any question, that Peel is on your list of exclusions, locked in Finder, or
+  moved since it opened, with the step for each. It asked first and said it could not only afterward.
+- While Remove Peel waits for Peel to read your apps or your exclusions, or for a change of the helper to end, it says so
+  under its button, which stood dim without a word.
+- While Homebrew has not said what it installed, the note beside Remove Peel says that Peel cannot tell whether Homebrew
+  installed this copy. It said only how such a copy is removed.
 - Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
   runs.
 - Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its

@@ -52,20 +52,58 @@ private actor StepLog {
 }
 
 struct SelfRemovalTests {
-    @Test func saysWhyRemovePeelWouldMoveNothingOfPeelsFromWhereItRuns() throws {
+    private func blockAhead(of app: URL, exclusions: Exclusions = .none) -> SelfRemoval.Block? {
+        SelfRemoval.blockAhead(of: app, by: RemovalGuard(environment: .current, exclusions: exclusions))
+    }
+
+    @Test func knowsAheadThatACopyPeelRunsFromCannotMove() throws {
         let directory = try TemporaryDirectory()
-        let app = try directory.directory("Applications/Peel.app")
         let readOnly = URL(filePath: "/System/Applications/Calculator.app")
 
-        #expect(SelfRemoval.block(selection: [app], isExcluded: false, app: readOnly) == nil)
-        #expect(SelfRemoval.block(selection: [], isExcluded: true, app: readOnly) == .excluded)
-        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: readOnly) == .copyThatCannotMove)
-        #expect(SelfRemoval.blockAhead(of: app) == nil)
-        let insideAnother = try directory.directory("Applications/Suite.app/Contents/Peel.app")
-        #expect(SelfRemoval.blockAhead(of: insideAnother) == .copyThatCannotMove)
-        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: insideAnother) == .copyThatCannotMove)
-        #expect(SelfRemoval.isOnAReadOnlyVolume(URL(filePath: "/System/Applications/Calculator.app")))
+        let app = try directory.directory("Applications/Peel.app")
+
+        #expect(blockAhead(of: app) == nil)
+        #expect(blockAhead(of: readOnly) == .copyThatCannotMove)
+        #expect(blockAhead(of: readOnly, exclusions: Exclusions(paths: [readOnly])) == .excluded)
+        #expect(blockAhead(of: try directory.directory("Suite.app/Contents/Peel.app")) == .copyThatCannotMove)
+        let synced = RemovalGuard(environment: .current, syncKeeper: { _ in .cloud })
+        #expect(SelfRemoval.blockAhead(of: app, by: synced) == .copyThatCannotMove)
+        #expect(SelfRemoval.isOnAReadOnlyVolume(readOnly))
         #expect(!SelfRemoval.isOnAReadOnlyVolume(directory.url))
+    }
+
+    @Test func knowsAheadThatTheExclusionsKeepPeel() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Applications/Peel.app")
+        let info = try PropertyListEncoder().encode(["CFBundleIdentifier": "org.example.peel"])
+        _ = try directory.file("Applications/Peel.app/Contents/Info.plist", contents: info)
+
+        #expect(blockAhead(of: app, exclusions: Exclusions(bundleIdentifiers: ["org.example.other"])) == nil)
+        #expect(blockAhead(of: app, exclusions: Exclusions(bundleIdentifiers: ["org.example.peel"])) == .excluded)
+        #expect(blockAhead(of: app, exclusions: Exclusions(paths: [app])) == .excluded)
+        #expect(blockAhead(of: app, exclusions: Exclusions(paths: [app.deletingLastPathComponent()])) == .excluded)
+    }
+
+    @Test func knowsAheadThatALockKeepsPeelUntilItIsTakenOff() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Applications/Peel.app")
+        let path = app.path(percentEncoded: false)
+        let folder = app.deletingLastPathComponent().path(percentEncoded: false)
+
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        #expect(blockAhead(of: app) == .locked)
+        #expect(chflags(path, 0) == 0 && chflags(folder, UInt32(UF_IMMUTABLE)) == 0)
+        #expect(blockAhead(of: app) == .inALockedFolder)
+        #expect(chflags(folder, 0) == 0)
+        #expect(blockAhead(of: app) == nil)
+    }
+
+    @Test func knowsAheadThatPeelMovedSinceItOpened() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Downloads/Peel.app")
+        #expect(blockAhead(of: app) == nil)
+        try FileManager.default.moveItem(at: app, to: directory.url.appending(path: "Peel.app"))
+        #expect(blockAhead(of: app) == .movedSinceItOpened)
     }
 
     private func service(
@@ -760,13 +798,12 @@ struct SelfRemovalTests {
     @Test(.permissionsHold) func knowsAheadThatAFolderThisAccountMayNotChangeHoldsPeel() throws {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("Applications/Peel.app")
-        #expect(SelfRemoval.blockAhead(of: app) == nil)
+        #expect(blockAhead(of: app) == nil)
 
         try directory.setPermissions(0o555, of: "Applications")
         defer { try? directory.setPermissions(0o755, of: "Applications") }
 
-        #expect(SelfRemoval.blockAhead(of: app) == .leftToFinder)
-        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: app) == .leftToFinder)
+        #expect(blockAhead(of: app) == .leftToFinder)
     }
 
     @Test(.permissionsHold) func leavesToFinderAPeelThisAccountOwnsButMayNotChange() throws {
@@ -775,7 +812,7 @@ struct SelfRemovalTests {
         try directory.setPermissions(0o555, of: "Applications/Peel.app")
         defer { try? directory.setPermissions(0o755, of: "Applications/Peel.app") }
 
-        #expect(SelfRemoval.blockAhead(of: app) == .leftToFinder)
+        #expect(blockAhead(of: app) == .leftToFinder)
     }
 
     @Test func knowsAheadThatAPeelOnANetworkDiskCannotMove() throws {
@@ -783,10 +820,10 @@ struct SelfRemovalTests {
         let app = try directory.directory("nas/Peel.app")
 
         let there = UnansweringDisk.mounted(at: [app.deletingLastPathComponent()], while: { false }) {
-            SelfRemoval.blockAhead(of: app)
+            blockAhead(of: app)
         }
 
-        #expect(there == .copyThatCannotMove && SelfRemoval.blockAhead(of: app) == nil)
+        #expect(there == .copyThatCannotMove && blockAhead(of: app) == nil)
     }
 
     @Test func sendsToWhoeverMayMovePeelWhenThisAccountMayNot() {

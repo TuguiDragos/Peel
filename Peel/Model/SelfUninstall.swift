@@ -11,6 +11,9 @@ final class SelfUninstall {
     /// Where Peel's words are read once it is in the Trash: the folder of the language it was using, there, since the
     /// main bundle still names the place Peel left. Nil reads them from the main bundle.
     private(set) var words: Bundle?
+    /// Why Peel would not move itself from where it runs, as last looked.
+    private(set) var blockAhead: SelfRemoval.Block?
+    private var looks = OverlappingChecks()
     /// Says what came of a removal that didn't end with Peel gone: the app's own alert, which a test stands in for.
     private let tell: @MainActor (Report, _ words: Bundle?) -> Void
 
@@ -41,11 +44,16 @@ final class SelfUninstall {
         }
     }
 
-    /// Runs `removal` alone: never beside another removal of Peel, nor while Peel moves something, puts something
-    /// back, or runs Homebrew, whose History and folder Remove Peel takes. A quit is refused meanwhile, since Peel ends
-    /// itself once it has gone.
-    func runAlone(quitGuard: QuitGuard = .shared, _ removal: () async -> Void) async {
+    /// Runs `removal` alone: never beside another, nor while Peel moves something, puts something back, or runs
+    /// Homebrew, and a quit is refused meanwhile. What came to hold Peel since its question, `why`, is said instead.
+    func runAlone(
+        heldBy why: String? = nil, quitGuard: QuitGuard = .shared, _ removal: () async -> Void
+    ) async {
         guard !isRunning else { return }
+        if let why {
+            tell(.stayed(why), words)
+            return
+        }
         guard !quitGuard.hasWorkUnderWay else {
             tell(.stayed(String(localized: "Peel is still moving something, putting something back, or running Homebrew. Try again once it’s done.")), words)
             return
@@ -64,14 +72,6 @@ final class SelfUninstall {
         case waitingForHomebrew
         /// Homebrew's reading ended without saying, for the reason its page gives.
         case homebrewDidNotAnswer(HomebrewLibrary.Unanswered)
-
-        /// Whether Remove Peel waits until Homebrew says whether it installed this copy.
-        var waitsForHomebrew: Bool {
-            switch self {
-            case .waitingForHomebrew, .homebrewDidNotAnswer: true
-            case .homebrew, .removePeel: false
-            }
-        }
     }
 
     /// `brew` is the word that runs the person's Homebrew in Terminal (`Homebrew.wordForTerminal`).
@@ -82,6 +82,44 @@ final class SelfUninstall {
         if let cask { return .homebrew("\(brew) uninstall --zap --cask \(Homebrew.lastWord(naming: cask.name))") }
         if homebrewKnowsItsApps { return .removePeel }
         return unanswered.map(Way.homebrewDidNotAnswer) ?? .waitingForHomebrew
+    }
+
+    /// Looks again at what would keep Peel where it is, which the exclusions and Finder can change while it runs.
+    func lookAhead(exclusions: Exclusions) async {
+        guard exclusions.isKnown else { return }
+        let look = looks.start()
+        let block = await SelfRemoval.blockAhead(of: Bundle.main.bundleURL, exclusions: exclusions)
+        if looks.mayShow(look), blockAhead != block { blockAhead = block }
+    }
+
+    /// What keeps Remove Peel from being chosen: its button, the words under it, and the removal itself ask this alone.
+    enum Hold: Equatable {
+        /// Nothing at all may move now.
+        case everyMove(TrashFailure.Reason)
+        case block(SelfRemoval.Block)
+        case helperNotKnown
+        case helperChanging
+        case helperGoesFirst
+        /// Homebrew has not said whether it installed this copy, nil while it is still asked.
+        case homebrew(HomebrewLibrary.Unanswered?)
+        /// Until the apps are read, a file Peel shares with one of them would look like Peel's alone.
+        case appsNotRead
+    }
+
+    static func hold(
+        everyMove: TrashFailure.Reason?, block: SelfRemoval.Block?, helper status: PrivilegedHelper.Status?,
+        isAdministrator: Bool, isChangingTheHelper: Bool, way: Way, appsAreRead: Bool
+    ) -> Hold? {
+        if let everyMove { return .everyMove(everyMove) }
+        if let block { return .block(block) }
+        guard let status else { return .helperNotKnown }
+        if isChangingTheHelper { return .helperChanging }
+        if waitsForAnAdministrator(isAdministrator: isAdministrator, status: status) { return .helperGoesFirst }
+        switch way {
+        case .waitingForHomebrew: return .homebrew(nil)
+        case .homebrewDidNotAnswer(let why): return .homebrew(why)
+        case .homebrew, .removePeel: return appsAreRead ? nil : .appsNotRead
+        }
     }
 
     /// Whether Peel can't remove itself from this account: its helper is registered, and only an administrator may
@@ -176,12 +214,13 @@ final class SelfUninstall {
     /// Removes Peel. The plan is made first, so a plan that cannot be made leaves Peel as it was, and then
     /// `SelfRemoval.remove` takes the steps.
     func run(
+        heldBy why: String?,
         installedApps: [InstalledApp],
         helper: HelperModel,
         pausing work: StandingWork,
         recording record: (TrashResult) async -> Void = { _ in }
     ) async {
-        await runAlone {
+        await runAlone(heldBy: why) {
             await remove(installedApps: installedApps, helper: helper, pausing: work, recording: record)
         }
     }
@@ -200,9 +239,11 @@ final class SelfUninstall {
         let exclusions = ExclusionsStore.shared.exclusions
         let plan = await Uninstallation.prepare(app, installedApps: installedApps, exclusions: exclusions)
         let urls = plan.unreviewedSelection
-        if let block = SelfRemoval.block(selection: urls, isExcluded: plan.isExcluded, app: bundleURL) {
+        if urls.isEmpty {
+            let block = await SelfRemoval.blockAhead(of: bundleURL, exclusions: exclusions)
             let reason = Self.explanation(
-                of: block, isAdministrator: helper.isAdministrator, helperIsRegistered: helper.isRegistered
+                of: block ?? .copyThatCannotMove, isAdministrator: helper.isAdministrator,
+                helperIsRegistered: helper.isRegistered
             )
             tell(.stayed(reason), words)
             return
@@ -274,8 +315,14 @@ final class SelfUninstall {
         switch (block, isAdministrator) {
         case (.excluded, _):
             String(localized: "Peel won’t move itself: it is excluded in Settings > Exclusions. Take it off the list there, then choose Remove Peel again.")
+        case (.movedSinceItOpened, _):
+            String(localized: "Peel has moved since it opened. Quit Peel, open it from where it is now, and choose Remove Peel again.")
         case (.copyThatCannotMove, _):
             String(localized: "Peel runs from a copy it cannot move. Quit Peel, move it to the Applications folder, open it there, and choose Remove Peel again.")
+        case (.locked, _):
+            String(localized: "Peel is locked. In Finder, choose File > Get Info and deselect Locked, then choose Remove Peel again.")
+        case (.inALockedFolder, _):
+            String(localized: "The folder Peel is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then choose Remove Peel again.")
         case (.needsItsOwner(let owner), true):
             String(localized: "Peel will not move itself from here: it belongs to the account \(owner). Log in to that account and choose Remove Peel there. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind.")
         case (.needsItsOwner, false), (.leftToFinder, _):

@@ -249,11 +249,14 @@ struct GeneralSettingsView: View {
         default: [files, String(localized: "Your exclusions keep \(kept.formatted(.list(type: .and))) where they are.")].joinedAsSentences()
         }
     }
+    static let readingTheExclusions: LocalizedStringResource = "Reading your exclusions…"
+    static let readingTheApps: LocalizedStringResource = "Reading your apps…"
+    static let waitingForTheHelper: LocalizedStringResource = "Waiting for the helper…"
     static let waitingForHomebrew: LocalizedStringResource = "Waiting for Homebrew…"
     static let homebrewSaidNothing: LocalizedStringResource = "Homebrew did not say what is installed"
     static let homebrewMustUpdate: LocalizedStringResource = "Homebrew needs to update first"
     static let homebrewNotRun: LocalizedStringResource = "Peel does not run this Homebrew"
-    static let removedWithHomebrewToo: LocalizedStringResource = "A copy Homebrew installed is removed with Homebrew."
+    static let removedWithHomebrewToo: LocalizedStringResource = "Peel cannot tell whether Homebrew installed this copy. A copy Homebrew installed is removed with Homebrew."
 
     static func linkBreaksIfPeelMoves(_ path: String) -> LocalizedStringResource {
         "The link points at Peel where it is now, \(path), so it breaks if Peel moves."
@@ -280,7 +283,6 @@ struct GeneralSettingsView: View {
     private var installCommand: String? { SettingsKey.commandLineInstallCommand(for: commandLine) }
     private static let place = CommandLineTool.place()
     private var isStandardAccount: Bool { !helper.isAdministrator }
-    private static let blockAhead = SelfRemoval.blockAhead(of: Bundle.main.bundleURL)
 
     @AppStorage(SettingsKey.checksForAppUpdates, store: PeelPreferences.store) private var checksForAppUpdates = true
     @AppStorage(SettingsKey.updateSource, store: PeelPreferences.store)
@@ -545,16 +547,12 @@ struct GeneralSettingsView: View {
             SavedSettingsSection()
 
             Section {
-                let way = SelfUninstall.way(
-                    cask: ownCask,
-                    brew: homebrew.wordForTerminal,
-                    homebrewKnowsItsApps: homebrew.knowsWhetherItInstalledPeel,
-                    unanswered: homebrew.unanswered
-                )
+                let way = self.way
                 if case .homebrew(let command) = way {
                     titled("Remove Peel", Self.removedWithHomebrewNote)
                     RemovedWithHomebrew(command: command, holdsWhatIsKeptInTheDock: tweaks.holdsWhatIsKeptInTheDock)
                 } else {
+                    let hold = self.hold
                     // The button is taller than a row, and `LabeledContent` would align the title with its top
                     // edge. An `HStack` centers the title and the button vertically.
                     HStack {
@@ -574,54 +572,23 @@ struct GeneralSettingsView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
-                        // Disabled until the app list has loaded: a file Peel shares with another app would look like
-                        // Peel's alone.
-                        .disabled(
-                            selfUninstall.isRunning || !library.hasLoaded || way.waitsForHomebrew
-                                || !history.mayMove || Self.blockAhead != nil || waitsForAnAdministrator
-                                || helper.isChanging || !helper.isStatusKnown
-                        )
+                        .disabled(selfUninstall.isRunning || hold != nil)
                     }
-                    if !selfUninstall.isRunning {
-                        if exclusions.exclusions.isUnreadable {
-                            Text(verbatim: exclusions.nothingMovesUntilRead)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if let why = history.readProblem {
-                            Text(verbatim: history.nothingMovesUntilRead(why))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if let problem = history.writeProblem {
-                            Text(problem.explanation())
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if let block = Self.blockAhead {
-                            Text(SelfUninstall.explanation(
-                                of: block, isAdministrator: helper.isAdministrator,
-                                helperIsRegistered: helper.isRegistered
-                            ))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if !helper.isStatusKnown {
-                            Text(verbatim: SelfUninstall.helperNotKnownYet)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if waitsForAnAdministrator {
-                            Text(verbatim: SelfUninstall.helperGoesFirst)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        } else if way == .waitingForHomebrew {
-                            homebrewState(Self.waitingForHomebrew)
-                        } else if case .homebrewDidNotAnswer(let why) = way {
+                    if !selfUninstall.isRunning, let hold {
+                        if case .homebrew(let unanswered) = hold {
                             HStack {
-                                switch why {
-                                case .readingFailed: homebrewState(Self.homebrewSaidNothing)
-                                case .hasToUpdate: homebrewState(Self.homebrewMustUpdate)
-                                case .notRun: homebrewState(Self.homebrewNotRun)
+                                homebrewState(Self.state(ofHomebrew: unanswered))
+                                if unanswered != nil {
+                                    Spacer()
+                                    Button("Open \(String(localized: Tool.homebrew.title))") {
+                                        Navigator.shared.show(.homebrew)
+                                    }
                                 }
-                                Spacer()
-                                Button("Open \(String(localized: Tool.homebrew.title))") { Navigator.shared.show(.homebrew) }
                             }
+                        } else {
+                            Text(verbatim: words(for: hold))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -641,15 +608,20 @@ struct GeneralSettingsView: View {
         .task(id: isStandardAccount) {
             await readStandings()
         }
+        .task(id: exclusions.revision) {
+            await selfUninstall.lookAhead(exclusions: exclusions.exclusions)
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            // The user may have changed the login item in System Settings, or a saved copy in Finder.
+            // The user may have changed the login item in System Settings, or a saved copy or Peel itself in Finder.
             Task { await readStandings() }
+            Task { await selfUninstall.lookAhead(exclusions: exclusions.exclusions) }
         }
         .confirmationDialog("Remove Peel from this Mac?", isPresented: $isConfirmingSelfRemoval) {
             Button("Remove Peel", role: .destructive) {
                 Task {
                     await history.moving(tool: .applications, source: "Peel") {
                         await selfUninstall.run(
+                            heldBy: hold.map(words),
                             installedApps: library.apps,
                             helper: helper,
                             pausing: background
@@ -757,7 +729,7 @@ extension GeneralSettingsView {
         )
     }
 
-    /// Why Remove Peel waits for Homebrew, in a few words, with why that matters in a circled i.
+    /// What Remove Peel waits for Homebrew to say, with why that matters in a circled i.
     fileprivate func homebrewState(_ state: LocalizedStringResource) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(state)
@@ -815,8 +787,51 @@ extension GeneralSettingsView {
         )
     }
 
-    private var waitsForAnAdministrator: Bool {
-        SelfUninstall.waitsForAnAdministrator(isAdministrator: helper.isAdministrator, status: helper.status)
+    private var way: SelfUninstall.Way {
+        SelfUninstall.way(
+            cask: ownCask,
+            brew: homebrew.wordForTerminal,
+            homebrewKnowsItsApps: homebrew.knowsWhetherItInstalledPeel,
+            unanswered: homebrew.unanswered
+        )
+    }
+
+    private var hold: SelfUninstall.Hold? {
+        SelfUninstall.hold(
+            everyMove: history.holdingReason, block: selfUninstall.blockAhead, helper: helper.status,
+            isAdministrator: helper.isAdministrator, isChangingTheHelper: helper.isChanging, way: way,
+            appsAreRead: library.hasLoaded
+        )
+    }
+
+    private func words(for hold: SelfUninstall.Hold) -> String {
+        switch hold {
+        case .everyMove(.guarded(.exclusionsNotKnown?)):
+            exclusions.exclusions.isUnreadable
+                ? exclusions.nothingMovesUntilRead : String(localized: Self.readingTheExclusions)
+        case .everyMove(let reason):
+            history.readProblem.map(history.nothingMovesUntilRead) ?? reason.explanation
+        case .block(let block):
+            SelfUninstall.explanation(
+                of: block, isAdministrator: helper.isAdministrator, helperIsRegistered: helper.isRegistered
+            )
+        case .helperNotKnown: SelfUninstall.helperNotKnownYet
+        case .helperChanging: String(localized: Self.waitingForTheHelper)
+        case .helperGoesFirst: SelfUninstall.helperGoesFirst
+        case .homebrew(let unanswered):
+            [Self.state(ofHomebrew: unanswered), Self.removedWithHomebrewToo]
+                .map { String(localized: $0) }.joined(separator: "\n\n")
+        case .appsNotRead: String(localized: Self.readingTheApps)
+        }
+    }
+
+    private static func state(ofHomebrew unanswered: HomebrewLibrary.Unanswered?) -> LocalizedStringResource {
+        switch unanswered {
+        case nil: waitingForHomebrew
+        case .readingFailed: homebrewSaidNothing
+        case .hasToUpdate: homebrewMustUpdate
+        case .notRun: homebrewNotRun
+        }
     }
 
     /// The cask Homebrew installed this copy of Peel from, found by the rule the Applications list follows.

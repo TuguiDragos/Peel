@@ -27,6 +27,18 @@ struct StandInsInTestsTests {
         #expect(without.isEmpty, "\(without.joined(separator: "\n"))")
     }
 
+    /// `SelfUninstall.run` would move the Peel of whoever runs the tests to the Trash, with its settings.
+    @Test func noTestRemovesPeelItself() throws {
+        let this = URL(filePath: #filePath)
+        let folder = this.deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" && $0.lastPathComponent != this.lastPathComponent }
+        #expect(!files.isEmpty)
+        for file in files {
+            #expect(try !String(contentsOf: file, encoding: .utf8).contains("pausing:"), "\(file.lastPathComponent)")
+        }
+    }
+
     private static func calls(of name: String, in text: String) -> [(text: Substring, line: Int)] {
         var calls: [(text: Substring, line: Int)] = []
         var searchFrom = text.startIndex

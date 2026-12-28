@@ -61,8 +61,6 @@ struct SelfUninstallWayTests {
                 == .homebrewDidNotAnswer(.hasToUpdate)
         )
         #expect(SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: true, unanswered: nil) == .removePeel)
-        #expect(SelfUninstall.Way.homebrewDidNotAnswer(.readingFailed).waitsForHomebrew)
-        #expect(!SelfUninstall.Way.removePeel.waitsForHomebrew)
     }
 
     @Test func waitsWhileThereIsAHomebrewPeelDoesNotRun() {
