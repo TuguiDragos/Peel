@@ -1355,7 +1355,7 @@ public enum Homebrew {
     @concurrent
     public static func installedFormulae(asking answers: Answers = Answers()) async -> Set<String>? {
         guard let brew = await brewToRun() else { return nil }
-        guard brew.executable != nil else { return brew.refused == nil ? [] : nil }
+        guard brew.executable != nil else { return brew.isNotRun ? nil : [] }
         guard let cellar = await cellar(asking: answers) else { return nil }
         return formulae(inCellar: cellar)
     }

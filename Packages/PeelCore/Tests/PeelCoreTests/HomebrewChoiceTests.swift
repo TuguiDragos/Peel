@@ -102,6 +102,26 @@ struct HomebrewChoiceTests {
         }
     }
 
+    @Test func theFormulaeOfAHomebrewThatCannotRunNowAreNotKnown() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("opt/brew/Cellar/exampletool/1.0")
+        let answer = "#!/bin/sh\necho \"${0%/bin/brew}/Cellar\"\n"
+        let brew = try directory.file("opt/brew/bin/brew", contents: Data(answer.utf8))
+        let path = brew.path(percentEncoded: false)
+        let choice = HomebrewChoice(url: directory.url.appending(path: "Peel/homebrew.json"))
+        func formulae(once permissions: Int) async throws -> Set<String>? {
+            try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+            return await HomebrewChoice.$standIn.withValue(choice.url) { await Homebrew.installedFormulae() }
+        }
+        #expect(choice.save(brew) == nil)
+        #expect(try await formulae(once: 0o755) == ["exampletool"])
+
+        #expect(try await formulae(once: 0o777) == nil, "anyone can change it")
+        #expect(try await formulae(once: 0o644) == nil, "it is no program now")
+        try Data("{".utf8).write(to: choice.url)
+        #expect(try await formulae(once: 0o755) == nil, "which one was chosen cannot be read")
+    }
+
     @Test func looksIntoNoCaskroomOnADiskThatDoesNotAnswer() throws {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("Applications/Peel.app")

@@ -845,6 +845,8 @@ Every change is below, in detail.
   keeps its state there, and Developer moves none of its models while Bionic is open.
 - The folder of a developer tool with no app is no longer listed under a gone app that had the name of the tool, such
   as the cache of `brew` under the Homebrew app. The Developer page shows it.
+- While Peel cannot run the `brew` you chose in Settings, as when its disk is not connected, a group you gave to one of
+  its formulae stays out of the list. It came back, though the formula is still installed.
 
 #### Intel Software
 
