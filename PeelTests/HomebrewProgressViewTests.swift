@@ -21,15 +21,7 @@ struct HomebrewProgressViewTests {
         let homebrew = HomebrewLibrary(exclusions: { .none })
         await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
         let tool = try #require(homebrew.packages?.first)
-        let host = NSHostingView(
-            rootView: HomebrewProgressView().environment(homebrew).background(.white).environment(\.colorScheme, .light)
-        )
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.titled], backing: .buffered,
-            defer: true
-        )
-        window.isReleasedWhenClosed = false
-        window.contentView = host
+        let (window, host) = shown(HomebrewProgressView().environment(homebrew))
         defer { window.contentView = nil }
         let upgrade = Homebrew.$standIn.withValue(brew.url) {
             Task { await homebrew.run(.upgrade(tool.id), showsResult: false) }
@@ -53,6 +45,28 @@ struct HomebrewProgressViewTests {
 
         try FileManager.default.removeItem(at: fills)
         #expect(await upgrade.value?.ending == .finished)
+    }
+
+    /// macOS 27 blurs what scrolls under a bar of the page, and nothing under words in the title bar.
+    @available(macOS 27, *)
+    @Test(.untilItIsAHang) func whatRunsIsSaidInABarOfThePage() async throws {
+        let page = HomebrewProgressView().environment(HomebrewLibrary()).environment(\.titleBarHeight, 52)
+        let (window, host) = shown(page)
+        defer { window.contentView = nil }
+
+        try await until("the words are drawn", pause: .milliseconds(20)) { !inkedRows(of: host).isEmpty }
+        #expect(try #require(inkedRows(of: host).last) * host.bounds.height < 52, "with no output yet")
+    }
+
+    private func shown(_ page: some View) -> (NSWindow, NSView) {
+        let host = NSHostingView(rootView: page.background(.white).environment(\.colorScheme, .light))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        return (window, host)
     }
 
     /// Where dark marks stand, from 0 at the top of the view to 1 at its foot.

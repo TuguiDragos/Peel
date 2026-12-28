@@ -928,6 +928,8 @@ Every change is below, in detail.
 - While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
   stay at the first of them for minutes, until Homebrew wrote again.
 - The output of an upgrade starts at the top of its page, where its first lines stood at the foot of an empty one.
+- On macOS 27, output that fills the page of an upgrade blurs as it passes under the words at the top. Each was drawn
+  over the other.
 - When Homebrew finds nothing out of place and no known vulnerabilities, both say so in the same way, with the line of
   the other rows under them.
 - With a Homebrew older than 6.0.11, Scan for Vulnerabilities keeps to one line, and what it needs stands at its end.
