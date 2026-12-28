@@ -9,9 +9,11 @@ final class RowCheckboxTests {
 
     private final class Row: NSView {
         var clicks: [NSPoint] = []
+        var releases: [NSPoint] = []
         var rightClicks: [NSPoint] = []
 
         override func mouseDown(with event: NSEvent) { clicks.append(event.locationInWindow) }
+        override func mouseUp(with event: NSEvent) { releases.append(event.locationInWindow) }
         override func rightMouseDown(with event: NSEvent) { rightClicks.append(event.locationInWindow) }
     }
 
@@ -139,26 +141,42 @@ final class RowCheckboxTests {
         #expect(first.subviews.isEmpty && next.subviews.isEmpty)
     }
 
+    @Test func aLayerThatDrawsWithMoreThanAColorOrAShapeIsNeverCopied() {
+        let (around, fill, shape) = (CALayer(), CALayer(), CAShapeLayer())
+        [fill, shape].forEach(around.addSublayer)
+        #expect(RowCheckbox.copy(of: around)?.sublayers?.map { "\(type(of: $0))" } == ["CALayer", "CAShapeLayer"])
+
+        let (pictured, shadowed, stroked) = (CALayer(), CALayer(), CAShapeLayer())
+        pictured.contents = NSImage(size: NSSize(width: 1, height: 1))
+        shadowed.shadowOpacity = 0.5
+        stroked.strokeColor = .black
+        for other in [CAGradientLayer(), pictured, shadowed, stroked] {
+            fill.addSublayer(other)
+            #expect(RowCheckbox.copy(of: around) == nil)
+            other.removeFromSuperlayer()
+        }
+    }
+
     @Test(arguments: [
         (NotificationCenter.default, NSColor.systemColorsDidChangeNotification),
         (NSWorkspace.shared.notificationCenter, NSWorkspace.accessibilityDisplayOptionsDidChangeNotification),
     ])
-    func aChangeOfColorsTakesThePicturesAgain(center: NotificationCenter, change: Notification.Name) {
+    func aChangeOfColorsCopiesTheLooksAgain(center: NotificationCenter, change: Notification.Name) {
         let rows = [row(), row()]
         let checkboxes = rows.map { checkbox(in: $0.1) }
         rows.forEach { $0.0.layoutIfNeeded() }
         settle(checkboxes)
-        let before = checkboxes[0].picture
-        #expect(before != nil && checkboxes[1].picture === before)
+        let before = checkboxes[0].copy
+        #expect(before != nil && checkboxes[1].copy === before)
 
         center.post(name: change, object: nil)
         rows[0].0.layoutIfNeeded()
-        #expect(checkboxes[0].picture == nil && checkboxes[0].subviews.count == 1)
+        #expect(checkboxes[0].copy == nil && checkboxes[0].subviews.count == 1)
         settle([checkboxes[0]])
-        let after = checkboxes[0].picture
+        let after = checkboxes[0].copy
         #expect(after != nil && after !== before)
         rows[1].0.layoutIfNeeded()
-        #expect(checkboxes[1].picture === after)
+        #expect(checkboxes[1].copy === after)
     }
 
     @Test func aClickChangesItOnceAndOneThatEndsOutsideChangesNothing() throws {
@@ -184,7 +202,7 @@ final class RowCheckboxTests {
         checkbox.mouseDragged(with: try mouse(.leftMouseDragged, at: inside, in: window))
         checkbox.mouseUp(with: try mouse(.leftMouseUp, at: inside, in: window))
         #expect(clicks.states == [.on, .off])
-        #expect(row.clicks.isEmpty)
+        #expect(row.clicks.isEmpty && row.releases.isEmpty)
     }
 
     @Test func aMixedCheckboxTurnsOnWithAClick() {
@@ -202,7 +220,7 @@ final class RowCheckboxTests {
         checkbox.mouseDown(with: try mouse(.leftMouseDown, at: point, in: window))
         checkbox.mouseUp(with: try mouse(.leftMouseUp, at: point, in: window))
         #expect(checkbox.state == .off)
-        #expect(row.clicks == [point])
+        #expect(row.clicks == [point] && row.releases == [point])
     }
 
     @Test(arguments: zip(states, [0, 1, 2]))

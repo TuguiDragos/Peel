@@ -34,9 +34,8 @@ struct NativeCheckbox: NSViewRepresentable {
         RowCheckbox.size(at: host.checkbox.controlSize)
     }
 
-    /// Holds the checkbox one level below the view SwiftUI hosts, so it answers VoiceOver's Show Menu itself.
-    /// SwiftUI answers it for the view it hosts and opens nothing while that view is disabled, which would take the
-    /// row's menu away from a row that cannot be selected.
+    /// Holds the checkbox one level below the view SwiftUI hosts, so it answers VoiceOver's Show Menu itself: SwiftUI
+    /// opens nothing for a hosted view that is disabled, and a row that can't be selected would lose its menu.
     final class Host: NSView {
         let checkbox = RowCheckbox(frame: .zero)
         private var waitingState: NSControl.StateValue?
@@ -51,9 +50,8 @@ struct NativeCheckbox: NSViewRepresentable {
             nil
         }
 
-        /// Gives the checkbox a state at the next layout, before the next frame and once SwiftUI has finished updating.
-        /// As the state changes AppKit can ask SwiftUI for the row's accessibility elements, for a client that watches
-        /// Peel, and SwiftUI can't answer that in the middle of an update: it goes round in a cycle for good.
+        /// Gives the checkbox a state at its next layout. AppKit can answer a new state by asking SwiftUI for the row's
+        /// accessibility elements, which in the middle of an update goes round in a cycle for good.
         func show(_ state: NSControl.StateValue) {
             waitingState = checkbox.state == state ? nil : state
             if waitingState != nil { needsLayout = true }

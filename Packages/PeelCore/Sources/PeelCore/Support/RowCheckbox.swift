@@ -1,7 +1,7 @@
 public import AppKit
 
-/// A checkbox for a row of a list, which shows a picture of AppKit's own. An `NSButton` holds a whole SwiftUI view,
-/// too slow to make for each row a fast scroll brings in, so one is made only for a look no row has shown yet.
+/// A checkbox for a row of a list, drawn with copies of the layers of AppKit's own. An `NSButton` holds a whole SwiftUI
+/// view, too slow to make for each row a fast scroll brings in, so one is made only for a look no row has shown yet.
 public final class RowCheckbox: NSControl {
     fileprivate struct Look: Hashable {
         let state: NSControl.StateValue
@@ -17,14 +17,24 @@ public final class RowCheckbox: NSControl {
     private static var sizes: [NSControl.ControlSize: CGSize] = [:]
 
     private var look: Look?
-    private(set) var picture: CGImage?
-    /// AppKit's own checkbox, shown until there is a picture of this look.
+    private(set) var copy: CheckboxCopy?
+    private var drawn: CALayer?
+    /// AppKit's own checkbox, shown until there is a copy of this look.
     private var original: NSButton?
     private var isPressed = false { didSet { needsLayout = true } }
 
     /// Dimmed as a checkbox that can't be changed. It says nothing of `isEnabled`: a page at rest turns its checkboxes
     /// off and leaves how they look.
     public var isDimmed = false { didSet { if isDimmed != oldValue { needsLayout = true } } }
+
+    public override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+    }
+
+    public required init?(coder: NSCoder) {
+        nil
+    }
 
     @objc public dynamic var state = NSControl.StateValue.off {
         didSet {
@@ -52,27 +62,26 @@ public final class RowCheckbox: NSControl {
 
     // MARK: Look
 
-    public override var wantsUpdateLayer: Bool { true }
-
-    public override func updateLayer() {
-        layer?.contents = picture
-    }
-
     public override func layout() {
         super.layout()
         guard let look = lookNow() else { return }
-        let picture = CheckboxPictures.shared[look]
-        guard look != self.look || picture !== self.picture else { return }
+        let copy = CheckboxCopies.shared[look]
+        guard look != self.look || copy !== self.copy else { return }
         self.look = look
-        self.picture = picture
-        needsDisplay = true
+        self.copy = copy
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        drawn?.removeFromSuperlayer()
+        drawn = copy?.layer.flatMap { Self.copy(of: $0) }
+        if let drawn { layer?.addSublayer(drawn) }
+        CATransaction.commit()
         original?.removeFromSuperview()
-        original = picture == nil ? addOriginal(look) : nil
-        guard original != nil else { return }
-        // Drawn here, while AppKit lays out the window, the picture would cost the buttons beside it the look of their
-        // chosen row.
+        original = drawn == nil ? addOriginal(look) : nil
+        guard copy == nil else { return }
+        // From the run loop: a checkbox drawn while AppKit lays out the window breaks how the buttons beside it look on
+        // a chosen row.
         RunLoop.main.perform(inModes: [.common]) { [weak self] in
-            MainActor.assumeIsolated { self?.takePicture() }
+            MainActor.assumeIsolated { self?.copyOriginal() }
         }
     }
 
@@ -100,21 +109,54 @@ public final class RowCheckbox: NSControl {
         return button
     }
 
-    private func takePicture() {
+    private func copyOriginal() {
         guard let look, look == lookNow() else { return }
-        if CheckboxPictures.shared[look] == nil {
+        if CheckboxCopies.shared[look] == nil {
             let button = addOriginal(look)
             defer { button.removeFromSuperview() }
             guard let bitmap = button.bitmapImageRepForCachingDisplay(in: button.bounds) else { return }
+            // AppKit makes the layers of a view as it draws it.
             button.cacheDisplay(in: button.bounds, to: bitmap)
-            CheckboxPictures.shared[look] = bitmap.cgImage
+            CheckboxCopies.shared[look] = CheckboxCopy(layer: button.layer.flatMap { Self.copy(of: $0) })
         }
         needsLayout = true
     }
 
+    /// A copy of `layer` and of those in it, or nil when one of them draws with more than a color or a shape.
+    static func copy(of layer: CALayer) -> CALayer? {
+        let sublayers = layer.sublayers ?? []
+        guard layer.contents == nil, layer.mask == nil, layer.filters?.isEmpty != false,
+              layer.compositingFilter == nil, layer.shadowOpacity == 0, layer.borderWidth == 0 else { return nil }
+        let copy: CALayer
+        if type(of: layer) == CAShapeLayer.self, let shape = layer as? CAShapeLayer, shape.strokeColor == nil {
+            let own = CAShapeLayer()
+            own.path = shape.path
+            own.fillColor = shape.fillColor
+            copy = own
+        } else if type(of: layer) == CALayer.self || !sublayers.isEmpty {
+            copy = CALayer()
+        } else {
+            return nil
+        }
+        copy.frame = layer.frame
+        copy.isGeometryFlipped = layer.isGeometryFlipped
+        copy.isHidden = layer.isHidden
+        copy.masksToBounds = layer.masksToBounds
+        copy.opacity = layer.opacity
+        copy.backgroundColor = layer.backgroundColor
+        copy.cornerRadius = layer.cornerRadius
+        copy.cornerCurve = layer.cornerCurve
+        copy.contentsScale = layer.contentsScale
+        for sublayer in sublayers {
+            guard let own = Self.copy(of: sublayer) else { return nil }
+            copy.addSublayer(own)
+        }
+        return copy
+    }
+
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        CheckboxPictures.shared.follow(self, while: window != nil)
+        CheckboxCopies.shared.follow(self, while: window != nil)
     }
 
     public override func viewDidChangeEffectiveAppearance() {
@@ -146,6 +188,7 @@ public final class RowCheckbox: NSControl {
     }
 
     public override func mouseUp(with event: NSEvent) {
+        guard isEnabled else { return super.mouseUp(with: event) }
         guard isPressed else { return }
         isPressed = false
         performClick(nil)
@@ -201,13 +244,23 @@ public final class RowCheckbox: NSControl {
     }
 }
 
-/// The picture of each look, and the checkboxes that look again when their window becomes key or stops being key, and
-/// when a color or a setting of Accessibility > Display changes: AppKit tells only its own controls.
+/// The layers that draw a look, or none when they can't be copied, and its checkboxes keep AppKit's own.
 @MainActor
-private final class CheckboxPictures: NSObject {
-    static let shared = CheckboxPictures()
+final class CheckboxCopy {
+    fileprivate let layer: CALayer?
 
-    private var pictures: [RowCheckbox.Look: CGImage] = [:]
+    fileprivate init(layer: CALayer?) {
+        self.layer = layer
+    }
+}
+
+/// The copy of each look, and the checkboxes that look again when their window becomes key or stops being key, and when
+/// a color or a setting of Accessibility > Display changes: AppKit tells only its own controls.
+@MainActor
+private final class CheckboxCopies: NSObject {
+    static let shared = CheckboxCopies()
+
+    private var copies: [RowCheckbox.Look: CheckboxCopy] = [:]
     private let checkboxes = NSHashTable<RowCheckbox>.weakObjects()
 
     override private init() {
@@ -217,17 +270,17 @@ private final class CheckboxPictures: NSObject {
             center.addObserver(self, selector: #selector(lookAgain), name: name, object: nil)
         }
         center.addObserver(
-            self, selector: #selector(takeAgain), name: NSColor.systemColorsDidChangeNotification, object: nil
+            self, selector: #selector(copyAgain), name: NSColor.systemColorsDidChangeNotification, object: nil
         )
         NSWorkspace.shared.notificationCenter.addObserver(
-            self, selector: #selector(takeAgain),
+            self, selector: #selector(copyAgain),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil
         )
     }
 
-    subscript(look: RowCheckbox.Look) -> CGImage? {
-        get { pictures[look] }
-        set { pictures[look] = newValue }
+    subscript(look: RowCheckbox.Look) -> CheckboxCopy? {
+        get { copies[look] }
+        set { copies[look] = newValue }
     }
 
     func follow(_ checkbox: RowCheckbox, while isOnScreen: Bool) {
@@ -238,8 +291,8 @@ private final class CheckboxPictures: NSObject {
         for checkbox in checkboxes.allObjects { checkbox.needsLayout = true }
     }
 
-    @objc private func takeAgain() {
-        pictures = [:]
+    @objc private func copyAgain() {
+        copies = [:]
         lookAgain()
     }
 }
