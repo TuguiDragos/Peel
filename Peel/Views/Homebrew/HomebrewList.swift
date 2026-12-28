@@ -859,7 +859,7 @@ struct HomebrewOutputView: View {
                 }
                 .font(.callout)
             }
-            ScrollView { HomebrewOutputText(output: result.output) }
+            ScrollView { HomebrewOutputText(output: result.output, isHomebrews: result.ending != .notRun) }
                 .frame(maxHeight: 320)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -899,14 +899,15 @@ struct HomebrewOutputView: View {
     }
 }
 
-/// What Homebrew wrote, without the blank lines around it.
+/// What Homebrew wrote, without the blank lines around it, or the words of Peel in its place.
 struct HomebrewOutputText: View {
     let output: String
+    var isHomebrews = true
 
     var body: some View {
         let written = output.trimmingCharacters(in: .newlines)
         (written.isEmpty ? Text("No output.") : Text(verbatim: FixedSentence.translated(written)))
-            .font(.system(.callout, design: .monospaced))
+            .font(.system(.callout, design: isHomebrews && !written.isEmpty ? .monospaced : .default))
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

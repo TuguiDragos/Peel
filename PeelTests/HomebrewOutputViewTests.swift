@@ -25,4 +25,12 @@ struct HomebrewOutputViewTests {
         #expect(most > more)
         #expect(try await height(of: lines(400)) == most)
     }
+
+    @Test func onlyWhatHomebrewWroteIsInTheTypeOfATerminal() async throws {
+        func width(isHomebrews: Bool) async throws -> Double {
+            let thin = String(repeating: "i", count: 40)
+            return try await OwnSize.of(HomebrewOutputText(output: thin, isHomebrews: isHomebrews)).width
+        }
+        #expect(try await width(isHomebrews: true) > 1.5 * width(isHomebrews: false))
+    }
 }
