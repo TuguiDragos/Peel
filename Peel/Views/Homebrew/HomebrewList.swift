@@ -429,7 +429,7 @@ struct HomebrewList: View {
                         Text("For ^[\(report.checkedTheCurrentFormula.count) formula](inflect: true), Homebrew can’t tell which source the installed version came from, so it checked the current formula instead: \(RemovalFailureAlert.listedFormulae(report.checkedTheCurrentFormula)).")
                     }
                     if !report.caveats.isEmpty {
-                        Text(verbatim: report.caveats)
+                        Text(verbatim: HomebrewFindingRow.words(report.caveats))
                             .textSelection(.enabled)
                     }
                 }

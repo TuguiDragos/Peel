@@ -1530,6 +1530,31 @@ struct HomebrewTests {
         #expect(report.advisories.first { $0.formula == "libbar" }?.checkedTheCurrentFormula == false)
     }
 
+    /// The warnings of `cmd/vulns.rb` in Homebrew 7.0.22, the second about what the report lists itself.
+    @Test func keepsNoWarningAboutWhatTheReportSays() {
+        let untrusted = """
+        Warning: 1 installed keg from an untrusted tap not scanned:
+          org-example/tide/tide
+        Run `brew trust` on the formula or tap to include it in future scans.
+        """
+        let outdated = """
+        Warning: The installed source of these formulae could not be determined:
+          libfoo
+          libquiet
+        They are older than the current formula and no SBOM was written at install time. Results above reflect the \
+        current formula version, not what is installed. Run `brew upgrade` for accurate results.
+        """
+        let unresolved = """
+        Error: Some installed formulae could not be resolved.
+        Reconcile scan coverage with `brew info --installed`.
+        """
+        let written = "\n\(untrusted)\n\n\(outdated)\n\n\(unresolved)\n"
+
+        #expect(Homebrew.caveats(in: written, besidesThoseAbout: ["libquiet", "libfoo"]) == "\(untrusted)\n\n\(unresolved)")
+        #expect(Homebrew.caveats(in: written, besidesThoseAbout: []) == "\(untrusted)\n\n\(outdated)\n\n\(unresolved)")
+        #expect(Homebrew.caveats(in: "\n", besidesThoseAbout: ["libfoo"]) == "")
+    }
+
     @Test func readsWhatAVulnerabilityScanFound() throws {
         let json = """
         {

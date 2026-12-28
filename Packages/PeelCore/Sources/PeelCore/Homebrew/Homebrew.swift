@@ -658,8 +658,8 @@ public struct HomebrewVulnerabilityReport: Sendable, Hashable {
     /// The formulae checked as they are now rather than as installed (`outdated_without_sbom`): older than the
     /// formula, and installed before Homebrew recorded what it built from.
     public var checkedTheCurrentFormula: [String] = []
-    /// What `brew vulns` wrote to standard error beside the result, in Homebrew's words: that an untrusted tap
-    /// was not scanned, for example, or that the result is about the current formula, not the installed version.
+    /// What else `brew vulns` wrote to standard error, in Homebrew's words: that an untrusted tap was not scanned, for
+    /// example.
     public var caveats = ""
 
     public init(advisories: [HomebrewAdvisory], skipped: [String]) {
@@ -1730,8 +1730,25 @@ public enum Homebrew {
         else {
             throw CommandFailure(output: attempt.output)
         }
-        report.caveats = attempt.standardError.trimmingCharacters(in: .whitespacesAndNewlines)
+        report.caveats = caveats(in: attempt.standardError, besidesThoseAbout: report.checkedTheCurrentFormula)
         return report
+    }
+
+    /// The messages Homebrew wrote but one that lists exactly `formulae`, which the report names itself.
+    static func caveats(in warnings: String, besidesThoseAbout formulae: [String]) -> String {
+        var messages: [[Substring]] = [[]]
+        for line in warnings.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("Warning: ") || line.hasPrefix("Error: ") { messages.append([]) }
+            messages[messages.count - 1].append(line)
+        }
+        return messages
+            .filter { message in
+                let listed = message.filter { $0.first?.isWhitespace == true }.map { $0.trimmingPrefix(/\s+/) }
+                return listed.isEmpty || Set(listed) != Set(formulae.map { $0[...] })
+            }
+            .map { $0.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
     }
 
     /// Returns what `brew doctor` prints, for a Homebrew that cannot be asked for JSON.

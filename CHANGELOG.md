@@ -921,6 +921,8 @@ Every change is below, in detail.
   piece as a paragraph of its own.
 - The advice under what brew doctor found leaves its commands to the rows below, each with Copy. The page gave every
   command twice.
+- After Scan for Vulnerabilities, the page says once which formulae Homebrew checked as they are now. It said so in its
+  own words, then again in those of Homebrew. What else Homebrew warns about reads in whole sentences.
 - While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
   stay at the first of them for minutes, until Homebrew wrote again.
 - The output of an upgrade starts at the top of its page, where its first lines stood at the foot of an empty one.

@@ -77,6 +77,8 @@ struct HomebrewFindingRow: View {
     }
 
     /// Homebrew's words whole again, without the backticks it puts around commands.
+    static func words(_ text: String) -> String { words(of: lines(of: text)) }
+
     private static func words(of lines: [(text: String, isSetIn: Bool)]) -> String {
         lines.map { $0.isSetIn ? "  " + $0.text : $0.text }.joined(separator: "\n")
             .replacingOccurrences(of: "`", with: "")
