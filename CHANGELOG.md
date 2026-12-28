@@ -922,6 +922,9 @@ Every change is below, in detail.
 - While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
   stay at the first of them for minutes, until Homebrew wrote again.
 - The output of an upgrade starts at the top of its page, where its first lines stood at the foot of an empty one.
+- When Homebrew finds nothing out of place and no known vulnerabilities, both say so in the same way, with the line of
+  the other rows under them.
+- With a Homebrew older than 6.0.11, Scan for Vulnerabilities keeps to one line, and what it needs stands at its end.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

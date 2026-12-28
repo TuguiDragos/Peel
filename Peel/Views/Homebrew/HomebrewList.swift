@@ -343,13 +343,9 @@ struct HomebrewList: View {
             row(
                 .vulnerabilities,
                 detail: Text("Checks the installed formulae against the OSV.dev list of known vulnerabilities. Homebrew sends the source and version of each one to api.osv.dev, and only when you click Scan. Casks aren’t covered."),
-                command: .vulnerabilities
+                command: .vulnerabilities, isOffered: homebrew.installation?.checksVulnerabilities == true
             ) {
-                if homebrew.installation?.checksVulnerabilities == true {
-                    button(.vulnerabilities) { start(.vulnerabilities) }
-                } else if homebrew.installation != nil {
-                    NeedsANewerHomebrew()
-                }
+                button(.vulnerabilities) { start(.vulnerabilities) }
             }
         } header: {
             heading("Maintenance", Self.maintenanceNote)
@@ -364,6 +360,7 @@ struct HomebrewList: View {
                     StatusLabel(
                         title: Text("Homebrew found nothing out of place."), systemImage: "checkmark.circle", tint: .green
                     )
+                    .listRows()
                 } else {
                     // Findings can't be selected, since the detail pane shows only packages.
                     ForEach(findings) { finding in
@@ -391,9 +388,11 @@ struct HomebrewList: View {
         if let report = homebrew.advisories {
             Section {
                 if report.advisories.isEmpty {
-                    Label("Homebrew found no known vulnerabilities.", systemImage: "checkmark.circle")
-                        .labelStyle(.inline)
-                        .foregroundStyle(.secondary)
+                    StatusLabel(
+                        title: Text("Homebrew found no known vulnerabilities."), systemImage: "checkmark.circle",
+                        tint: .green
+                    )
+                    .listRows()
                 } else {
                     ForEach(report.advisories) { advisory in
                         HStack(spacing: 8) {
@@ -422,22 +421,21 @@ struct HomebrewList: View {
                     }
                     .listRows()
                 }
-                if !report.skipped.isEmpty {
-                    Text("Homebrew skipped ^[\(report.skipped.count) installed package](inflect: true) with no source to check against.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                Group {
+                    if !report.skipped.isEmpty {
+                        Text("Homebrew skipped ^[\(report.skipped.count) installed package](inflect: true) with no source to check against.")
+                    }
+                    if !report.checkedTheCurrentFormula.isEmpty {
+                        Text("For ^[\(report.checkedTheCurrentFormula.count) formula](inflect: true), Homebrew can’t tell which source the installed version came from, so it checked the current formula instead: \(RemovalFailureAlert.listedFormulae(report.checkedTheCurrentFormula)).")
+                    }
+                    if !report.caveats.isEmpty {
+                        Text(verbatim: report.caveats)
+                            .textSelection(.enabled)
+                    }
                 }
-                if !report.checkedTheCurrentFormula.isEmpty {
-                    Text("For ^[\(report.checkedTheCurrentFormula.count) formula](inflect: true), Homebrew can’t tell which source the installed version came from, so it checked the current formula instead: \(RemovalFailureAlert.listedFormulae(report.checkedTheCurrentFormula)).")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                if !report.caveats.isEmpty {
-                    Text(verbatim: report.caveats)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .listRows()
             } header: {
                 SectionHeaderLine {
                     heading(
@@ -624,9 +622,12 @@ struct HomebrewList: View {
         _ upkeep: Upkeep,
         detail: Text,
         command: HomebrewLibrary.Command,
+        isOffered: Bool = true,
         @ViewBuilder trailing: () -> some View
     ) -> some View {
-        UpkeepRow(upkeep: upkeep, detail: detail, isRunning: homebrew.commandHomebrewRuns == command) {
+        UpkeepRow(
+            upkeep: upkeep, detail: detail, isRunning: homebrew.commandHomebrewRuns == command, isOffered: isOffered
+        ) {
             // Only the controls are disabled while Homebrew is busy, so the info note can still be opened.
             trailing()
                 .disabled(isBusy || !command.onlyLooks && !homebrew.mayChange)
@@ -1032,6 +1033,8 @@ private struct UpkeepRow<Trailing: View>: View {
     let upkeep: Upkeep
     let detail: Text
     var isRunning = false
+    /// False for a Homebrew too old to know the command.
+    var isOffered = true
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -1045,10 +1048,20 @@ private struct UpkeepRow<Trailing: View>: View {
                 InfoNote(name: String(localized: upkeep.title), detail: detail)
             }
             Spacer(minLength: 8)
-            SpinnerBefore(isBusy: isRunning, spacing: 6) {
-                trailing
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+            if isOffered {
+                SpinnerBefore(isBusy: isRunning, spacing: 6) {
+                    trailing
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            } else {
+                // Its words take the room the title leaves, so the title keeps to one line.
+                Text("Needs Homebrew 6.0.11 or later")
+                    .barInSkeleton()
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+                    .layoutPriority(-1)
             }
         }
         .padding(.vertical, 1)
@@ -1061,15 +1074,6 @@ private struct Reclaimable: View {
     var body: some View {
         Text(size.byteCount)
             .monospacedDigit()
-            .barInSkeleton()
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-}
-
-private struct NeedsANewerHomebrew: View {
-    var body: some View {
-        Text("Needs Homebrew 6.0.11 or later")
             .barInSkeleton()
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -1213,16 +1217,12 @@ private struct HomebrewSkeleton: View {
     }
 
     private func row(_ upkeep: Upkeep, reclaimable: Int64? = nil, isOffered: Bool = true) -> some View {
-        UpkeepRow(upkeep: upkeep, detail: Text(verbatim: "")) {
+        UpkeepRow(upkeep: upkeep, detail: Text(verbatim: ""), isOffered: isOffered) {
             if let reclaimable {
                 Reclaimable(size: reclaimable)
             }
-            if isOffered {
-                Button {} label: { Text(upkeep.button) }
-                    .drawnInSkeleton(cornerRadius: .infinity)
-            } else {
-                NeedsANewerHomebrew()
-            }
+            Button {} label: { Text(upkeep.button) }
+                .drawnInSkeleton(cornerRadius: .infinity)
         }
         .listRows()
     }
