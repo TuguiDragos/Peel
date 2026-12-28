@@ -12,26 +12,14 @@ enum Busy {
     static let origin = ContinuousClock.now
 }
 
-/// Passes `content` the stage of busy work on the `Busy` timing. `fade` is how long saying it is busy takes to go.
-struct BusyStage<Content: View>: View {
+/// Passes `content` whether the busy state shows, following `isBusy` on the `Busy` timing.
+struct BusyShown<Content: View>: View {
     let isBusy: Bool
-    let content: (BusyTimeline.Stage) -> Content
-    @State private var timeline: BusyTimeline
-
-    init(
-        isBusy: Bool,
-        fade: Duration = .zero,
-        @ViewBuilder content: @escaping (BusyTimeline.Stage) -> Content
-    ) {
-        self.isBusy = isBusy
-        self.content = content
-        _timeline = State(
-            initialValue: BusyTimeline(wait: Busy.beforeShowing, least: Busy.leastVisible, fade: fade)
-        )
-    }
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var timeline = BusyTimeline(wait: Busy.beforeShowing, least: Busy.leastVisible)
 
     var body: some View {
-        content(timeline.stage(whileBusy: isBusy))
+        content(timeline.stage(whileBusy: isBusy).saysBusy)
             .task(id: isBusy) {
                 timeline.busy(isBusy, at: ContinuousClock.now - Busy.origin)
                 while let due = timeline.nextChange {
@@ -40,16 +28,6 @@ struct BusyStage<Content: View>: View {
                     timeline.advance(to: ContinuousClock.now - Busy.origin)
                 }
             }
-    }
-}
-
-/// Passes `content` whether the busy state shows, following `isBusy` on the `Busy` timing.
-struct BusyShown<Content: View>: View {
-    let isBusy: Bool
-    @ViewBuilder let content: (Bool) -> Content
-
-    var body: some View {
-        BusyStage(isBusy: isBusy) { stage in content(stage.saysBusy) }
     }
 }
 

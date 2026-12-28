@@ -10,6 +10,7 @@ struct LaunchAgentEditor: View {
     let item: BackgroundItem
     @State private var file: LaunchAgentFile?
     @State private var openingProblem: LaunchAgentFile.Problem?
+    @State private var opening = LongWait()
     @State private var text = ""
     /// Why the last Save changed nothing, shown until the text changes.
     @State private var savingProblem: LaunchAgentFile.Problem?
@@ -33,20 +34,16 @@ struct LaunchAgentEditor: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                BusyStage(
-                    isBusy: file == nil && openingProblem == nil, fade: .seconds(Motion.step.duration)
-                ) { stage in
-                    if file != nil, stage == .idle {
-                        PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
-                    } else {
-                        ZStack {
-                            if stage.saysBusy {
-                                PageProgress()
-                            }
+                if file != nil {
+                    PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
+                } else {
+                    ZStack {
+                        if opening.isSaid {
+                            PageProgress()
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .motion(.step, value: stage.saysBusy)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .motion(.step, value: opening.isSaid)
                 }
                 if let problem = shownProblem {
                     StatusLabel(title: Text(verbatim: problem))
@@ -112,6 +109,8 @@ struct LaunchAgentEditor: View {
     }
 
     private func open() async {
+        opening.begins()
+        defer { opening.ends() }
         switch await LaunchAgentFile.open(item) {
         case .success(let opened):
             text = opened.text

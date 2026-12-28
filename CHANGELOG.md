@@ -402,7 +402,7 @@ Every change is below, in detail.
   the bars at once, so nothing beside or under them moves, and a quicker page shows only what it found. A page that
   listed nothing the last time shows a bar across its middle instead, as Duplicates does, with how many items it has
   looked at, and so does a scan waiting for the answer to a question of macOS, which it says under the bar. The editor
-  of a launch agent shows the bar while it opens.
+  of a launch agent shows the bar when its file takes that long to open.
 - Rescan turns into Stop as you press it, and the list keeps its colors until the scan answers, where it went gray.
 - A search field finds an item when every word you type is in it, in any order, so "visual code" finds Visual Studio
   Code.

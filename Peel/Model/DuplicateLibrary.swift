@@ -50,6 +50,7 @@ final class DuplicateLibrary {
     /// reports, or from the start when a kind is chosen, since folders are then not compared.
     private(set) var isOnFiles = false
     private(set) var isScanning = false
+    private(set) var scansAnswered = 0
     /// True when the last scan was stopped before it ended, so the page says so rather than offer a first scan.
     private(set) var wasStopped = false
     var isRemoving = false
@@ -79,7 +80,9 @@ final class DuplicateLibrary {
         defaults: UserDefaults = PeelPreferences.store,
         exclusions: ExclusionsStore = .shared,
         scanning: @escaping Scanning = {
-            try await DuplicateFinder(exclusions: $1, digestMemory: DigestMemory()).scan($0, progress: $2)
+            let found = try await DuplicateFinder(exclusions: $1, digestMemory: DigestMemory()).scan($0, progress: $2)
+            await IconCache.warm(files: found.groups.map(\.files[0].url), side: AppIcon.inAList)
+            return found
         }
     ) {
         self.defaults = defaults
@@ -255,27 +258,24 @@ final class DuplicateLibrary {
         )
         // Whichever way this ends: a stream never finished keeps the task reading it suspended for good.
         defer { continuation.finish() }
-        let progressUpdates = Task {
+        Task {
             for await update in updates {
-                // A scan stopped or replaced reports on until it notices, over the newer scan's progress otherwise.
-                guard current == generation else { break }
+                // A scan reports on until it notices that it was stopped or replaced, and a last report may come late.
+                guard current == generation, isScanning else { break }
                 if case .collecting = update {
                     isOnFiles = true
                 }
                 progress = update
             }
         }
-        do {
-            let result = try await scanning(options, exclusions) { continuation.yield($0) }
-            await IconCache.warm(files: result.groups.map(\.files[0].url), side: AppIcon.inAList)
-            guard current == generation else { return }
+        let result = try? await scanning(options, exclusions) { continuation.yield($0) }
+        guard current == generation else { return }
+        if let result {
             scan = result
             filteredBy = exclusions
             select(result.suggestedSelection, folders: result.suggestedFolderSelection)
-        } catch {}
-        continuation.finish()
-        await progressUpdates.value
-        guard current == generation else { return }
+            scansAnswered += 1
+        }
         progress = nil
         isScanning = false
         // The scan ran under the exclusions as they were when it started, so leave out anything excluded since.

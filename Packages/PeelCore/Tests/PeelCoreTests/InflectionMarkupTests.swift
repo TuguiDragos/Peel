@@ -246,7 +246,8 @@ struct InflectionMarkupTests {
     @Test func aLibraryFillsItsPageBeforeItWaitsForAnythingElse() throws {
         let fills = [
             "AppLibrary": ["adopt("], "BackgroundItemLibrary": ["show("], "BulkRemovalPlan": ["show("],
-            "CloudLibrary": ["files = "], "DeveloperLibrary": ["environments = "], "ExtensionLibrary": ["show("],
+            "CloudLibrary": ["files = "], "DeveloperLibrary": ["environments = "],
+            "DuplicateLibrary": ["scan = "], "ExtensionLibrary": ["show("],
             "FileSearchLibrary": ["results = "], "HomebrewLibrary": ["packages = "], "InstallerLibrary": ["scan = "],
             "IntelLibrary": ["show("], "OrphanLibrary": ["scan = "], "PackageLibrary": ["receipts = "],
             "PluginLibrary": ["plugins = "], "ProjectLibrary": ["groups = "], "RemovalPlan": ["uninstallation = "],
@@ -255,15 +256,19 @@ struct InflectionMarkupTests {
         var libraries: Set<String> = []
         for file in try LineLengthTests.swiftFiles() where file.path(percentEncoded: false).contains("/Peel/Model/") {
             let text = try String(contentsOf: file, encoding: .utf8)
-            guard text.contains("= ScanRun()") else { continue }
+            // Duplicates runs its scan by itself, and says so with a flag of its own.
+            let scan = text.contains("= ScanRun()") ? "scanRun.run" : "await scanning"
+            guard text.contains(scan) else { continue }
             let library = file.deletingPathExtension().lastPathComponent
             libraries.insert(library)
             let filling = try #require(fills[library], "\(library) fills its page")
-            for call in text.ranges(of: "scanRun.run") {
+            for call in text.ranges(of: scan) {
                 let after = Self.afterTheCall(text[call.upperBound...]).prefix { $0 != "    }" }
                 let filled = after.firstIndex { line in filling.contains { line.contains($0) } }
                 let waits = after.firstIndex { $0.contains(/^[^\/]*\bawait\b/) } ?? after.endIndex
                 #expect(filled.map { $0 < waits } == true, "\(library) waits between its scan and its page")
+                let ends = after.firstIndex { $0.contains("isScanning = false") }
+                #expect(ends.map { $0 < waits } != false, "\(library) says it scans after it filled its page")
             }
         }
         #expect(libraries == Set(fills.keys))

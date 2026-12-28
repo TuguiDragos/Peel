@@ -36,6 +36,30 @@ struct DuplicateRescanTests {
         #expect(!ExclusionsStore.shared.exclusions.isKnown, "a test read the exclusions of whoever runs it")
     }
 
+    @Test(.untilItIsAHang) func whatAScanFoundTakesThePlaceOfItsBarInTheUpdateInWhichItEnds() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let (answers, answer) = AsyncStream<Void>.makeStream()
+        defer { answer.finish() }
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: URL(filePath: "/nowhere/exclusions.json")))
+        let duplicates = DuplicateLibrary(defaults: madeUp.defaults, exclusions: exclusions) { _, _, _ in
+            for await _ in answers { break }
+            return DuplicateScan(groups: [], unreadableLocations: [])
+        }
+        let window = window(over: duplicates, exclusions: exclusions, defaults: madeUp.defaults)
+        duplicates.startScan()
+        try await until("the scan runs", pause: .milliseconds(1)) { duplicates.isScanning }
+        window.layoutIfNeeded()
+        #expect(views(in: window).contains { $0 is NSProgressIndicator }, "the press shows no bar")
+
+        answer.yield()
+        try await until("the scan ends", pause: .milliseconds(1)) { duplicates.scan != nil }
+        #expect(!duplicates.isScanning, "the words beside the list come before it")
+        window.layoutIfNeeded()
+        #expect(!views(in: window).contains { $0 is NSProgressIndicator }, "the bar outlasts its scan")
+        #expect(views(in: window).contains { $0 is NSTableView && $0.frame.width > 300 }, "the list waits")
+    }
+
     private final class Offered {
         var commands: SelectCommands?
     }
