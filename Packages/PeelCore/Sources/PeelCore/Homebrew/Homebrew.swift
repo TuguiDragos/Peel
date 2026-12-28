@@ -949,25 +949,17 @@ public enum Homebrew {
 
     static let peelsCask = "peel"
 
-    /// Whether a Homebrew Peel doesn't run may have installed Peel (`mayHaveInstalled(cask:)`).
+    /// Whether a Homebrew Peel doesn't run may have installed Peel, read without running anything: Peel's folder is in
+    /// the Caskroom of the `brew` chosen in Settings or of either place Homebrew installs itself, or one of those can't
+    /// be looked into.
     public static func mayHaveInstalledPeel(
         chosen: URL? = HomebrewChoice().load(), isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
-        root: URL = URL(filePath: "/", directoryHint: .isDirectory)
-    ) -> Bool {
-        mayHaveInstalled(cask: peelsCask, chosen: chosen, isChoiceUnreadable: isChoiceUnreadable, root: root)
-    }
-
-    /// Whether Homebrew may have installed `cask`, read without running anything: its folder is in the Caskroom of the
-    /// `brew` chosen in Settings or of either place Homebrew installs itself, or one of those can't be looked into.
-    static func mayHaveInstalled(
-        cask token: String, chosen: URL? = HomebrewChoice().load(),
-        isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> Bool {
         guard !isChoiceUnreadable else { return true }
         return prefixes(chosen: chosen, root: root).contains { prefix in
             var info = stat()
-            let cask = prefix.appending(path: "Caskroom/\(token)").path(percentEncoded: false)
+            let cask = prefix.appending(path: "Caskroom/\(peelsCask)").path(percentEncoded: false)
             return lstat(cask, &info) == 0 || errno != ENOENT && errno != ENOTDIR
         }
     }
@@ -984,8 +976,9 @@ public enum Homebrew {
     }
 
     private static func prefixes(chosen: URL?, root: URL) -> [URL] {
-        let chosenPrefix = chosen.map { $0.deletingLastPathComponent().deletingLastPathComponent() }
-        return [chosenPrefix].compactMap(\.self)
+        let prefix = { (brew: URL) in brew.deletingLastPathComponent().deletingLastPathComponent() }
+        if let standIn { return [prefix(standIn)] }
+        return [chosen.map(prefix)].compactMap(\.self)
             + usualPrefixes.map { root.appending(path: $0, directoryHint: .isDirectory) }
     }
 

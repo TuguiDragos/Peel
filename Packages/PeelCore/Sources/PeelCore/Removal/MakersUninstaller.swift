@@ -1127,11 +1127,10 @@ public struct MakersUninstaller: Sendable, Hashable {
             .filter(isOnTheMac)
     }
 
-    /// The word that runs in Terminal the Homebrew that may have installed `cask` (`Homebrew.wordForTerminal`): the one
-    /// whose Caskroom holds it, or else the one Peel runs. Nil when none may have.
+    /// The word that runs in Terminal the Homebrew whose Caskroom holds `cask` (`Homebrew.wordForTerminal`). One that
+    /// Peel can't look into doesn't count, since the note then says that Homebrew installed the product.
     static func brewThatMayHaveInstalled(_ cask: String) -> String? {
-        guard Homebrew.mayHaveInstalled(cask: cask) else { return nil }
-        return Homebrew.wordForTerminal(running: Homebrew.brew(holding: cask) ?? Homebrew.executableURL)
+        Homebrew.brew(holding: cask).map(Homebrew.wordForTerminal(running:))
     }
 
     static func teams(naming part: String) -> Set<String> {

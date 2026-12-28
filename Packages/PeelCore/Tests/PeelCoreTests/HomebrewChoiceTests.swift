@@ -87,6 +87,7 @@ struct HomebrewChoiceTests {
         #expect(choice.unrunnable() == HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable))
         #expect(Homebrew.executable(choosing: choice, usualPlaces: [usual]) == nil)
         #expect(Homebrew.mayHaveInstalledPeel(chosen: nil, isChoiceUnreadable: true, root: directory.url))
+        #expect(Homebrew.brew(holding: "another-app", chosen: choice.load(), root: directory.url) == nil)
 
         #expect(choice.save(brew) == nil)
         #expect(choice.load()?.path(percentEncoded: false) == brew.path(percentEncoded: false))
@@ -120,35 +121,31 @@ struct HomebrewChoiceTests {
     }
 
     @Test(.permissionsHold) func tellsFromItsCaskroomsWhetherAHomebrewMayHaveInstalledPeel() throws {
+        let mayHave = { (chosen: URL?, root: URL) in
+            Homebrew.mayHaveInstalledPeel(chosen: chosen, isChoiceUnreadable: false, root: root)
+        }
         let directory = try TemporaryDirectory()
         try directory.directory("opt/homebrew/Caskroom/another-app")
-        #expect(!Homebrew.mayHaveInstalledPeel(chosen: nil, root: directory.url))
+        #expect(!mayHave(nil, directory.url))
 
         let chosen = directory.url.appending(path: "opt/brew/bin/brew")
         try directory.directory("opt/brew/Caskroom/peel")
-        #expect(Homebrew.mayHaveInstalledPeel(chosen: chosen, root: directory.url))
-        #expect(!Homebrew.mayHaveInstalledPeel(chosen: nil, root: directory.url))
+        #expect(mayHave(chosen, directory.url))
+        #expect(!mayHave(nil, directory.url))
 
         try directory.directory("usr/local/Caskroom/peel")
-        #expect(Homebrew.mayHaveInstalledPeel(chosen: nil, root: directory.url))
+        #expect(mayHave(nil, directory.url))
 
         let closed = try TemporaryDirectory()
         try closed.directory("opt/homebrew/Caskroom")
         try closed.setPermissions(0o000, of: "opt/homebrew/Caskroom")
         defer { try? closed.setPermissions(0o755, of: "opt/homebrew/Caskroom") }
-        #expect(Homebrew.mayHaveInstalledPeel(chosen: nil, root: closed.url), "a Caskroom it can't look into")
+        #expect(mayHave(nil, closed.url), "a Caskroom it can't look into")
     }
 
-    @Test func tellsFromItsCaskroomsWhetherAHomebrewMayHaveInstalledAnyCask() throws {
+    @Test func tellsFromTheirCaskroomsWhichHomebrewInstalledACask() throws {
         let directory = try TemporaryDirectory()
         try directory.directory("opt/homebrew/Caskroom/git-credential-manager")
-
-        let installed = { (cask: String) in
-            Homebrew.mayHaveInstalled(cask: cask, chosen: nil, isChoiceUnreadable: false, root: directory.url)
-        }
-        #expect(installed("git-credential-manager"))
-        #expect(!installed("another-app"))
-
         try directory.directory("usr/local/Caskroom/another-app")
         let brew = { (cask: String) in Homebrew.brew(holding: cask, chosen: nil, root: directory.url) }
         #expect(brew("git-credential-manager") == directory.url.appending(path: "opt/homebrew/bin/brew"))

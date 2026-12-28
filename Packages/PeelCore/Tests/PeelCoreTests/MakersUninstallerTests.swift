@@ -3,7 +3,7 @@ import Foundation
 import PeelPrivileged
 import Testing
 
-struct MakersUninstallerTests {
+@Suite(.withoutHomebrew) struct MakersUninstallerTests {
     private func agent(_ identifier: String, team: String?, at path: String = "/Applications/Agent.app") -> InstalledApp {
         InstalledApp(
             url: URL(filePath: path, directoryHint: .isDirectory), bundleIdentifier: identifier, name: "Agent",
@@ -777,6 +777,18 @@ struct MakersUninstallerTests {
         #expect(left(true)?.step == .fromTheMakersPage)
         #expect(left(true)?.thenTakingOffHomebrew == "/opt/brew/bin/brew uninstall --cask macfuse")
         #expect(left(false)?.thenTakingOffHomebrew == nil)
+    }
+
+    @Test func saysHomebrewInstalledAProductOnlyWhenItsCaskroomHoldsTheCask() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("Caskroom/vagrant")
+        let brew = directory.url.appending(path: "bin/brew")
+
+        let found = Homebrew.$standIn.withValue(brew) {
+            ["vagrant", "flox"].map(MakersUninstaller.brewThatMayHaveInstalled)
+        }
+
+        #expect(found == ["brew", nil])
     }
 
     @Test func leavesAWSVPNClientToHomebrewOrToItsUninstaller() {
