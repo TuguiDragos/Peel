@@ -23,7 +23,7 @@ struct ExplainingCheckboxTests {
 
     private struct Shown {
         let window: NSWindow
-        let box: NSButton
+        let box: RowCheckbox
     }
 
     private static let whyNot = ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "Peel never removes that.")
@@ -212,13 +212,13 @@ struct ExplainingCheckboxTests {
         #expect(Self.checkbox(in: try await Self.laidOut(symbol)) == nil)
         #expect(Self.checkbox(in: try await Self.laidOut(box)) != nil)
         let size = try await OwnSize.of(symbol)
-        #expect(size == NativeCheckbox.size(at: .regular))
+        #expect(size == RowCheckbox.size(at: .regular))
         #expect(try await OwnSize.of(box) == size)
     }
 
     @Test func theSymbolOfWhyTakesClicksAcrossTheSmallestTargetOfAControl() {
         for controlSize in [NSControl.ControlSize.mini, .small, .regular, .large] {
-            let box = NativeCheckbox.size(at: controlSize)
+            let box = RowCheckbox.size(at: controlSize)
             let missing = MinimumTarget.missing(from: box)
 
             #expect(box.width < MinimumTarget.side && box.height < MinimumTarget.side)
@@ -394,10 +394,9 @@ struct ExplainingCheckboxTests {
         return host
     }
 
-    private static func checkbox(in view: NSView) -> NSButton? {
+    private static func checkbox(in view: NSView) -> RowCheckbox? {
         for subview in view.subviews {
-            if let button = subview as? RowCheckboxButton { return button }
-            if let found = checkbox(in: subview) { return found }
+            if let found = subview as? RowCheckbox ?? checkbox(in: subview) { return found }
         }
         return nil
     }

@@ -1,5 +1,6 @@
 import AppKit
 @testable import Peel
+import PeelCore
 import SwiftUI
 import Testing
 
@@ -38,8 +39,8 @@ final class KeyedPage {
     var chosen: [Int] { table.map { Array($0.selectedRowIndexes) } ?? [] }
 
     /// The checkboxes of the list, from the top.
-    var checkboxes: [NSButton] {
-        window.views(NativeCheckbox.Host.self).map(\.button).sorted {
+    var checkboxes: [RowCheckbox] {
+        window.views(RowCheckbox.self).sorted {
             $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY
         }
     }

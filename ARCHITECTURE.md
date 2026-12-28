@@ -38,7 +38,7 @@ The package, `Packages/PeelCore`, has 4 libraries:
 
 - **PeelCore** decides and acts. It finds apps and their leftovers, measures folders, matches files to apps, and moves
   things to the Trash. It has no pages or windows, only 3 pieces of interface that the lists and sheets of the app
-  use (`RowCheckboxButton`, `SheetInFront`, `TextEditing`). It speaks plain English: the app words everything a person
+  use (`RowCheckbox`, `SheetInFront`, `TextEditing`). It speaks plain English: the app words everything a person
   reads in Peel, and `PeelCommandLine` words what `peel` prints.
 - **PeelPrivileged** is the part the helper shares: which paths may be touched, what is protected, how a tool is run,
   and how a path is split into names. The helper links nothing else, so it stays small.

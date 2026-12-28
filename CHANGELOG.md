@@ -1266,6 +1266,8 @@ Every change is below, in detail.
   so a click or an arrow key seemed to do nothing for a moment. While you hold an arrow key, the list scrolls evenly,
   and only the row you stop at gets its page.
 - A tool with a long list, such as Applications, opens a little sooner. Its list built twice the rows it shows.
+- A long list whose rows have a checkbox, such as the files of an app or the results of File Search, scrolls more
+  smoothly. macOS took longer to make the checkbox of a row than anything else in it.
 - A list of apps or files no longer holds the window still while macOS draws its icons. macOS draws an icon once for
   each size, display, and icon style, so the window stood still the first time a list opened, on a new display, and
   after the icon style changed.

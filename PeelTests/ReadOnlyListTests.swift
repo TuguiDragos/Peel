@@ -22,7 +22,7 @@ struct ReadOnlyListTests {
     }
 
     private func checkboxes(in view: NSView) -> Int {
-        view.subviews.reduce(view is RowCheckboxButton ? 1 : 0) { $0 + checkboxes(in: $1) }
+        view.subviews.reduce(view is RowCheckbox ? 1 : 0) { $0 + checkboxes(in: $1) }
     }
 
     private func appWithASystemExtension(in root: URL) throws -> (app: InstalledApp, extensionIsIn: String) {

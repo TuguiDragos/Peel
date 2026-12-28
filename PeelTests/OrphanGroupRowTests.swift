@@ -14,7 +14,7 @@ struct OrphanGroupRowTests {
 
     private struct Shown {
         let window: NSWindow
-        let box: NSButton
+        let box: RowCheckbox
     }
 
     private final class Laid {
@@ -114,10 +114,9 @@ struct OrphanGroupRowTests {
         return Shown(window: window, box: try #require(checkbox(in: host)))
     }
 
-    private static func checkbox(in view: NSView) -> NSButton? {
+    private static func checkbox(in view: NSView) -> RowCheckbox? {
         for subview in view.subviews {
-            if let button = subview as? RowCheckboxButton { return button }
-            if let found = checkbox(in: subview) { return found }
+            if let found = subview as? RowCheckbox ?? checkbox(in: subview) { return found }
         }
         return nil
     }

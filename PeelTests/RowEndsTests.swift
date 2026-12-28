@@ -324,7 +324,7 @@ struct RowEndsTests {
 
     private static func checkbox(in view: NSView) -> NSView? {
         for subview in view.subviews {
-            if subview is RowCheckboxButton { return subview }
+            if subview is RowCheckbox { return subview }
             if let found = checkbox(in: subview) { return found }
         }
         return nil

@@ -1,4 +1,5 @@
 import AppKit
+import PeelCore
 import SwiftUI
 
 /// A row's checkbox drawn like every other one. Where a click cannot change it, the click says why, in a note under
@@ -33,7 +34,7 @@ struct ExplainingCheckbox: View {
     @ViewBuilder
     var body: some View {
         if let whyNot, let symbol = whyNot.symbol {
-            let size = NativeCheckbox.size(at: NSControl.ControlSize(controlSize) ?? .regular)
+            let size = RowCheckbox.size(at: NSControl.ControlSize(controlSize) ?? .regular)
             let missing = MinimumTarget.missing(from: size)
             Button { isExplaining = true } label: {
                 Image(systemName: symbol)

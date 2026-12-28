@@ -113,7 +113,7 @@ struct ControlsAtRestTests {
         }
     }
 
-    @Test func aCheckboxAtRestTakesNoPressAndIsHeardOnce() async throws {
+    @Test func aCheckboxAtRestTakesNoPressAndKeepsItsLook() async throws {
         let flag = Flag(), rest = PageAtRestTests.Rest()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 60, height: 60), styleMask: [.titled], backing: .buffered,
@@ -123,39 +123,17 @@ struct ControlsAtRestTests {
         let host = NSHostingView(rootView: Box(flag: flag, rest: rest))
         window.contentView = host
         window.layoutIfNeeded()
-        let button = try #require(buttons(in: host).first)
-        button.performClick(nil)
+        let checkbox = try #require(window.views(RowCheckbox.self).first)
+        checkbox.performClick(nil)
         #expect(flag.presses == 1)
 
         rest.isOn = true
         try await until("the checkbox is off", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            return !button.isEnabled
+            return !checkbox.isEnabled
         }
-        button.performClick(nil)
+        #expect(!checkbox.isDimmed)
+        checkbox.performClick(nil)
         #expect(flag.presses == 1)
-        let look = try #require(buttons(in: host).first { $0 !== button })
-        #expect(look.isEnabled)
-        #expect(!look.isAccessibilityElement() && look.cell?.isAccessibilityElement() == false)
-        #expect(!look.acceptsFirstResponder)
-        look.performClick(nil)
-        #expect(flag.presses == 1)
-    }
-
-    private func buttons(in view: NSView) -> [NSButton] {
-        view.subviews.flatMap { ($0 as? NSButton).map { [$0] } ?? buttons(in: $0) }
-    }
-
-    @Test func aCheckboxAtRestShowsTheStateItIsGiven() throws {
-        let host = NativeCheckbox.Host()
-        host.rests(true)
-        host.show(.on)
-        host.layout()
-        let buttons = host.subviews.compactMap { $0 as? NSButton }
-        #expect(buttons.map(\.state) == [.on, .on])
-        #expect(buttons.map(\.alphaValue) == [1, 0])
-        host.rests(false)
-        #expect(host.subviews == [host.button])
-        #expect(host.button.alphaValue == 1)
     }
 }

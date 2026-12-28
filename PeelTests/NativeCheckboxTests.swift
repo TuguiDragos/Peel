@@ -1,5 +1,6 @@
 import AppKit
 @testable import Peel
+import PeelCore
 import SwiftUI
 import Testing
 
@@ -7,6 +8,8 @@ import Testing
 private final class Choice {
     var isOn = false
     var isMixed = false
+    var isItsRowChosen = false
+    var hasHeard = false
 }
 
 @MainActor
@@ -20,17 +23,19 @@ struct NativeCheckboxTests {
                 label: "An item",
                 isMixed: choice.isMixed
             )
+            .environment(\.backgroundProminence, choice.isItsRowChosen ? .increased : .standard)
+            .onChange(of: choice.isItsRowChosen) { choice.hasHeard = true }
         }
     }
 
-    private func button(in view: NSView) -> NSButton? {
+    private func checkbox(in view: NSView) -> RowCheckbox? {
         for subview in view.subviews {
-            if let button = subview as? NSButton ?? button(in: subview) { return button }
+            if let found = subview as? RowCheckbox ?? checkbox(in: subview) { return found }
         }
         return nil
     }
 
-    private func shown(_ choice: Choice) throws -> (NSWindow, NSButton) {
+    private func shown(_ choice: Choice) throws -> (NSWindow, RowCheckbox) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.titled], backing: .buffered, defer: true
@@ -38,7 +43,7 @@ struct NativeCheckboxTests {
         let host = NSHostingView(rootView: Row(choice: choice))
         window.contentView = host
         window.layoutIfNeeded()
-        return (window, try #require(button(in: host)))
+        return (window, try #require(checkbox(in: host)))
     }
 
     private func settle(_ window: NSWindow, until isDone: () -> Bool) async throws {
@@ -50,17 +55,17 @@ struct NativeCheckboxTests {
 
     @Test func theCheckmarkChangesOnceSwiftUIHasFinishedUpdating() async throws {
         let choice = Choice()
-        let (window, button) = try shown(choice)
+        let (window, checkbox) = try shown(choice)
         var stacks: [[String]] = []
-        let watch = try #require(button.cell).observe(\.state) { _, _ in
+        let watch = checkbox.observe(\.state) { _, _ in
             MainActor.assumeIsolated { stacks.append(Thread.callStackSymbols) }
         }
         defer { watch.invalidate() }
 
         choice.isOn = true
-        try await settle(window) { button.state == .on }
+        try await settle(window) { checkbox.state == .on }
         choice.isOn = false
-        try await settle(window) { button.state == .off }
+        try await settle(window) { checkbox.state == .off }
 
         #expect(stacks.count == 2)
         #expect(!stacks.joined().contains { $0.contains("AttributeGraph") })
@@ -69,20 +74,19 @@ struct NativeCheckboxTests {
     @Test func aStateWaitsForTheNextLayoutAndTheLastOneAskedForIsShown() {
         let host = NativeCheckbox.Host()
         host.show(.on)
-        #expect(host.button.state == .off)
+        #expect(host.checkbox.state == .off)
         host.show(.mixed)
         host.layout()
-        #expect(host.button.state == .mixed)
-        #expect(host.button.allowsMixedState)
+        #expect(host.checkbox.state == .mixed)
     }
 
     @Test func aLayoutLeavesWhatAClickChangedAlone() {
         let host = NativeCheckbox.Host()
         host.show(.on)
         host.show(.off)
-        host.button.state = .on
+        host.checkbox.state = .on
         host.layout()
-        #expect(host.button.state == .on)
+        #expect(host.checkbox.state == .on)
     }
 
     @Test func aNewCheckboxShowsItsStateFromTheStart() throws {
@@ -91,18 +95,38 @@ struct NativeCheckboxTests {
         #expect(try shown(on).1.state == .on)
         let mixed = Choice()
         mixed.isMixed = true
-        let (_, button) = try shown(mixed)
-        #expect(button.state == .mixed)
-        #expect(button.allowsMixedState)
+        #expect(try shown(mixed).1.state == .mixed)
     }
 
     @Test func aMixedCheckboxLeavesTheMixedStateWhenItGoes() async throws {
         let choice = Choice()
         choice.isMixed = true
-        let (window, button) = try shown(choice)
+        let (window, checkbox) = try shown(choice)
         choice.isMixed = false
         choice.isOn = true
-        try await settle(window) { button.state == .on }
-        #expect(!button.allowsMixedState)
+        try await settle(window) { checkbox.state == .on }
+    }
+
+    @Test func theCheckboxIsDrawnAgainWhenItsRowIsChosen() async throws {
+        let choice = Choice()
+        let (window, checkbox) = try shown(choice)
+        let row = NSTableRowView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+        let host = try #require(window.contentView)
+        window.contentView = row
+        row.addSubview(host)
+        func pixels() throws -> [UInt8] {
+            let bitmap = try #require(checkbox.bitmapImageRepForCachingDisplay(in: checkbox.bounds))
+            checkbox.cacheDisplay(in: checkbox.bounds, to: bitmap)
+            return Array(UnsafeBufferPointer(start: try #require(bitmap.bitmapData), count: bitmap.bytesPerPlane))
+        }
+        try await settle(window) { checkbox.subviews.isEmpty }
+        let before = try pixels()
+
+        row.isEmphasized = true
+        row.isSelected = true
+        choice.isItsRowChosen = true
+        try await settle(window) { choice.hasHeard }
+        window.layoutIfNeeded()
+        #expect(try pixels() != before)
     }
 }
