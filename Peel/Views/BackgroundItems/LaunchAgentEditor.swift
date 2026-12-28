@@ -8,14 +8,18 @@ struct LaunchAgentEditor: View {
     @Environment(BackgroundItemLibrary.self) private var backgroundItems
     @Environment(RemovalHistoryStore.self) private var history
     let item: BackgroundItem
-    @State private var file: LaunchAgentFile?
-    @State private var openingProblem: LaunchAgentFile.Problem?
-    @State private var opening = LongWait()
-    @State private var text = ""
+    let file: LaunchAgentFile
+    @State private var text: String
     /// Why the last Save changed nothing, shown until the text changes.
     @State private var savingProblem: LaunchAgentFile.Problem?
     @State private var isSaving = false
     @State private var isAskingToDiscard = false
+
+    init(item: BackgroundItem, file: LaunchAgentFile) {
+        self.item = item
+        self.file = file
+        _text = State(initialValue: file.text)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -34,17 +38,7 @@ struct LaunchAgentEditor: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if file != nil {
-                    PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
-                } else {
-                    ZStack {
-                        if opening.isSaid {
-                            PageProgress()
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .motion(.step, value: opening.isSaid)
-                }
+                PlainTextEditor(text: $text, label: String(localized: "Contents of \(file.url.lastPathComponent)"))
                 if let problem = shownProblem {
                     StatusLabel(title: Text(verbatim: problem))
                         .font(.callout)
@@ -61,25 +55,21 @@ struct LaunchAgentEditor: View {
             Button("Discard Changes", role: .destructive) { dismiss() }
             Button("Keep Editing", role: .cancel) {}
         }
-        .task { await open() }
         .onChange(of: text) { savingProblem = nil }
     }
 
-    private var fileName: String { item.plistURL?.lastPathComponent ?? item.label }
-
-    static func asksBeforeClosing(_ text: String, editing file: LaunchAgentFile?) -> Bool {
-        file.map { text != $0.text } ?? false
+    static func asksBeforeClosing(_ text: String, editing file: LaunchAgentFile) -> Bool {
+        text != file.text
     }
 
     private var shownProblem: String? {
-        if let openingProblem { return openingProblem.explanation(label: item.label, url: item.plistURL) }
-        if let savingProblem { return savingProblem.explanation(label: item.label, url: item.plistURL) }
-        guard let file, text != file.text else { return nil }
+        if let savingProblem { return savingProblem.explanation(label: item.label, url: file.url) }
+        guard text != file.text else { return nil }
         return file.problem(in: text)?.explanation(label: item.label, url: file.url)
     }
 
     private var canSave: Bool {
-        guard let file, text != file.text, file.problem(in: text) == nil else { return false }
+        guard text != file.text, file.problem(in: text) == nil else { return false }
         return !isSaving && history.mayMove && !backgroundItems.runningActionItemIDs.contains(item.id)
     }
 
@@ -96,32 +86,17 @@ struct LaunchAgentEditor: View {
                 .buttonStyle(.bordered)
                 .keyboardShortcut(.cancelAction)
                 .disabled(isSaving)
-            if file != nil {
-                // Not the default action, so Return in the text never saves.
-                Button("Save") { save() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut("s", modifiers: .command)
-                    .disabled(!canSave)
-            }
+            // Not the default action, so Return in the text never saves.
+            Button("Save") { save() }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(!canSave)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
     }
 
-    private func open() async {
-        opening.begins()
-        defer { opening.ends() }
-        switch await LaunchAgentFile.open(item) {
-        case .success(let opened):
-            text = opened.text
-            file = opened
-        case .failure(let problem):
-            openingProblem = problem
-        }
-    }
-
     private func save() {
-        guard let file else { return }
         let text = text
         isSaving = true
         Task {

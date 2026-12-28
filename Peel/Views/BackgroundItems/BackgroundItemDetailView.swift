@@ -11,7 +11,8 @@ struct BackgroundItemDetailView: View {
     @Environment(\.openSettings) private var openSettings
     @State private var isConfirmingTrash = false
     @State private var isConfirmingDisable = false
-    @State private var isEditing = false
+    @State private var isOpening = false
+    @State private var editing: Editing?
     let item: BackgroundItem
 
     var body: some View {
@@ -144,8 +145,8 @@ struct BackgroundItemDetailView: View {
                             .helpWhereCut(Text(verbatim: plist.fullPath))
                         if item.canBeEdited {
                             // On the busy timing, so a quick action doesn't flash it.
-                            BusyShown(isBusy: isBusy) { isShown in
-                                Button("Edit…") { isEditing = true }
+                            BusyShown(isBusy: isBusy || isOpening) { isShown in
+                                Button("Edit…") { Task { await edit() } }
                                     .controlSize(.small)
                                     .disabled(isShown || !history.mayMove)
                             }
@@ -349,8 +350,8 @@ struct BackgroundItemDetailView: View {
         .groupedForm()
         .navigationTitle(item.label)
         .toolbar(removing: .title)
-        .sheet(isPresented: $isEditing) {
-            LaunchAgentEditor(item: item)
+        .sheet(item: $editing) { editing in
+            LaunchAgentEditor(item: item, file: editing.file)
         }
         .confirmationDialog(Text("Move \(item.plistURL?.lastPathComponent ?? item.label) to the Trash?"), isPresented: $isConfirmingTrash) {
             Button("Move to Trash") {
@@ -388,6 +389,19 @@ struct BackgroundItemDetailView: View {
                 Text(verbatim: warning)
             }
         }
+    }
+
+    private struct Editing: Identifiable {
+        let id = UUID()
+        let file: LaunchAgentFile
+    }
+
+    /// Opens the file before its editor, which then shows its text from the first frame.
+    private func edit() async {
+        guard !isOpening else { return }
+        isOpening = true
+        defer { isOpening = false }
+        editing = await backgroundItems.fileToEdit(of: item).map { Editing(file: $0) }
     }
 
     typealias MakersStep = (name: String, uninstaller: MakersUninstaller, isForWhatIsLeft: Bool)

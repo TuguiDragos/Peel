@@ -365389,6 +365389,7 @@
       }
     },
     "zsh shows this prompt once it reads the settings of Peel." : {},
+    "“%@” could not be opened." : {},
     "“%@” couldn’t be disabled." : {
       "localizations" : {
         "cs" : {

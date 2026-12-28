@@ -1240,6 +1240,8 @@ Every change is below, in detail.
   Unknown.
 - A file whose label launchd runs as a job added without a file, as `launchctl submit` adds one, says so, instead of
   saying that another file with this name is loaded.
+- When Peel cannot open the file of an agent, an alert says why. Edit… opened a sheet that was empty but for the reason
+  at its foot.
 - The page no longer scans without end while macOS does not answer whether System Settings lets a job run. Such a job
   shows Unknown and is not started, and Peel says why.
 - A job that starts its program through `open` or a shell's command says Nothing left to run once what it starts is

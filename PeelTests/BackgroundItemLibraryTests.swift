@@ -108,7 +108,6 @@ struct BackgroundItemLibraryTests {
 
         #expect(LaunchAgentEditor.asksBeforeClosing("<plist/>zz", editing: file))
         #expect(!LaunchAgentEditor.asksBeforeClosing("<plist/>", editing: file))
-        #expect(!LaunchAgentEditor.asksBeforeClosing("", editing: nil))
     }
 
     @Test(.untilItIsAHang) func aJobStillStoppingIsReadAgainOnceItsProcessEnds() async throws {
@@ -258,6 +257,31 @@ struct BackgroundItemLibraryTests {
         runsAtLoad: nil, keepsAlive: nil, ownerBundleIdentifier: nil, ownerName: nil, ownerURL: nil, isOrphan: false,
         state: .running(pid: 7), isDisabled: false
     )
+
+    @Test func aFileThatCannotBeOpenedIsSaidInAnAlertAndHasNoEditor() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let label = "org.example.agent"
+        let url = madeUp.folder.appending(path: "\(label).plist")
+        let agent = BackgroundItem(
+            label: label, kind: .agent, source: .userLibrary, plistURL: url, program: "/usr/bin/true", runsAtLoad: nil,
+            keepsAlive: nil, ownerBundleIdentifier: nil, ownerName: nil, ownerURL: nil, isOrphan: false,
+            state: .notLoaded, isDisabled: false
+        )
+        let library = BackgroundItemLibrary(scan: { _, _, _ in BackgroundItems.Scan(items: [agent]) })
+
+        #expect(await library.fileToEdit(of: agent) == nil)
+        guard case .notOpened(label, url, .notThere)? = library.alerts.current else {
+            Issue.record("\(String(describing: library.alerts.current))")
+            return
+        }
+
+        library.dismissAlert()
+        let plist = ["Label": label, "Program": "/usr/bin/true"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: url)
+        #expect(await library.fileToEdit(of: agent)?.text.contains(label) == true)
+        #expect(library.alerts.current == nil)
+    }
 
     private func edited(_ agent: BackgroundItem) -> LaunchAgentFile {
         LaunchAgentFile(url: agent.plistURL!, label: agent.label, text: "", opened: FileIdentity(stat()), mode: 0o644)

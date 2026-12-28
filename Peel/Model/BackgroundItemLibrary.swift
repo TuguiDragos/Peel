@@ -198,6 +198,7 @@ final class BackgroundItemLibrary {
         case edited(label: String, reload: LaunchAgentFile.Reload, endsAtLogout: Bool)
         /// The old file is in the Trash, and the edited one isn't whole in its place.
         case notEdited(label: String, url: URL, problem: LaunchAgentFile.Problem)
+        case notOpened(label: String, url: URL?, problem: LaunchAgentFile.Problem)
         case stillStopping(label: String, exitTimeOut: Int?)
     }
 
@@ -216,6 +217,16 @@ final class BackgroundItemLibrary {
     static func alertAfterEnabling(_ item: BackgroundItem, listed: [BackgroundItem]?) -> ActionAlert? {
         guard let listed, !listed.contains(where: { $0.id == item.id }) else { return nil }
         return .enabledUntilLoaded(label: item.label, kind: item.kind)
+    }
+
+    /// The file of `item` for the editor, or nil once an alert says why it can't be opened.
+    func fileToEdit(of item: BackgroundItem) async -> LaunchAgentFile? {
+        switch await LaunchAgentFile.open(item) {
+        case .success(let file): return file
+        case .failure(let problem):
+            alerts.add(.notOpened(label: item.label, url: item.plistURL, problem: problem))
+            return nil
+        }
     }
 
     /// Saves `text` over the file of `item` that `file` opened, as a move to the Trash is made: the job is busy
