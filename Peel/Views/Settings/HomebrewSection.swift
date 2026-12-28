@@ -103,6 +103,7 @@ extension HomebrewChoice.Refusal {
     var reason: LocalizedStringResource {
         switch self {
         case .notBrew: "Choose the file called `brew`, in the bin folder of your Homebrew."
+        case .missing: "Nothing is at that place now"
         case .notAProgram: "It isn’t a program Peel can run."
         case .ownedByAnotherAccount: "Another account owns this `brew`"
         case .writableByEveryone: "Anyone on this Mac can change it, so Peel won’t run it."
@@ -118,6 +119,8 @@ extension HomebrewChoice.Refusal {
             "The account \(owner) owns it and could change what Peel runs, so Peel runs only a `brew` that your account or the system owns."
         case .ownedByAnotherAccount(nil):
             "That account could change what Peel runs, so Peel runs only a `brew` that your account or the system owns."
+        case .missing:
+            "If your Homebrew is on another disk, connect that disk. Otherwise choose its `brew` again, or use the usual places."
         case .unreadable: "It runs none until you choose it again or use the usual places."
         case .notBrew, .notAProgram, .writableByEveryone, .diskDidNotAnswer: nil
         }

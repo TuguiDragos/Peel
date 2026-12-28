@@ -55,6 +55,8 @@ struct SettingsTextTests {
         #expect(HomebrewChoice.Refusal.unreadable.reason.key == "Peel cannot read which `brew` you chose")
         #expect(HomebrewChoice.Refusal.unreadable.more?.key == "It runs none until you choose it again or use the usual places.")
         #expect(HomebrewChoice.Refusal.notAProgram.more == nil)
+        #expect(HomebrewChoice.Refusal.missing.reason.key == "Nothing is at that place now")
+        #expect(HomebrewChoice.Refusal.missing.more?.key == "If your Homebrew is on another disk, connect that disk. Otherwise choose its `brew` again, or use the usual places.")
     }
 
     @Test func removePeelsRefusalsSayTheStep() {

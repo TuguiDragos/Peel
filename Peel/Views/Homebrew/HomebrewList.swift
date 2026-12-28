@@ -737,7 +737,7 @@ struct HomebrewList: View {
             } description: {
                 VStack(spacing: 6) {
                     if let brew = chosen.brew {
-                        Text("Peel runs only the `brew` you chose in Settings, \(brew.abbreviatedPath), and that one can’t be run now.")
+                        Text("In Settings you chose \(brew.abbreviatedPath).")
                     }
                     chosen.refusal.explanation
                 }
@@ -750,7 +750,7 @@ struct HomebrewList: View {
             } description: {
                 VStack(spacing: 6) {
                     if let brew = refused.brew {
-                        Text("Homebrew’s `brew` is in \(brew.abbreviatedPath), and Peel doesn’t run it.")
+                        Text("Its `brew` is \(brew.abbreviatedPath).")
                     }
                     refused.refusal.explanation
                 }

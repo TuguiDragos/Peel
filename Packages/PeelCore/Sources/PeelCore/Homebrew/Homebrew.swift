@@ -960,7 +960,8 @@ public enum Homebrew {
             let looked = usualPlaces.map { (brew: $0, why: refusal($0)) }
             if let runs = looked.first(where: { $0.why == nil }) { return BrewToRun(executable: runs.brew) }
             // A place with no `brew` in it is no Homebrew.
-            return BrewToRun(refused: looked.first { $0.why != .notAProgram }.flatMap { brew, why in
+            let refused = looked.first { $0.why != .missing && $0.why != .notAProgram }
+            return BrewToRun(refused: refused.flatMap { brew, why in
                 why.map { HomebrewChoice.Unrunnable(brew: brew, refusal: $0) }
             })
         }

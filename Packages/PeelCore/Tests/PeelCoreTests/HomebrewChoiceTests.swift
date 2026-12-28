@@ -21,6 +21,7 @@ struct HomebrewChoiceTests {
         #expect(HomebrewChoice.refusal(of: try program("opt/brew/bin/python3", in: directory)) == .notBrew)
         #expect(HomebrewChoice.refusal(of: try program("plain/brew", in: directory, mode: 0o644)) == .notAProgram)
         #expect(HomebrewChoice.refusal(of: try directory.directory("folder/brew")) == .notAProgram)
+        #expect(HomebrewChoice.refusal(of: directory.url.appending(path: "gone/bin/brew")) == .missing)
         #expect(HomebrewChoice.refusal(of: try program("open/brew", in: directory, mode: 0o757)) == .writableByEveryone)
         #expect(HomebrewChoice.refusal(of: brew, user: getuid() + 1) == .ownedByAnotherAccount(owner: NSUserName()))
     }

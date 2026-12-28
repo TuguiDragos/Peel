@@ -91687,6 +91687,7 @@
     },
     "Homebrew’s `brew` is in %@, and Peel doesn’t run it." : {
       "comment" : "On the Homebrew page when the brew program where Homebrew installs itself belongs to another account of the Mac, or anyone can change it. %@ is its path, such as /opt/homebrew/bin/brew. A line under it says why. Keep `brew` as it is.",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -94548,6 +94549,7 @@
         }
       }
     },
+    "If your Homebrew is on another disk, connect that disk. Otherwise choose its `brew` again, or use the usual places." : {},
     "Image Units" : {
       "localizations" : {
         "cs" : {
@@ -94972,6 +94974,7 @@
         }
       }
     },
+    "In Settings you chose %@." : {},
     "In Use" : {
       "localizations" : {
         "cs" : {
@@ -115436,6 +115439,7 @@
         }
       }
     },
+    "Its `brew` is %@." : {},
     "Its app added it without a file" : {
       "localizations" : {
         "cs" : {
@@ -169219,6 +169223,7 @@
         }
       }
     },
+    "Nothing is at that place now" : {},
     "Nothing is installed with Homebrew yet. Tools and apps you install with it will appear here." : {
       "localizations" : {
         "cs" : {
@@ -210947,6 +210952,7 @@
     },
     "Peel runs only the `brew` you chose in Settings, %@, and that one can’t be run now." : {
       "comment" : "Under the title of the same name on the Homebrew page. %@ is the path of the brew program they chose, such as ~/brew/bin/brew. A second line under it says why it can't be run. Keep `brew` as it is.",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -9,6 +9,8 @@ import PeelPrivileged
 public struct HomebrewChoice: Sendable {
     public enum Refusal: Sendable, Equatable {
         case notBrew
+        /// Nothing is at its place, as while the disk it is on is not connected.
+        case missing
         case notAProgram
         /// Another account, `owner` by its short name when it has one, could change what it runs.
         case ownedByAnotherAccount(owner: String?)
@@ -108,9 +110,8 @@ public struct HomebrewChoice: Sendable {
         guard !brew.leadsToASilentDiskNow else { return .diskDidNotAnswer }
         let path = brew.path(percentEncoded: false)
         var info = stat()
-        guard stat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, access(path, X_OK) == 0 else {
-            return .notAProgram
-        }
+        guard stat(path, &info) == 0 else { return [ENOENT, ENOTDIR].contains(errno) ? .missing : .notAProgram }
+        guard info.st_mode & S_IFMT == S_IFREG, access(path, X_OK) == 0 else { return .notAProgram }
         guard info.st_uid == user || info.st_uid == 0 else {
             return .ownedByAnotherAccount(owner: AccountRecord.field(of: info.st_uid) { $0.pw_name })
         }

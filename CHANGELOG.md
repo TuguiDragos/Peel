@@ -914,6 +914,9 @@ Every change is below, in detail.
   Upgrade All, and beside Move to Trash on the page of a plug-in. It never showed, so nothing said what was running.
 - The command that gives Homebrew back to your account stands in a frame of its own, with Copy, above the lists and on
   the page of a package. It was broken over the lines of the sentence that asked for it.
+- The message about a `brew` that Peel does not run gives its place and the reason, each once. When nothing is at the
+  place you chose in Settings, as while its disk is not connected, the message says that, and no longer that the file
+  there is no program.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

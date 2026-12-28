@@ -248,7 +248,7 @@ import Testing
         try JSONEncoder().encode("/org.example/bin/brew").write(to: choice)
 
         let none = HomebrewChoice.$standIn.withValue(choice) { HomebrewLibrary() }
-        #expect(none.brew.unrunnableChoice?.refusal == .notAProgram)
+        #expect(none.brew.unrunnableChoice?.refusal == .missing)
         #expect(!HomebrewList.offersSearch(in: none, defaults: made.defaults))
 
         let one = Homebrew.$standIn.withValue(URL(filePath: "/org.example/bin/brew")) { HomebrewLibrary() }

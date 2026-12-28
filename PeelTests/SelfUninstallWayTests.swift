@@ -55,6 +55,7 @@ struct SelfUninstallWayTests {
     @Test func aCopyNoHomebrewInstalledIsRemovedWithRemovePeelOnceTheChosenOneCanBeLookedInto() {
         #expect(SelfUninstall.way(origin: nil) == .removePeel)
         #expect(SelfUninstall.way(origin: nil, unrunnable: .notAProgram) == .removePeel)
+        #expect(SelfUninstall.way(origin: nil, unrunnable: .missing) == .removePeel)
         #expect(SelfUninstall.way(origin: nil, unrunnable: .unreadable) == .notKnown(.unreadable))
         #expect(SelfUninstall.way(origin: nil, unrunnable: .diskDidNotAnswer) == .notKnown(.diskDidNotAnswer))
     }
