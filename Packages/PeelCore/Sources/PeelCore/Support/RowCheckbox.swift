@@ -138,6 +138,11 @@ public final class RowCheckbox: NSControl {
         copy.isHidden = layer.isHidden
         copy.masksToBounds = layer.masksToBounds
         copy.opacity = layer.opacity
+        copy.allowsGroupOpacity = layer.allowsGroupOpacity
+        copy.shouldRasterize = layer.shouldRasterize
+        copy.rasterizationScale = layer.rasterizationScale
+        copy.allowsEdgeAntialiasing = layer.allowsEdgeAntialiasing
+        copy.edgeAntialiasingMask = layer.edgeAntialiasingMask
         copy.backgroundColor = layer.backgroundColor
         copy.cornerRadius = layer.cornerRadius
         copy.cornerCurve = layer.cornerCurve
@@ -149,8 +154,8 @@ public final class RowCheckbox: NSControl {
         return copy
     }
 
-    /// Nil for a layer that draws in a way of its own, as a gradient does, or that may: one of AppKit's own kinds that
-    /// holds no other layer.
+    /// An empty layer of the same kind, or nil when this one may draw by itself: a gradient does, and so may a kind of
+    /// AppKit's own, unless it holds other layers.
     private static func emptyLayer(like layer: CALayer) -> CALayer? {
         var kind: AnyClass = type(of: layer)
         if kind == CALayer.self { return CALayer() }

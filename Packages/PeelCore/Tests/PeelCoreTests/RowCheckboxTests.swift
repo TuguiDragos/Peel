@@ -178,6 +178,21 @@ final class RowCheckboxTests {
         #expect((RowCheckbox.copy(of: shape) as? CAShapeLayer)?.fillRule == .evenOdd)
     }
 
+    @Test func aCopyIsCompositedAsItsLayerIs() throws {
+        let layer = CALayer()
+        layer.allowsGroupOpacity.toggle()
+        layer.shouldRasterize.toggle()
+        layer.rasterizationScale = 3
+        layer.allowsEdgeAntialiasing.toggle()
+        layer.edgeAntialiasingMask = .layerTopEdge
+        let copy = try #require(RowCheckbox.copy(of: layer))
+
+        #expect(copy.allowsGroupOpacity == layer.allowsGroupOpacity)
+        #expect(copy.shouldRasterize == layer.shouldRasterize && copy.rasterizationScale == 3)
+        #expect(copy.allowsEdgeAntialiasing == layer.allowsEdgeAntialiasing)
+        #expect(copy.edgeAntialiasingMask == .layerTopEdge)
+    }
+
     private static var blur: Any { CIFilter(name: "CIGaussianBlur") as Any }
 
     @Test(arguments: [
