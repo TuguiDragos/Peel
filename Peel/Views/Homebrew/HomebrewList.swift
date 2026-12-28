@@ -663,9 +663,8 @@ struct HomebrewList: View {
         homebrew.runningCommand != nil || homebrew.isForgetting || homebrew.isScanning
     }
 
-    /// The packages for the Formulae and Casks sections. Outdated and retired packages, and casks whose apps are
-    /// gone, have their own sections above, so they are left out here, except while those are hidden: during a search,
-    /// and until Homebrew has its own definitions.
+    /// The packages under Formulae and Casks. Those a section above lists, outdated, retired, or gone, are left out
+    /// unless those sections are hidden: during a search, and until Homebrew has its own definitions.
     private var listed: [HomebrewPackage] {
         guard searchText.isEmpty, !homebrew.needsDefinitions else { return filteredPackages }
         return (homebrew.packages ?? []).filter {

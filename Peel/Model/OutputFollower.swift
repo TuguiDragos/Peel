@@ -1,9 +1,8 @@
 import Foundation
 import PeelCore
 
-/// Shows the last lines a running command wrote, at most ten times a second: a long upgrade writes thousands of lines,
-/// and showing all of it on every piece would cost more with each piece. The end of a burst shows a tenth of a second
-/// after the piece shown before it, since a command that then goes quiet brings no other piece to show it with.
+/// Shows the last lines a running command wrote, at most ten times a second, since a long upgrade writes thousands.
+/// The end of a burst shows by itself a moment later, as the command may then write nothing for a while.
 final class OutputFollower {
     private var written = Data()
     private var shownAt = ContinuousClock.now - pause

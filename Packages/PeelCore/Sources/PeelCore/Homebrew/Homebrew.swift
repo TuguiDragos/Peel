@@ -1747,7 +1747,7 @@ public enum Homebrew {
         return report
     }
 
-    /// The messages Homebrew wrote but one that lists exactly `formulae`, which the report names itself.
+    /// What Homebrew warned of, without the message that only lists `formulae`: the report names those.
     static func caveats(in warnings: String, besidesThoseAbout formulae: [String]) -> String {
         var messages: [[Substring]] = [[]]
         for line in warnings.split(separator: "\n", omittingEmptySubsequences: false) {

@@ -177,8 +177,7 @@ private struct ScanStateModifier<Message: View, Skeleton: View>: ViewModifier {
 }
 
 /// What stands in for a list once its scan is long: its skeleton, or a bar where the skeleton would draw nothing,
-/// while macOS asks the person about their files, since the scan stands still until they answer, and while Homebrew
-/// updates, which reads no list.
+/// while a question of macOS about files waits for an answer, and while Homebrew updates, which reads no list.
 struct ScanSign<Skeleton: View>: View {
     @Environment(HomeModel.self) private var home
     let work: ScanWork
