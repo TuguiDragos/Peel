@@ -855,19 +855,10 @@ final class HomebrewLibrary {
     ) async -> CommandResult {
         progress = ""
         let (pieces, sink) = AsyncStream.makeStream(of: Data.self)
-        // The page shows the last lines, at most ten times a second: a long upgrade writes thousands of lines, and
-        // showing all of it on every piece would cost more with each piece.
         let shown = Task {
-            var written = Data()
-            var shownAt = ContinuousClock.now - .seconds(1)
-            for await piece in pieces {
-                written.append(piece)
-                guard ContinuousClock.now - shownAt >= .milliseconds(100) else { continue }
-                progress = OutputTail.lastLines(of: written, count: 400)
-                shownAt = .now
-            }
-            progress = OutputTail.lastLines(of: written, count: 400)
-            return String(decoding: written, as: UTF8.self)
+            let output = OutputFollower { self.progress = $0 }
+            for await piece in pieces { output.add(piece) }
+            return output.finish()
         }
         let outcome: Result<String, Homebrew.CommandFailure>
         do {

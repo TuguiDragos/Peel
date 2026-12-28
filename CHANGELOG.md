@@ -919,6 +919,8 @@ Every change is below, in detail.
   there is no program.
 - What brew doctor found reads in whole sentences. Homebrew breaks its lines for Terminal, and the page showed each
   piece as a paragraph of its own.
+- While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
+  stay at the first of them for minutes, until Homebrew wrote again.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.
