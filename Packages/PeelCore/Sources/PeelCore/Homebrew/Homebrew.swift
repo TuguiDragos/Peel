@@ -1019,15 +1019,30 @@ public enum Homebrew {
         return isTheOnlyOne ? "brew" : path.wordForTheShell
     }
 
-    /// The `brew` whose Caskroom holds the folder of the cask `token`, the chosen one before the usual ones.
+    /// The `brew` that counts the cask `token` as installed, the chosen one before the usual ones.
     static func brew(
         holding token: String, chosen: URL? = HomebrewChoice().load(),
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> URL? {
-        prefixes(chosen: chosen, root: root).first { prefix in
-            var info = stat()
-            return lstat(prefix.appending(path: "Caskroom/\(token)").path(percentEncoded: false), &info) == 0
-        }.map { $0.appending(path: "bin/brew") }
+        prefixes(chosen: chosen, root: root).first { isInstalled(caskAt: $0.appending(path: "Caskroom/\(token)")) }
+            .map { $0.appending(path: "bin/brew") }
+    }
+
+    /// Whether Homebrew counts the cask with this folder in a Caskroom as installed, without which `brew uninstall`
+    /// refuses it: the newest folder of its metadata holds its definition (`cask_installed_caskfile`, `caskroom.rb`).
+    private static func isInstalled(caskAt folder: URL) -> Bool {
+        let newest = entries(of: folder.appending(path: ".metadata")).flatMap(entries)
+            .max { $0.lastPathComponent < $1.lastPathComponent }
+        guard let definitions = newest?.appending(path: "Casks") else { return false }
+        return ["json", "internal.json", "rb"].contains {
+            let definition = definitions.appending(path: "\(folder.lastPathComponent).\($0)")
+            return FileManager.default.fileExists(atPath: definition.path(percentEncoded: false))
+        }
+    }
+
+    private static func entries(of folder: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? [])
+            .filter { !$0.hasPrefix(".") }.map { folder.appending(path: $0) }
     }
 
     /// The `brew` that installed an app, and the cask the app came from.
@@ -1042,19 +1057,14 @@ public enum Homebrew {
         of app: URL, chosen: URL? = HomebrewChoice().load(),
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> Origin? {
-        let manager = FileManager.default
-        let entries = { (folder: URL) in
-            ((try? manager.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? [])
-                .map { folder.appending(path: $0) }
-        }
         let place = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(app))
         for prefix in prefixes(chosen: chosen, root: root) {
             let brew = prefix.appending(path: "bin/brew")
-            guard manager.isExecutableFile(atPath: brew.path(percentEncoded: false)) else { continue }
-            let cask = entries(prefix.appending(path: "Caskroom")).first { cask in
-                entries(cask).flatMap(entries).contains {
+            guard FileManager.default.isExecutableFile(atPath: brew.path(percentEncoded: false)) else { continue }
+            let cask = entries(of: prefix.appending(path: "Caskroom")).first { cask in
+                entries(of: cask).flatMap(entries).contains {
                     $0.isSymbolicLink && $0.leadsToInTheEnd.map(PathPattern.comparablePath) == place
-                }
+                } && isInstalled(caskAt: cask)
             }
             if let cask { return Origin(brew: brew, token: cask.lastPathComponent) }
         }

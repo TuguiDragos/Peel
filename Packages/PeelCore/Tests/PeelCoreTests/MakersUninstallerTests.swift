@@ -878,14 +878,15 @@ import Testing
 
     @Test func saysHomebrewInstalledAProductOnlyWhenItsCaskroomHoldsTheCask() throws {
         let directory = try TemporaryDirectory()
-        try directory.directory("Caskroom/vagrant")
+        try directory.file("Caskroom/vagrant/.metadata/2.4.9/20261128090000.000/Casks/vagrant.json")
+        try directory.directory("Caskroom/a-folder-left-behind")
         let brew = directory.url.appending(path: "bin/brew")
 
         let found = Homebrew.$standIn.withValue(brew) {
-            ["vagrant", "flox"].map(MakersUninstaller.brewThatMayHaveInstalled)
+            ["vagrant", "a-folder-left-behind", "flox"].map(MakersUninstaller.brewThatMayHaveInstalled)
         }
 
-        #expect(found == ["brew", nil])
+        #expect(found == ["brew", nil, nil])
     }
 
     @Test func leavesAWSVPNClientToHomebrewOrToItsUninstaller() {

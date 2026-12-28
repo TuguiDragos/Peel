@@ -106,8 +106,7 @@ struct HomebrewChoiceTests {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("Applications/Peel.app")
         let chosen = try program("nas/brew/bin/brew", in: directory)
-        let version = try directory.directory("nas/brew/Caskroom/peel/1.4.1")
-        try FileManager.default.createSymbolicLink(at: version.appending(path: "Peel.app"), withDestinationURL: app)
+        try install(app, as: "peel", in: directory.url.appending(path: "nas/brew/Caskroom"))
         let found = {
             [
                 Homebrew.brew(holding: "peel", chosen: chosen, root: directory.url),
@@ -173,8 +172,9 @@ struct HomebrewChoiceTests {
 
     @Test func tellsFromTheirCaskroomsWhichHomebrewInstalledACask() throws {
         let directory = try TemporaryDirectory()
-        try directory.directory("opt/homebrew/Caskroom/git-credential-manager")
-        try directory.directory("usr/local/Caskroom/another-app")
+        try directory.file("opt/homebrew/Caskroom/git-credential-manager/\(definition(of: "git-credential-manager"))")
+        try directory.file("usr/local/Caskroom/another-app/\(definition(of: "another-app"))")
+        try directory.directory("opt/homebrew/Caskroom/another-app/2.0")
         let brew = { (cask: String) in Homebrew.brew(holding: cask, chosen: nil, root: directory.url) }
         #expect(brew("git-credential-manager") == directory.url.appending(path: "opt/homebrew/bin/brew"))
         #expect(brew("another-app") == directory.url.appending(path: "usr/local/bin/brew"))
@@ -187,11 +187,6 @@ struct HomebrewChoiceTests {
         func origin(_ app: URL, _ chosen: URL?) -> Homebrew.Origin? {
             Homebrew.origin(of: app, chosen: chosen, root: folder)
         }
-        func install(_ app: URL, in caskroom: String) throws {
-            let version = folder.appending(path: caskroom)
-            try FileManager.default.createDirectory(at: version, withIntermediateDirectories: true)
-            try FileManager.default.createSymbolicLink(at: version.appending(path: "Peel.app"), withDestinationURL: app)
-        }
         let usual = try directory.directory("Applications/Peel.app")
         let elsewhere = try directory.directory("home/Apps/Peel.app")
         for prefix in ["opt/homebrew", "usr/local", "opt/brew"] {
@@ -201,18 +196,58 @@ struct HomebrewChoiceTests {
         #expect(origin(usual, nil) == nil)
 
         // Without its `brew`, a Caskroom is only a folder that was left behind.
-        try install(usual, in: "opt/homebrew/Caskroom/peel/1.4.1")
+        try install(usual, as: "peel", in: folder.appending(path: "opt/homebrew/Caskroom"))
         #expect(origin(usual, nil) == nil)
 
-        try install(usual, in: "usr/local/Caskroom/peel/1.4.1")
+        try install(usual, as: "peel", in: folder.appending(path: "usr/local/Caskroom"))
         #expect(origin(usual, nil) == Homebrew.Origin(brew: second, token: "peel"))
         #expect(origin(elsewhere, nil) == nil)
 
         let chosen = try program("opt/brew/bin/brew", in: directory)
-        try install(elsewhere, in: "opt/brew/Caskroom/peel-elsewhere/1.4.1")
+        try install(elsewhere, as: "peel-elsewhere", in: folder.appending(path: "opt/brew/Caskroom"))
         #expect(origin(elsewhere, nil) == nil)
         #expect(origin(elsewhere, chosen) == Homebrew.Origin(brew: chosen, token: "peel-elsewhere"))
         #expect(origin(usual, chosen) == Homebrew.Origin(brew: second, token: "peel"))
+    }
+
+    /// `Caskroom.cask_installed_caskfile` reads the newest folder of a cask's metadata and no other.
+    @Test func aLinkWithoutTheDefinitionHomebrewKnowsACaskByIsNoInstalledCask() throws {
+        let directory = try TemporaryDirectory()
+        let brew = try program("opt/homebrew/bin/brew", in: directory)
+        let app = try directory.directory("Applications/Peel.app")
+        let caskroom = directory.url.appending(path: "opt/homebrew/Caskroom")
+        try install(app, as: "peel", in: caskroom)
+        let found = {
+            [
+                Homebrew.origin(of: app, chosen: nil, root: directory.url)?.brew,
+                Homebrew.brew(holding: "peel", chosen: nil, root: directory.url),
+            ]
+        }
+        #expect(found() == [brew, brew])
+
+        try directory.directory("opt/homebrew/Caskroom/peel/.metadata/1.4.2/20261228090000.000/Casks")
+        #expect(found() == [nil, nil], "an upgrade that never finished left only its folder")
+
+        try directory.file("opt/homebrew/Caskroom/peel/.metadata/1.4.2/20261228090000.000/Casks/peel.internal.json")
+        #expect(found() == [brew, brew])
+
+        try FileManager.default.createSymbolicLink(
+            at: caskroom.appending(path: "a-name-before"), withDestinationURL: caskroom.appending(path: "peel")
+        )
+        #expect(Homebrew.origin(of: app, chosen: nil, root: directory.url)?.token == "peel")
+    }
+
+    private func definition(of cask: String) -> String { ".metadata/1.4.1/20261128090000.000/Casks/\(cask).json" }
+
+    /// What `brew install --cask` leaves in the Caskroom: a link in place of the app, and the definition of the cask.
+    private func install(_ app: URL, as cask: String, in caskroom: URL) throws {
+        let version = caskroom.appending(path: "\(cask)/1.4.1")
+        let definition = caskroom.appending(path: "\(cask)/\(definition(of: cask))")
+        for folder in [version, definition.deletingLastPathComponent()] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try Data().write(to: definition)
+        try FileManager.default.createSymbolicLink(at: version.appending(path: "Peel.app"), withDestinationURL: app)
     }
 
     @Test func runsTheChosenBrewAndFindsItsOwnPrograms() throws {
