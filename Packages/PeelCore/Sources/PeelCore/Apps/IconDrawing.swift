@@ -39,6 +39,16 @@ public struct IconDrawing: Sendable {
         }
     }
 
+    /// Draws the icon of each of `apps` on a thread of its own, for no longer than `budget`. No image is kept: the one
+    /// a row holds finds the drawing made.
+    public func draw(apps: [URL], within budget: TimeInterval) async {
+        _ = await SlowRead.answer(within: budget, quality: .userInitiated) { isGivenUp in
+            for app in apps where !isGivenUp() && AppInspector.isOnAnOwnDisk(app) {
+                autoreleasepool { draw(AppInspector.icon(ofAppAt: app)) }
+            }
+        }
+    }
+
     /// Whether only an ending that means nothing sets a folder apart, such as the Chrome of com.google.Chrome. macOS
     /// shows it as any folder, yet draws its icon again for each such ending.
     public static func looksLikeAnyFolder(_ url: URL) -> Bool {

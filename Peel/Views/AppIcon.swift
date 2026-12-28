@@ -125,6 +125,13 @@ enum IconCache {
         await apps.keep(urls.filter(\.isNamedAsAnApp))
     }
 
+    /// Draws the icons of apps for the rows of a table while its page scans. macOS can take half a second to draw one
+    /// anew, which a row would wait for on the main thread.
+    @concurrent
+    static func draw(apps: [URL]) async {
+        await IconDrawing(sides: [AppIcon.inATable]).draw(apps: apps, within: FileSize.budget)
+    }
+
     /// Builds and draws the icons of files, `side` points wide, before a list shows them. The list waits no longer than
     /// a second, and its rows draw what is left.
     @concurrent

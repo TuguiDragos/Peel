@@ -79,6 +79,11 @@ public struct Uninstallation: Sendable {
                 removedElsewhere: await RemovedElsewhere.of(app, asking: systemExtensions)
             )
         }
+        // `pkgutil` takes about as long as the search of the folders, and neither needs the other.
+        async let receiptFiles = receiptLeftovers(
+            for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
+            environment: environment, keepers: scanner.keepers, pkgutil: answers.answer
+        )
         let given = rivals
         let rivals = if let given { given } else { await scanner.rivals(installedApps: installedApps) }
         let isAppInTheTrash = TrashService.isInsideATrash(app.url, home: environment.homeDirectory)
@@ -97,12 +102,7 @@ public struct Uninstallation: Sendable {
             )
             scan = naming(whatWasLeftUnreadBy: evidence, in: scan, exclusions: exclusions, environment: environment)
         }
-        scan = scan.adding(
-            await receiptLeftovers(
-                for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
-                environment: environment, keepers: scanner.keepers, pkgutil: answers.answer
-            )
-        )
+        scan = scan.adding(await receiptFiles)
         scan = scan.adding(
             await leftoversOfManagedAreas(
                 of: app, matcher: matcher, exclusions: exclusions, environment: environment,

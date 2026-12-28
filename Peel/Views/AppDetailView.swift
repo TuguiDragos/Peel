@@ -93,11 +93,8 @@ struct AppDetailView: View {
             // As Peel starts, the page waits until Homebrew was asked what it installed, or it would say one total
             // and then another.
             guard homebrew.hasLookedForEvidence else { return }
-            // Arrowing down the list puts a page on screen for every row passed. The wait means a row left
-            // this quickly never starts its scan.
-            try? await Task.sleep(for: .milliseconds(150))
             // A scan stopped with nothing found waits for Scan Again, whatever arrives meanwhile.
-            guard !Task.isCancelled, !(plan.scan == nil && plan.scanRun.wasStopped) else { return }
+            guard !(plan.scan == nil && plan.scanRun.wasStopped) else { return }
             await rescan()
         }
         .rescanOnExclusionChange(scannedUnder: plan.exclusionsRevision) { await rescan() }

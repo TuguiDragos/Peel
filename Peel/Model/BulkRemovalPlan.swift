@@ -47,6 +47,7 @@ final class BulkRemovalPlan: UninstallPlan {
     private(set) var staying: Set<String> = []
 
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
+    private let drawingIcons: @Sendable ([URL]) async -> Void
     private let environment: SearchEnvironment
     private let defaults: UserDefaults
 
@@ -55,13 +56,15 @@ final class BulkRemovalPlan: UninstallPlan {
         choicesByHand: ChoicesByHand = ChoicesByHand(),
         environment: SearchEnvironment = .current,
         defaults: UserDefaults = PeelPreferences.store,
-        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
+        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
+        drawingIcons: @escaping @Sendable ([URL]) async -> Void = IconCache.draw(apps:)
     ) {
         self.apps = apps
         self.choicesByHand = choicesByHand
         self.environment = environment
         self.defaults = defaults
         self.systemExtensions = systemExtensions
+        self.drawingIcons = drawingIcons
     }
 
     /// The other copies of `app` that stay installed, which share its privacy permissions.
@@ -165,10 +168,12 @@ final class BulkRemovalPlan: UninstallPlan {
         let apps = apps
         let systemExtensions = systemExtensions
         let environment = environment
+        let drawingIcons = drawingIcons
         guard let (result, revision, inTheDock) = await scanRun.run({
             let revision = ExclusionsStore.shared.revision
             async let inTheDock = DockTiles().holding(apps.map(\.url))
-            return (await BulkUninstallation.prepare(
+            async let icons: Void = drawingIcons(apps.map(\.url))
+            let looked = (await BulkUninstallation.prepare(
                 apps,
                 installedApps: installedApps,
                 exclusions: ExclusionsStore.shared.exclusions,
@@ -177,6 +182,8 @@ final class BulkRemovalPlan: UninstallPlan {
                 systemExtensions: systemExtensions,
                 environment: environment
             ), revision, await inTheDock)
+            await icons
+            return looked
         }) else { return }
         exclusionsRevision = revision
         self.installedApps = installedApps

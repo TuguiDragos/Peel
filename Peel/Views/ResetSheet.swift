@@ -105,7 +105,7 @@ struct ResetSheet: View {
         }
         // A reset needs the app quit, so the sheet follows the apps that run. The workspace reports every change
         // to them through key-value observing, while it posts no notice for a menu bar or background app.
-        .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications)) { _ in
+        .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications, options: .new)) { _ in
             plan.refreshRunningState()
         }
     }

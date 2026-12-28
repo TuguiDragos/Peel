@@ -2063,6 +2063,36 @@ struct UninstallationTests {
         #expect(questions.keys.contains(["--volume", home.path(percentEncoded: false), "--pkgs-plist"]))
     }
 
+    @Test func asksPkgutilWhileItSearchesTheFolders() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: try directory.directory("home"),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        try directory.file("home/Library/Caches/org.example.app/data", bytes: 32)
+        let bundle = try directory.directory("root/Applications/Example.app")
+        let example = InstalledApp(url: bundle, bundleIdentifier: "org.example.app", name: "Example")
+        let asked = Atomic(false)
+        let askedInTime = Mutex<[Bool]>([])
+        let scanner = LeftoverScanner(environment: environment) { url in
+            let isAsked = try? await holds(within: .seconds(20)) { asked.load(ordering: .relaxed) }
+            askedInTime.withLock { $0.append(isAsked == true) }
+            return await FileSize.contents(of: url)
+        }
+
+        let plan = await Uninstallation.prepare(
+            example, installedApps: [example], exclusions: .none, casks: [], receipts: [], systemExtensions: { [] },
+            environment: environment, scanner: scanner, rivals: nil,
+            answers: PackageReceipts.Answers { _ in
+                asked.store(true, ordering: .relaxed)
+                return nil
+            }
+        )
+
+        #expect(plan.scan.leftovers.map(\.url.lastPathComponent) == ["org.example.app"])
+        #expect(askedInTime.withLock { $0 } == [true])
+    }
+
     @Test func offersNoReceiptWhenNoneNamesTheApp() async throws {
         let directory = try TemporaryDirectory()
         let environment = SearchEnvironment(

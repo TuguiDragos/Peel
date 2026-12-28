@@ -49,6 +49,7 @@ final class RemovalPlan: UninstallPlan {
     private let removedElsewhereInTheList: RemovedElsewhere?
     private let jobsKeptRunning: @Sendable ([URL]) async -> Set<pid_t>
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
+    private let drawingIcons: @Sendable ([URL]) async -> Void
     private let environment: SearchEnvironment
     private let defaults: UserDefaults
 
@@ -61,7 +62,8 @@ final class RemovalPlan: UninstallPlan {
         jobsKeptRunning: @escaping @Sendable ([URL]) async -> Set<pid_t> = {
             await RunningCopies.keptRunningByJobs(inside: $0)
         },
-        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
+        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
+        drawingIcons: @escaping @Sendable ([URL]) async -> Void = IconCache.draw(apps:)
     ) {
         self.app = app
         removedElsewhereInTheList = removedElsewhere
@@ -70,6 +72,7 @@ final class RemovalPlan: UninstallPlan {
         self.defaults = defaults
         self.jobsKeptRunning = jobsKeptRunning
         self.systemExtensions = systemExtensions
+        self.drawingIcons = drawingIcons
     }
 
     var scan: LeftoverScan? {
@@ -187,11 +190,13 @@ final class RemovalPlan: UninstallPlan {
         let app = app
         let systemExtensions = systemExtensions
         let environment = environment
+        let drawingIcons = drawingIcons
         guard let (result, bundle, installed, revision, roles, isInTheDock) = await scanRun.run({
             let revision = ExclusionsStore.shared.revision
             let exclusions = ExclusionsStore.shared.exclusions
             async let roles = DefaultApps.roles(of: app)
             async let isInTheDock = !(await DockTiles().holding([app.url])).isEmpty
+            async let icons: Void = drawingIcons([app.url])
             // The uninstall and the page ask `pkgutil` about the same app.
             let answers = PackageReceipts.Answers()
             let result = await Uninstallation.prepare(
@@ -204,7 +209,7 @@ final class RemovalPlan: UninstallPlan {
                 environment: environment,
                 answers: answers
             )
-            return (
+            let looked = (
                 result,
                 await Self.look(inside: app),
                 await Self.packageReceipts(of: app, exclusions: exclusions, answers: answers),
@@ -212,6 +217,8 @@ final class RemovalPlan: UninstallPlan {
                 await roles,
                 await isInTheDock
             )
+            await icons
+            return looked
         }) else { return }
         let isNew = uninstallation == nil
         uninstallation = result

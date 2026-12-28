@@ -1,6 +1,7 @@
 import AppKit
 @testable import Peel
 import PeelCore
+import SwiftUI
 import Synchronization
 import Testing
 
@@ -47,6 +48,49 @@ struct RemovalPlanTests {
 
         #expect(plan.removedElsewhere == nil)
         #expect(plan.selectedURLs.contains(url))
+    }
+
+    @Test(.untilItIsAHang, .holdsTheSkeletonShapes) func theScanOfAnAppStartsWithItsPage() async throws {
+        let madeUp = try await MadeUpPages()
+        defer { madeUp.forget() }
+        let page = try await madeUp.pageOfOneThing(.appPage)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 706, height: 500), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        defer { window.contentView = nil }
+
+        window.contentView = NSHostingView(rootView: page.view)
+        window.layoutIfNeeded()
+        for _ in 0..<3 { await MainLoopPass.ends() }
+
+        #expect(page.scan?.isRunning == true || page.hasAnswer())
+    }
+
+    @Test func theIconOfAnAppIsDrawnBeforeItsRowShows() async {
+        let nowhere = URL(filePath: "/org.example", directoryHint: .isDirectory)
+        let environment = SearchEnvironment(homeDirectory: nowhere, rootDirectory: nowhere)
+        let apps = ["Tide", "Ebb"].map { name in
+            InstalledApp(
+                url: nowhere.appending(path: "\(name).app", directoryHint: .isDirectory),
+                bundleIdentifier: "org.example.\(name.lowercased())", name: name
+            )
+        }
+        let drawn = Mutex<[[URL]]>([])
+        let draw: @Sendable ([URL]) async -> Void = { urls in
+            try? await Task.sleep(for: .milliseconds(1))
+            if !Task.isCancelled { drawn.withLock { $0.append(urls) } }
+        }
+
+        let one = RemovalPlan(app: apps[0], environment: environment, systemExtensions: { [] }, drawingIcons: draw)
+        await one.refresh(installedApps: apps, canUseHelper: false)
+        #expect(one.scan != nil)
+        #expect(drawn.withLock { $0 } == [[apps[0].url]])
+
+        let both = BulkRemovalPlan(apps: apps, environment: environment, systemExtensions: { [] }, drawingIcons: draw)
+        await both.refresh(installedApps: apps, canUseHelper: false)
+        #expect(both.bulk != nil)
+        #expect(drawn.withLock { $0 }.last == apps.map(\.url))
     }
 
     @Test func aPageSaysWhatTheListKnewUntilItsFirstScanAsks() async {

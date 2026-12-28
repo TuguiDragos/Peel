@@ -755,6 +755,10 @@ Every change is below, in detail.
   Terminal could also stay without the Intel mark on its page.
 - Copy Command for an uninstaller that sits inside an app, such as the one of Cloudflare WARP, first checks that the app
   is still as its maker signed it, as Open Uninstaller does. It went by what Peel had read when it listed the app.
+- The page of an app shows what it found sooner. Its scan starts with the page, where it waited for a moment first, and
+  asks which package installed the app while it searches the folders. The page of several apps gains the same for each.
+- The page of an app no longer holds the window still while macOS draws the icon in its table, as macOS does again after
+  any app is installed or removed. It took up to half a second.
 
 #### Orphaned Files
 
