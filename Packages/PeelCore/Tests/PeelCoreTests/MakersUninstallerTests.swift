@@ -779,6 +779,104 @@ import Testing
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    private func found(_ identifier: String, team: String, installedBy cask: String?) -> MakersUninstaller? {
+        MakersUninstaller.of(
+            agent(identifier, team: team), home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+            isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+            brewThatMayHaveInstalled: { $0 == cask ? "brew" : nil }
+        )
+    }
+
+    @Test(arguments: [
+        ("com.express.vpn", "TC292Y5427", ["expressvpn"]),
+        ("com.privateinternetaccess.vpn", "5357M5NW9W", ["private-internet-access"]),
+        ("com.cloudflare.1dot1dot1dot1.macos", "68WVV388M8", ["cloudflare-warp", "cloudflare-warp@beta"]),
+        ("com.zerotier.ZeroTier-UI", "8ZD9JUCZ4V", ["zerotier-one"]),
+        ("net.tunnelblick.tunnelblick", "Z2SG5H3HC8", ["tunnelblick", "tunnelblick@beta"]),
+        ("com.splashtop.Splashtop-Streamer", "CPQQ3AW49Y", ["splashtop-streamer"]),
+        ("com.realvnc.rvncconnect", "ZNCQ8JEH7X", ["realvnc-connect"]),
+        ("com.realvnc.vncserver_service", "ZNCQ8JEH7X", ["vnc-server"]),
+        ("com.electron.ivpn-ui", "WQXXM75BYN", ["ivpn"]),
+        ("de.beyondco.herd", "8Z259RPWAC", ["herd"]),
+        ("com.malwarebytes.mbam.frontend.application", "GVZRY6KDKR", ["malwarebytes"]),
+        ("com.appgate.sdp", "HYXN7HQ378", ["appgate-sdp-client"]),
+        ("com.objective-see.lulu", "VBG97UB4TA", ["lulu"]),
+        ("com.paragon-software.ntfs.fsapp", "LSJ6YVK468", ["paragon-ntfs"]),
+        ("com.paragon-software.extfs.fsapp", "LSJ6YVK468", ["paragon-extfs", "paragon-extfs@11"]),
+        ("com.haystacksoftware.Arq", "48ZCSDVL96", ["arq"]),
+        ("com.backblaze.Backblaze", "G4K4BQ7S8J", ["backblaze"]),
+        ("com.bombich.ccc", "L4F2DED5Q7", ["carbon-copy-cloner", "carbon-copy-cloner@6"]),
+        ("com.tclementdev.timemachineeditor", "68GTH78H6S", ["timemachineeditor"]),
+        ("com.canonical.multipassGui", "X4QN7LTP59", ["multipass"]),
+        ("com.bjango.istatmenus", "Y93TK974AT", ["istat-menus", "istat-menus@6", "istat-menus@5"]),
+        ("com.wacom.RemoveWacomTablet", "EG27766DY7", ["wacom-tablet"]),
+        ("com.wacom.wacomcenter", "EG27766DY7", ["wacom-tablet"]),
+        ("Cisco-Systems.Spark", "DE8Y96K9QP", ["webex"]),
+        ("com.datadoghq.agent", "JKFCB4CN7C", ["datadog-agent"]),
+        ("com.tuxera.TuxeraDiskManager", "PPNVCC9Z68", ["tuxera-ntfs"]),
+        ("com.bearisdriving.BGM.App", "PR7PXC66S5", ["background-music"]),
+    ])
+    func takesAProductOffTheListOfHomebrewOnceItsMakersStepIsDone(identifier: String, team: String, casks: [String]) {
+        let withoutHomebrew = found(identifier, team: team, installedBy: nil)
+        #expect(withoutHomebrew != nil)
+        #expect(withoutHomebrew?.thenTakingOffHomebrew == nil)
+        for cask in casks {
+            let installed = found(identifier, team: team, installedBy: cask)
+            #expect(installed?.thenTakingOffHomebrew == "brew uninstall --cask \(cask)")
+            #expect(installed?.step == withoutHomebrew?.step)
+        }
+    }
+
+    @Test(arguments: [
+        ("org.pqrs.Karabiner-Elements.Settings", "G43BCU2T37", "karabiner-elements"),
+        ("com.cleverfiles.DiskDrill", "Z6C22PNU8R", "disk-drill"),
+        ("com.eset.ecs", "P8DQRXPVLP", "eset-cyber-security"),
+        ("com.box.desktop", "M683GB7CPW", "box-drive"),
+        ("com.avast.AAFM", "6H4HRTU5E3", "avast-security"),
+        ("com.avast.av.uninstaller", "6H4HRTU5E3", "avast-security"),
+        ("com.avg.Antivirus", "XSJ59WMJBM", "avg-antivirus"),
+        ("com.avg.av.uninstaller", "XSJ59WMJBM", "avg-antivirus"),
+    ])
+    func tellsHomebrewToGoOnWithoutTheScriptTheMakersStepRemoves(identifier: String, team: String, cask: String) {
+        let installed = found(identifier, team: team, installedBy: cask)
+        #expect(installed?.thenTakingOffHomebrew == "brew uninstall --cask --force \(cask)")
+        #expect(installed?.step == found(identifier, team: team, installedBy: nil)?.step)
+    }
+
+    @Test(arguments: [
+        ("org.opensc-project.mac.opensctoken.OpenSCTokenApp", "L7897KTAHV", ["opensc-app"]),
+        ("com.objective-see.blockblock.helper", "VBG97UB4TA", ["blockblock"]),
+        ("com.objective-see.ransomwhere.helper", "VBG97UB4TA", ["ransomwhere"]),
+        ("com.crashplan.desktop", "UGHXR79U6M", ["crashplan"]),
+        ("com.google.chromeremotedesktop.me2me-host-uninstaller", "EQHXZ8M8AV", ["chrome-remote-desktop-host"]),
+        (
+            "org.gpgtools.gpgkeychain", "PKV8ZPD836",
+            ["gpg-suite", "gpg-suite-no-mail", "gpg-suite-pinentry", "gpg-suite@nightly"]
+        ),
+    ])
+    func leavesToHomebrewWhatRunsTheUninstallerOfTheMakerItself(identifier: String, team: String, casks: [String]) {
+        for cask in casks {
+            let installed = found(identifier, team: team, installedBy: cask)
+            #expect(installed?.step == .command("brew uninstall --cask \(cask)"))
+            #expect(installed?.removedByHomebrew == true)
+        }
+        let withoutHomebrew = found(identifier, team: team, installedBy: nil)
+        #expect(withoutHomebrew != nil)
+        #expect(withoutHomebrew?.removedByHomebrew == false)
+    }
+
+    @Test func saysWhatOpenSCsScriptLeavesAlsoWhenHomebrewRunsIt() {
+        let module = ["/opt/homebrew/etc/pkcs11/modules/opensc.module"]
+        for cask in [nil, "opensc-app"] {
+            let openSC = found("org.opensc-project.mac.opensctoken", team: "L7897KTAHV", installedBy: cask)
+            #expect(openSC?.leftBehind?.paths == module)
+        }
+    }
+
+    @Test func saysNothingOfHomebrewForAProductThatIsOnlyAPartOfItsCask() {
+        #expect(found("com.microsoft.wdav", team: "UBF8T346G9", installedBy: "microsoft-office")?.thenTakingOffHomebrew == nil)
+    }
+
     @Test func saysHomebrewInstalledAProductOnlyWhenItsCaskroomHoldsTheCask() throws {
         let directory = try TemporaryDirectory()
         try directory.directory("Caskroom/vagrant")
@@ -1739,11 +1837,14 @@ import Testing
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         var commands = 0
         for product in MakersUninstaller.known {
+            var step = product.step.withoutConditions
+            if case .homebrewOtherwise(_, let makers, _) = step { step = makers }
+            if case .thenHomebrew(_, let makers, _) = step { step = makers }
             let isForWhatIsLeft: Bool
-            switch product.step.withoutConditions {
-            case .script, .scriptOnTheMac, .thenHomebrew(_, .script): isForWhatIsLeft = false
-            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac), .homebrewOtherwise(_, .script, _):
-                isForWhatIsLeft = true
+            switch step {
+            case .script, .scriptOnTheMac:
+                isForWhatIsLeft = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
+            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac): isForWhatIsLeft = true
             default: continue
             }
             let identifier = product.identifiers.lazy.compactMap { name -> String? in
@@ -1766,7 +1867,7 @@ import Testing
                 )
                 : MakersUninstaller.of(
                     app, home: home, isOnTheMac: { _ in true }, isOnlyRoots: { _ in true },
-                    isTheMakers: { _, _ in true }
+                    isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
                 )
             guard case .command(let command)? = found?.step else {
                 Issue.record("\(product.maker): no command for \(product.identifiers.count) names")

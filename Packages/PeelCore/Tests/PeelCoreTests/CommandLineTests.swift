@@ -1718,7 +1718,7 @@ struct CommandLineTests {
         return UninstallCommand.said(.byItsMaker(step), of: app, isAdministrator: true)?.description
     }
 
-    @Test func saysWhatTheMakersStepLeavesOnTheMac() throws {
+    @Test(.withoutHomebrew) func saysWhatTheMakersStepLeavesOnTheMac() throws {
         let token = InstalledApp(
             url: URL(filePath: "/Applications/Utilities/OpenSCTokenApp.app", directoryHint: .isDirectory),
             bundleIdentifier: "org.opensc-project.mac.opensctoken.OpenSCTokenApp", name: "OpenSCTokenApp",
@@ -1771,7 +1771,7 @@ struct CommandLineTests {
         #expect(said?.contains("/Security?[2J/ESET Endpoint Security.app/Contents/Helpers/Uninstaller.app.") == true, "\(said ?? "")")
     }
 
-    @Test func saysToDownloadTheUninstallerAMakersPageOffers() {
+    @Test(.withoutHomebrew) func saysToDownloadTheUninstallerAMakersPageOffers() {
         let webex = InstalledApp(
             url: URL(filePath: "/Applications/Webex.app", directoryHint: .isDirectory),
             bundleIdentifier: "Cisco-Systems.Spark", name: "Webex", teamIdentifier: "DE8Y96K9QP"
@@ -1795,7 +1795,7 @@ struct CommandLineTests {
         #expect(UninstallCommand.said(.byItsMaker(made), of: app, isAdministrator: true)?.description == "Uninstalling it with Homebrew deletes everything in /opt/example for good, so back up what you keep there first. Homebrew installed Example and removes it together with what came with it: run `brew uninstall --cask example`. Instructions from Example: https://example.org/uninstall")
     }
 
-    @Test func saysWhichSettingOfTimeMachineToChooseAgainWithoutTimeMachineEditor() {
+    @Test(.withoutHomebrew) func saysWhichSettingOfTimeMachineToChooseAgainWithoutTimeMachineEditor() {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/TimeMachineEditor.app", directoryHint: .isDirectory),
             bundleIdentifier: "com.tclementdev.timemachineeditor.application", name: "TimeMachineEditor",
@@ -1874,7 +1874,7 @@ struct CommandLineTests {
         )
     }
 
-    @Test func refusesToMoveAMakersUninstallerAloneAndSaysToOpenIt() throws {
+    @Test(.withoutHomebrew) func refusesToMoveAMakersUninstallerAloneAndSaysToOpenIt() throws {
         let uninstaller = InstalledApp(
             url: URL(filePath: "/Applications/Chrome Remote Desktop Host Uninstaller.app", directoryHint: .isDirectory),
             bundleIdentifier: "com.google.chromeremotedesktop.me2me-host-uninstaller",

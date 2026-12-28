@@ -30,7 +30,7 @@ public struct MakersUninstaller: Sendable, Hashable {
     enum Documented: Sendable {
         /// A script to run in Terminal, after `runner` when the maker's page names one and before the words in
         /// `arguments`: where the maker puts it, or inside the app when the path is relative, so the command follows
-        /// the app wherever it is. `leaves` is what it leaves in `/etc` or `/opt`.
+        /// the app wherever it is. `leaves` is what it leaves in `/etc` or `/opt`, whoever runs it.
         case script(String, runner: String?, arguments: [String] = [], leaves: [String] = [])
         /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there: with none of
         /// them, the app is all there is of the product, and Peel moves it like any app.
@@ -50,12 +50,14 @@ public struct MakersUninstaller: Sendable, Hashable {
         case bootScriptsInTheApp(section: String)
         /// The command in the app's own windows or menus while the app is there, and `step` once it is gone.
         indirect case inTheAppOtherwise(Documented)
-        /// `brew uninstall --cask` while Homebrew may have installed the product as `cask`, and `step` otherwise;
-        /// `keepingWhatItDeletes` when Homebrew, which uninstalls what it installed, keeps what `step` deletes.
-        indirect case homebrewOtherwise(cask: String, Documented, keepingWhatItDeletes: Bool = false)
-        /// `step`, and after it, while Homebrew may have installed the product as `cask`, `brew uninstall --cask`,
-        /// which takes it off Homebrew's list.
-        indirect case thenHomebrew(cask: String, Documented)
+        /// `brew uninstall --cask` while Homebrew may have installed the product as one of `casks`, and `step`
+        /// otherwise; `keepingWhatItDeletes` when Homebrew, which uninstalls what it installed, keeps what `step`
+        /// deletes.
+        indirect case homebrewOtherwise(casks: [String], Documented, keepingWhatItDeletes: Bool = false)
+        /// `step`, and after it, while Homebrew may have installed the product as one of `casks`, `brew uninstall
+        /// --cask`, which takes it off Homebrew's list; `byForce` when the cask runs a script that `step` removes,
+        /// without which Homebrew stops.
+        indirect case thenHomebrew(casks: [String], Documented, byForce: Bool = false)
         case onItsDiskImage
         case fromTheMakersPage
         /// The commands the maker's page gives, as it writes them, joined into one line by `&&`, or by `;` where one
@@ -78,13 +80,23 @@ public struct MakersUninstaller: Sendable, Hashable {
             }
         }
 
-        /// The cask whose `brew uninstall --cask` the step names, under any condition.
-        var cask: String? {
+        /// The casks whose `brew uninstall --cask` the step names, under any condition.
+        var casks: [String] {
             switch self {
-            case .homebrewOtherwise(let cask, _, _), .thenHomebrew(let cask, _): cask
-            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.cask
-            default: nil
+            case .homebrewOtherwise(let casks, _, _), .thenHomebrew(let casks, _, _): casks
+            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.casks
+            default: []
             }
+        }
+
+        static func homebrewOtherwise(
+            cask: String, _ step: Documented, keepingWhatItDeletes: Bool = false
+        ) -> Documented {
+            .homebrewOtherwise(casks: [cask], step, keepingWhatItDeletes: keepingWhatItDeletes)
+        }
+
+        static func thenHomebrew(cask: String, _ step: Documented, byForce: Bool = false) -> Documented {
+            .thenHomebrew(casks: [cask], step, byForce: byForce)
         }
 
         /// Whether `brew uninstall --cask` keeps what the maker's step deletes for good, under any condition: it does
@@ -99,11 +111,20 @@ public struct MakersUninstaller: Sendable, Hashable {
             }
         }
 
+        /// What the step leaves in `/etc` or `/opt`, also when Homebrew runs the script in its place.
+        var leaves: [String] {
+            switch self {
+            case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves): leaves
+            case .homebrewOtherwise(_, let step, _): step.leaves
+            default: []
+            }
+        }
+
         /// The path inside the app of the script the step runs, under any condition or form around it.
         var scriptInsideTheApp: String? {
             switch withoutConditions {
             case .script(let path, _, _, _): path.hasPrefix("/") ? nil : path
-            case .inTheAppOtherwise(let step), .homebrewOtherwise(_, let step, _), .thenHomebrew(_, let step):
+            case .inTheAppOtherwise(let step), .homebrewOtherwise(_, let step, _), .thenHomebrew(_, let step, _):
                 step.scriptInsideTheApp
             default: nil
             }
@@ -240,31 +261,37 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://docs.sophos.com/esg/endpoint/help/en-us/help/Uninstall/index.html"
         ),
         .init(
-            "TC292Y5427", ["com.express.vpn"], "ExpressVPN", .inTheApp,
+            "TC292Y5427", ["com.express.vpn"], "ExpressVPN", .thenHomebrew(cask: "expressvpn", .inTheApp),
             "https://www.expressvpn.com/support/troubleshooting/uninstall-expressvpn-app/"
         ),
         .init(
-            "5357M5NW9W", ["com.privateinternetaccess.vpn"], "Private Internet Access", .inTheApp,
+            "5357M5NW9W", ["com.privateinternetaccess.vpn"], "Private Internet Access",
+            .thenHomebrew(cask: "private-internet-access", .inTheApp),
             "https://helpdesk.privateinternetaccess.com/hc/en-us/articles/46565840048027-macOS-Uninstalling-the-PIA-App-Using-the-In-App-Uninstaller"
         ),
         .init(
             "68WVV388M8", ["com.cloudflare.1dot1dot1dot1.macos"], "Cloudflare",
-            .script("Contents/Resources/uninstall.sh", runner: nil),
+            .thenHomebrew(
+                casks: ["cloudflare-warp", "cloudflare-warp@beta"], .script("Contents/Resources/uninstall.sh", runner: nil)
+            ),
             "https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/uninstall/"
         ),
         .init(
             "8ZD9JUCZ4V", ["com.zerotier.zerotier-ui", "com.zerotier.zerotier-one"], "ZeroTier",
-            .script("/Library/Application Support/ZeroTier/One/uninstall.sh", runner: "sudo"),
+            .thenHomebrew(
+                cask: "zerotier-one", .script("/Library/Application Support/ZeroTier/One/uninstall.sh", runner: "sudo")
+            ),
             "https://docs.zerotier.com/faq/macos-uninstall/"
         ),
         .init(
-            "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick", .inTheAppOtherwise(.fromTheMakersPage),
+            "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick",
+            .thenHomebrew(casks: ["tunnelblick", "tunnelblick@beta"], .inTheAppOtherwise(.fromTheMakersPage)),
             "https://tunnelblick.net/cUninstall.html"
         ),
         // OpenSC's package puts `opensc-uninstall` in /usr/local/bin, where its own uninstaller looks for it. OpenSC
         // Notify comes with no identifier, and the script removes it from both places it names. The script leaves the
         // p11-kit module file the package puts where the p11-kit of the Mac that built it keeps them
-        // (`src/pkcs11/Makefile.am`).
+        // (`src/pkcs11/Makefile.am`). Homebrew runs the script itself, and stops once it is gone.
         .init(
             "L7897KTAHV",
             [
@@ -272,14 +299,18 @@ public struct MakersUninstaller: Sendable, Hashable {
                 .place("/Applications/OpenSC Notify.app"),
             ],
             "OpenSC",
-            .script(
-                "/usr/local/bin/opensc-uninstall", runner: "sudo",
-                leaves: ["/opt/homebrew/etc/pkcs11/modules/opensc.module"]
+            .homebrewOtherwise(
+                cask: "opensc-app",
+                .script(
+                    "/usr/local/bin/opensc-uninstall", runner: "sudo",
+                    leaves: ["/opt/homebrew/etc/pkcs11/modules/opensc.module"]
+                )
             ),
             "https://github.com/OpenSC/OpenSC/wiki/macOS-Quick-Start"
         ),
         .init(
-            "CPQQ3AW49Y", ["com.splashtop.splashtop-streamer"], "Splashtop", .onItsDiskImage,
+            "CPQQ3AW49Y", ["com.splashtop.splashtop-streamer"], "Splashtop",
+            .thenHomebrew(cask: "splashtop-streamer", .onItsDiskImage),
             "https://support-splashtopbusiness.splashtop.com/hc/en-us/articles/216378343-How-to-Uninstall-Splashtop"
         ),
         // The script RealVNC Connect's whole package puts there; its viewer alone has none and goes to the Trash.
@@ -287,25 +318,33 @@ public struct MakersUninstaller: Sendable, Hashable {
             "ZNCQ8JEH7X", ["com.realvnc.rvncconnect", "com.realvnc.rvncagent", .part("com.realvnc.rvncserver")],
             "RealVNC",
             .onlyWhile(
-                ["/Library/RealVNC/uninstall"], .script("/Library/RealVNC/uninstall", runner: "sudo", leaves: ["/etc/vnc"])
+                ["/Library/RealVNC/uninstall"],
+                .thenHomebrew(
+                    cask: "realvnc-connect", .script("/Library/RealVNC/uninstall", runner: "sudo", leaves: ["/etc/vnc"])
+                )
             ),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
         .init(
             "ZNCQ8JEH7X", ["com.realvnc.vncserver_service", "com.realvnc.vncagent", .part("com.realvnc.vncserver")],
             "RealVNC",
-            .uninstaller(
-                "/Applications/RealVNC/Uninstall RealVNC Server.app", or: "/Applications/RealVNC/Uninstall VNC Server.app",
-                leaves: ["/etc/vnc"]
+            .thenHomebrew(
+                cask: "vnc-server",
+                .uninstaller(
+                    "/Applications/RealVNC/Uninstall RealVNC Server.app",
+                    or: "/Applications/RealVNC/Uninstall VNC Server.app", leaves: ["/etc/vnc"]
+                )
             ),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
         .init(
-            "ZNCQ8JEH7X", ["com.realvnc.vncserver_uninstaller"], "RealVNC", .itself(removing: "RealVNC Server"),
+            "ZNCQ8JEH7X", ["com.realvnc.vncserver_uninstaller"], "RealVNC",
+            .thenHomebrew(cask: "vnc-server", .itself(removing: "RealVNC Server")),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
         .init(
-            "WQXXM75BYN", ["com.electron.ivpn-ui", "net.ivpn.client"], "IVPN", .onItsDiskImage,
+            "WQXXM75BYN", ["com.electron.ivpn-ui", "net.ivpn.client"], "IVPN",
+            .thenHomebrew(cask: "ivpn", .onItsDiskImage),
             "https://www.ivpn.net/knowledgebase/macos/macos-how-do-i-completely-uninstall-or-remove-the-ivpn-application/"
         ),
         // AnyConnect 4 and Secure Client up to 5.1.2 share this identifier; the script on the Mac says which it is.
@@ -329,15 +368,18 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://help.zscaler.com/zscaler-client-connector/uninstalling-zscaler-client-connector"
         ),
         .init(
-            "8Z259RPWAC", ["de.beyondco.herd"], "Beyond Code", .script("Contents/Resources/uninstall", runner: "bash"),
+            "8Z259RPWAC", ["de.beyondco.herd"], "Beyond Code",
+            .thenHomebrew(cask: "herd", .script("Contents/Resources/uninstall", runner: "bash")),
             "https://herd.laravel.com/docs/macos/troubleshooting/uninstalling"
         ),
         .init(
-            "Z6C22PNU8R", ["com.cleverfiles.diskdrill"], "CleverFiles", .inTheApp,
+            "Z6C22PNU8R", ["com.cleverfiles.diskdrill"], "CleverFiles",
+            .thenHomebrew(cask: "disk-drill", .inTheApp, byForce: true),
             "https://www.cleverfiles.com/help/how-to-uninstall-disk-drill/"
         ),
         .init(
-            "GVZRY6KDKR", ["com.malwarebytes.mbam.frontend.application"], "Malwarebytes", .inTheApp,
+            "GVZRY6KDKR", ["com.malwarebytes.mbam.frontend.application"], "Malwarebytes",
+            .thenHomebrew(cask: "malwarebytes", .inTheApp),
             "https://help.malwarebytes.com/hc/en-us/articles/31589300070683-Uninstall-Malwarebytes-for-Windows-and-Mac"
         ),
         .init(
@@ -345,7 +387,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.kaspersky.com/kaspersky-for-mac/27/118671"
         ),
         .init(
-            "HYXN7HQ378", ["com.appgate.sdp"], "Appgate", .onItsDiskImage,
+            "HYXN7HQ378", ["com.appgate.sdp"], "Appgate", .thenHomebrew(cask: "appgate-sdp-client", .onItsDiskImage),
             "https://support.appgate.com/v1/docs/uninstallation"
         ),
         // Intego X9's apps, as the agent its signed installer adds names them; Intego ONE is removed from its own menu.
@@ -358,14 +400,20 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Intego", .onItsDiskImage,
             "https://integosupport.zendesk.com/hc/en-us/articles/54071692838171-How-to-Uninstall-Intego-X9-Software-for-Mac"
         ),
-        .init("VBG97UB4TA", ["com.objective-see.lulu"], "Objective-See", .inTheApp, "https://objective-see.org/products/lulu.html"),
-        // BlockBlock and RansomWhere? run from /Library/Objective-See; the helper in Applications holds their menu.
         .init(
-            "VBG97UB4TA", ["com.objective-see.blockblock.helper"], "Objective-See", .inTheApp,
+            "VBG97UB4TA", ["com.objective-see.lulu"], "Objective-See", .thenHomebrew(cask: "lulu", .inTheApp),
+            "https://objective-see.org/products/lulu.html"
+        ),
+        // BlockBlock and RansomWhere? run from /Library/Objective-See; the helper in Applications holds their menu.
+        // Homebrew runs the uninstaller that menu opens.
+        .init(
+            "VBG97UB4TA", ["com.objective-see.blockblock.helper"], "Objective-See",
+            .homebrewOtherwise(cask: "blockblock", .inTheApp),
             "https://objective-see.org/products/blockblock.html"
         ),
         .init(
-            "VBG97UB4TA", ["com.objective-see.ransomwhere.helper"], "Objective-See", .inTheApp,
+            "VBG97UB4TA", ["com.objective-see.ransomwhere.helper"], "Objective-See",
+            .homebrewOtherwise(cask: "ransomwhere", .inTheApp),
             "https://objective-see.org/products/ransomwhere.html"
         ),
         // Its manual removes the boot scripts in the app first, then moves the app to the Trash.
@@ -384,64 +432,90 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         .init(
             "LSJ6YVK468", ["com.paragon-software.ntfs.fsapp"], "Paragon Software",
-            .script("/Library/Application Support/Paragon Software/com.paragon-software.ntfs.uninstall", runner: "sudo"),
+            .thenHomebrew(
+                cask: "paragon-ntfs",
+                .script("/Library/Application Support/Paragon Software/com.paragon-software.ntfs.uninstall", runner: "sudo")
+            ),
             "https://kb.paragon-software.com/article/4500"
         ),
         .init(
             "LSJ6YVK468", ["com.paragon-software.extfs.fsapp"], "Paragon Software",
-            .script("/Library/Application Support/Paragon Software/com.paragon-software.extfs.uninstall", runner: "sudo"),
+            .thenHomebrew(
+                casks: ["paragon-extfs", "paragon-extfs@11"],
+                .script("/Library/Application Support/Paragon Software/com.paragon-software.extfs.uninstall", runner: "sudo")
+            ),
             "https://kb.paragon-software.com/article/4500"
         ),
         .init(
-            "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
+            "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .thenHomebrew(cask: "arq", .inTheApp),
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"
         ),
         .init(
-            "P8DQRXPVLP", ["com.eset.ecs"], "ESET", .uninstallerInsideTheApp("Contents/Helpers/Uninstaller.app"),
+            "P8DQRXPVLP", ["com.eset.ecs"], "ESET",
+            .thenHomebrew(
+                cask: "eset-cyber-security", .uninstallerInsideTheApp("Contents/Helpers/Uninstaller.app"), byForce: true
+            ),
             "https://support.eset.com/en/kb3239-how-do-i-uninstall-eset-cyber-security"
         ),
+        // Homebrew runs the uninstaller of CrashPlan from its own copy, which fails once CrashPlan is gone.
         .init(
             "UGHXR79U6M", ["com.crashplan.desktop", .part("com.crashplan.service"), .part("com.crashplan.engine")],
             "CrashPlan",
-            .uninstaller(
-                "/Library/Application Support/CrashPlan/Uninstall.app",
-                or: "~/Library/Application Support/CrashPlan/Uninstall.app", otherwise: .fromTheMakersPage
+            .homebrewOtherwise(
+                cask: "crashplan",
+                .uninstaller(
+                    "/Library/Application Support/CrashPlan/Uninstall.app",
+                    or: "~/Library/Application Support/CrashPlan/Uninstall.app", otherwise: .fromTheMakersPage
+                )
             ),
             "https://support.crashplan.com/hc/en-us/articles/9025086987661-Uninstall-the-CrashPlan-app"
         ),
         // Backblaze's page opens Backblaze Uninstaller from the installer; its package puts the same app here.
         .init(
             "G4K4BQ7S8J", ["com.backblaze.backblaze"], "Backblaze",
-            .uninstaller("/Library/Backblaze.bzpkg/UninstallBackblaze.app"),
+            .thenHomebrew(cask: "backblaze", .uninstaller("/Library/Backblaze.bzpkg/UninstallBackblaze.app")),
             "https://www.backblaze.com/computer-backup/docs/uninstall-backblaze-mac"
         ),
         .init(
-            "L4F2DED5Q7", ["com.bombich.ccc"], "Bombich Software", .inTheApp,
+            "L4F2DED5Q7", ["com.bombich.ccc"], "Bombich Software",
+            .thenHomebrew(casks: ["carbon-copy-cloner", "carbon-copy-cloner@6"], .inTheApp),
             "https://support.bombich.com/hc/en-us/articles/20686440822551-Uninstalling-CCC"
         ),
         // TimeMachineEditor's FAQ: "Should I disable automatic backups …? Yes, …" and set the frequency to "Manually".
         .init(
             "68GTH78H6S", ["com.tclementdev.timemachineeditor"], "Thomas Clement",
-            .inTheAppOtherwise(.script("/Library/TimeMachineEditor/tmectl", runner: "sudo", arguments: ["uninstall"])),
+            .thenHomebrew(
+                cask: "timemachineeditor",
+                .inTheAppOtherwise(.script("/Library/TimeMachineEditor/tmectl", runner: "sudo", arguments: ["uninstall"]))
+            ),
             "https://tclementdev.com/timemachineeditor/", asking: .timeMachineBacksUpManually
         ),
         .init(
             "X4QN7LTP59", ["com.canonical.multipassgui"], "Canonical",
-            .script("/Library/Application Support/com.canonical.multipass/uninstall.sh", runner: "sudo sh"),
+            .thenHomebrew(
+                cask: "multipass",
+                .script("/Library/Application Support/com.canonical.multipass/uninstall.sh", runner: "sudo sh")
+            ),
             "https://canonical.com/multipass/docs/latest/how-to-guides/install-multipass/"
         ),
         // The copy from Bjango's site; the App Store's copy, `com.bjango.istatmenus-mas`, has an article of its own.
         .init(
-            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheAppOtherwise(.fromTheMakersPage),
+            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango",
+            .thenHomebrew(
+                casks: ["istat-menus", "istat-menus@6", "istat-menus@5"], .inTheAppOtherwise(.fromTheMakersPage)
+            ),
             "https://bjango.com/help/istatmenus7/install/"
         ),
+        // Homebrew alone would leave the driver of Karabiner-Elements installed.
         .init(
-            "G43BCU2T37", ["org.pqrs.karabiner-elements.settings"], "pqrs.org", .inTheApp,
+            "G43BCU2T37", ["org.pqrs.karabiner-elements.settings"], "pqrs.org",
+            .thenHomebrew(cask: "karabiner-elements", .inTheApp, byForce: true),
             "https://karabiner-elements.pqrs.org/docs/manual/operation/uninstall/"
         ),
         // Wacom's driver installs Wacom Tablet Utility beside its other apps, and the utility is what removes it.
         .init(
-            "EG27766DY7", ["com.wacom.removewacomtablet"], "Wacom", .itself(removing: "Wacom Tablet"),
+            "EG27766DY7", ["com.wacom.removewacomtablet"], "Wacom",
+            .thenHomebrew(cask: "wacom-tablet", .itself(removing: "Wacom Tablet")),
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
         .init(
@@ -451,47 +525,61 @@ public struct MakersUninstaller: Sendable, Hashable {
                 "com.wacom.wacomtablet", "com.wacom.upgradehelper", "com.wacom.wacomexperienceprogram",
                 "com.wacom.wacomtouchdriver", "com.wacom.updatehelper", "com.wacom.datastoremgr", "com.wacom.iomanager",
             ], "Wacom",
-            .uninstaller("/Applications/Wacom Tablet.localized/Wacom Tablet Utility.app"),
+            .thenHomebrew(
+                cask: "wacom-tablet", .uninstaller("/Applications/Wacom Tablet.localized/Wacom Tablet Utility.app")
+            ),
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
         .init(
-            "M683GB7CPW", ["com.box.desktop"], "Box", .fromTheMakersPage,
+            "M683GB7CPW", ["com.box.desktop"], "Box",
+            .thenHomebrew(cask: "box-drive", .fromTheMakersPage, byForce: true),
             "https://support.box.com/hc/en-us/articles/360044196293-Uninstalling-Box-Drive"
         ),
         .init(
-            "DE8Y96K9QP", ["cisco-systems.spark"], "Cisco", .fromTheMakersPage,
+            "DE8Y96K9QP", ["cisco-systems.spark"], "Cisco", .thenHomebrew(cask: "webex", .fromTheMakersPage),
             "https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS"
         ),
         .init(
-            "PKV8ZPD836", ["org.gpgtools.gpgkeychain"], "GPGTools", .fromTheMakersPage,
+            "PKV8ZPD836", ["org.gpgtools.gpgkeychain"], "GPGTools",
+            .homebrewOtherwise(
+                casks: ["gpg-suite", "gpg-suite-no-mail", "gpg-suite-pinentry", "gpg-suite@nightly"], .fromTheMakersPage
+            ),
             "https://gpgtools.tenderapp.com/kb/faq/uninstall-gpg-suite"
         ),
         // Datadog's page pipes a script it serves into the shell; Peel gives the page, never a command that runs
         // whatever a server sends.
         .init(
-            "JKFCB4CN7C", ["com.datadoghq.agent"], "Datadog", .fromTheMakersPage,
+            "JKFCB4CN7C", ["com.datadoghq.agent"], "Datadog", .thenHomebrew(cask: "datadog-agent", .fromTheMakersPage),
             "https://docs.datadoghq.com/agent/supported_platforms/osx/#uninstall-the-agent"
         ),
         // The uninstaller's identifier, from Chromium's `remoting/branding_Chrome`; the host's own is not listed here.
         .init(
             "EQHXZ8M8AV", ["com.google.chromeremotedesktop.me2me-host-uninstaller"], "Google",
-            .itself(removing: "Chrome Remote Desktop Host"),
+            .homebrewOtherwise(cask: "chrome-remote-desktop-host", .itself(removing: "Chrome Remote Desktop Host")),
             "https://support.google.com/chrome/answer/1649523"
         ),
         .init(
-            "6H4HRTU5E3", ["com.avast.aafm"], "Avast", .uninstaller("/Applications/com.avast.av.uninstaller.app"),
+            "6H4HRTU5E3", ["com.avast.aafm"], "Avast",
+            .thenHomebrew(
+                cask: "avast-security", .uninstaller("/Applications/com.avast.av.uninstaller.app"), byForce: true
+            ),
             "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
         .init(
-            "6H4HRTU5E3", ["com.avast.av.uninstaller"], "Avast", .itself(removing: "Avast Security"),
+            "6H4HRTU5E3", ["com.avast.av.uninstaller"], "Avast",
+            .thenHomebrew(cask: "avast-security", .itself(removing: "Avast Security"), byForce: true),
             "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
         .init(
-            "XSJ59WMJBM", ["com.avg.antivirus"], "AVG", .uninstaller("/Applications/com.avg.av.uninstaller.app"),
+            "XSJ59WMJBM", ["com.avg.antivirus"], "AVG",
+            .thenHomebrew(
+                cask: "avg-antivirus", .uninstaller("/Applications/com.avg.av.uninstaller.app"), byForce: true
+            ),
             "https://support.avg.com/SupportArticleView?l=en&urlName=uninstall-avg-antivirus"
         ),
         .init(
-            "XSJ59WMJBM", ["com.avg.av.uninstaller"], "AVG", .itself(removing: "AVG AntiVirus"),
+            "XSJ59WMJBM", ["com.avg.av.uninstaller"], "AVG",
+            .thenHomebrew(cask: "avg-antivirus", .itself(removing: "AVG AntiVirus"), byForce: true),
             "https://support.avg.com/SupportArticleView?l=en&urlName=uninstall-avg-antivirus"
         ),
         .init(
@@ -509,14 +597,19 @@ public struct MakersUninstaller: Sendable, Hashable {
         // left the file system in place, so the step is the script the same pages give.
         .init(
             "PPNVCC9Z68", ["com.tuxera.tuxeradiskmanager"], "Tuxera",
-            .script("/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"),
+            .thenHomebrew(
+                cask: "tuxera-ntfs",
+                .script(
+                    "/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"
+                )
+            ),
             "https://macsupport.tuxera.com/hc/en-gb/articles/360021236379-How-to-uninstall-NTFS-for-Mac-using-the-provided-command-line-script"
         ),
         // macFUSE has no app, and its package's install script adds a job and a program its receipts and its cask's
         // uninstall leave out; its maker offers the uninstaller on the disk image it ships.
         .init(
             "3T5GSNBU6W", [.part("io.macfuse.installer.components"), .part("io.macfuse.app")], "Benjamin Fleischer",
-            .thenHomebrew(cask: "macfuse", .fromTheMakersPage),
+            .thenHomebrew(casks: ["macfuse", "macfuse@dev"], .fromTheMakersPage),
             "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
         ),
         // Adobe's "Uninstall Creative Cloud desktop app": the uninstaller the app keeps beside it, or downloaded from
@@ -542,7 +635,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         .init(
             "MLZF7K7B5R", ["at.obdev.littlesnitch"], "Objective Development",
             .fromVersion(
-                "6.6", .thenHomebrew(cask: "little-snitch", .thenHomebrew(cask: "little-snitch@6", .inTheApp))
+                "6.6", .thenHomebrew(casks: ["little-snitch", "little-snitch@6", "little-snitch@nightly"], .inTheApp)
             ),
             "https://help.obdev.at/littlesnitch7/install-uninstall"
         ),
@@ -569,7 +662,9 @@ public struct MakersUninstaller: Sendable, Hashable {
                 .part("com.google.pkg.googlejapaneseinput"),
             ],
             "Google",
-            .homebrewOtherwise(cask: "google-japanese-ime", .itself(removing: "Google Japanese Input")),
+            .homebrewOtherwise(
+                casks: ["google-japanese-ime", "google-japanese-ime@dev"], .itself(removing: "Google Japanese Input")
+            ),
             "https://support.google.com/ime/japanese/answer/166771"
         ),
         // Finch has no app, so its step stands on its receipt. Its script, and the cask that runs it with `sudo`, are
@@ -863,7 +958,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
             "VB5E2TV963", ["org.virtualbox.app.virtualbox", .part("org.virtualbox.pkg")], "Oracle",
-            .homebrewOtherwise(cask: "virtualbox", .onItsDiskImage),
+            .homebrewOtherwise(casks: ["virtualbox", "virtualbox@beta"], .onItsDiskImage),
             "https://www.virtualbox.org/manual/topics/installation.html"
         ),
         // FUSE-T's wiki, "How to uninstall FUSE-T": its script removes the app that carries the FSKit module, the
@@ -895,7 +990,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         .init(
             "PR7PXC66S5", ["com.bearisdriving.bgm.app"], "Kyle Neideck",
-            .script("Contents/Resources/uninstall.sh", runner: "bash"),
+            .thenHomebrew(cask: "background-music", .script("Contents/Resources/uninstall.sh", runner: "bash")),
             "https://github.com/kyleneideck/BackgroundMusic#uninstall"
         ),
     ]
@@ -1021,6 +1116,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             guard path.hasPrefix("~/") else { return URL(filePath: path, directoryHint: .isDirectory) }
             return home.appending(path: String(path.dropFirst(2)), directoryHint: .isDirectory)
         }
+        func homebrew(among casks: [String]) -> (brew: String, cask: String)? {
+            for cask in casks {
+                if let brew = brewThatMayHaveInstalled(cask) { return (brew, cask) }
+            }
+            return nil
+        }
         let chosen: (step: Step, page: String)
         var deletesForGood = product.deleting
         var removedByHomebrew = false
@@ -1069,19 +1170,19 @@ public struct MakersUninstaller: Sendable, Hashable {
                     isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
                 )
             }
-        case .thenHomebrew(let cask, let first):
+        case .thenHomebrew(let casks, let first, let byForce):
             var product = product
             product.step = first
             var uninstaller = made(
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
             )
-            if let brew = brewThatMayHaveInstalled(cask) {
-                uninstaller?.thenTakingOffHomebrew = "\(brew) uninstall --cask \(cask)"
+            if let (brew, cask) = homebrew(among: casks) {
+                uninstaller?.thenTakingOffHomebrew = "\(brew) uninstall --cask \(byForce ? "--force " : "")\(cask)"
             }
             return uninstaller
-        case .homebrewOtherwise(let cask, let otherwise, let keeping):
-            if let brew = brewThatMayHaveInstalled(cask) {
+        case .homebrewOtherwise(let casks, let otherwise, let keeping):
+            if let (brew, cask) = homebrew(among: casks) {
                 removedByHomebrew = !isAScriptNothingVouchesFor(otherwise)
                 chosen = (removedByHomebrew ? .command("\(brew) uninstall --cask \(cask)") : .notTrusted, product.page)
                 if keeping { deletesForGood = [] }
@@ -1110,11 +1211,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         uninstaller.deletesForGood = deletesForGood
         uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
         uninstaller.removedByHomebrew = removedByHomebrew
-        switch product.step {
-        case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
-            uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
-        default: break
-        }
+        uninstaller.leftBehind = LeftInTheSystem.found(product.step.leaves, isThere: isOnTheMac)
         return uninstaller
     }
 
@@ -1123,7 +1220,7 @@ public struct MakersUninstaller: Sendable, Hashable {
     public static func deletesForGood(
         ofCask token: String, isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
     ) -> [String] {
-        known.filter { $0.step.cask == token && !$0.step.homebrewKeepsWhatItDeletes }.flatMap(\.deleting)
+        known.filter { $0.step.casks.contains(token) && !$0.step.homebrewKeepsWhatItDeletes }.flatMap(\.deleting)
             .filter(isOnTheMac)
     }
 

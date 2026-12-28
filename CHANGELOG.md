@@ -65,11 +65,14 @@ Every change is below, in detail.
   Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
   Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
   Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
-- While Homebrew may have installed such an app, its page also names `brew uninstall --cask`. In place of the step of
-  the maker, its note says to uninstall it with Homebrew where that removes all the step removes: by running that
-  step, as for Oracle VirtualBox and FUSE-T, or by itself, as for AWS VPN Client and Google Japanese Input. The page of
-  the cask then offers that uninstall. After the step of the maker, it names the command where the steps of Homebrew
-  leave something behind, as for Adobe Creative Cloud.
+- While Homebrew may have installed an app that Peel leaves to its maker, the page of the app also names
+  `brew uninstall --cask`. That covers the apps Peel already left to their makers, such as Karabiner-Elements and
+  Tunnelblick. In place of the step of the maker, the note says to uninstall the app with Homebrew where that removes
+  all the step removes: by running that step, as for Oracle VirtualBox, FUSE-T, and GPG Suite, or by itself, as for
+  AWS VPN Client and Google Japanese Input. The page of the cask then offers that uninstall. After the step of the
+  maker, the page names the command where the steps of Homebrew leave something behind, as for Adobe Creative Cloud.
+  That command has `--force` where the step removes a script that Homebrew runs, as for Karabiner-Elements, since
+  Homebrew stops when the script is gone.
 - Where the step of a maker deletes for good what the app keeps, its page says so first: the uninstaller of ClamXAV
   deletes its support folder with the files ClamXAV holds in quarantine.
 - Wherever Peel gives the step for TimeMachineEditor, it also says that Time Machine, if you set it to back up

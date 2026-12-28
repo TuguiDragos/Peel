@@ -852,7 +852,8 @@ it keeps in the system and the settings that manage it. The apps are named below
 - **A copy Homebrew may have installed.** Where Homebrew removes all that the step of the maker removes, as for Oracle
   VirtualBox, the page names `brew uninstall --cask` in place of that step. Where Homebrew would leave something
   behind, as for Adobe Creative Cloud, it names that command after the step of the maker, to take the app off the list
-  of what Homebrew installed.
+  of what Homebrew installed. That command has `--force` where the step removes a script that Homebrew runs, as for
+  Karabiner-Elements, since Homebrew stops when the script is gone.
 - **How Peel knows such an app.** By the team its checked signature names, a signature that seals the Info.plist of
   the app, and by its identifier, both as the maker documents or signs them. Never by the identifier alone, which any
   app could claim. An app its maker ships without an identifier, such as OpenSC Notify, is known by the place the
