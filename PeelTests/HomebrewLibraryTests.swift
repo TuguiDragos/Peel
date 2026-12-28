@@ -53,7 +53,7 @@ import Testing
 
     @Test(.untilItIsAHang) func aPageOpenedDuringTheReadingAtLaunchAsksWhatCleanUpDeletesAfterIt() async throws {
         let brew = try StandInBrew(
-            info: #"while [ ! -e "$(dirname "$0")/../open" ]; do sleep 0.05; done; echo '{"formulae":[],"casks":[]}'"#,
+            info: #"waitFor "$(dirname "$0")/../open"; echo '{"formulae":[],"casks":[]}'"#,
             cleanup: "echo '==> Would autoremove 1 unneeded formula:'; echo libtide"
         )
         defer { brew.goAway() }
@@ -367,7 +367,7 @@ import Testing
     @Test(.untilItIsAHang) func needsItsDefinitionsUntilWhatIsInstalledIsRead() async throws {
         let brew = try StandInBrew(
             hasDefinitions: false,
-            info: #"while [ -e "$0.waits" ]; do sleep 0.05; done; echo '{"formulae":[],"casks":[]}'"#
+            info: #"waitWhile "$0.waits"; echo '{"formulae":[],"casks":[]}'"#
         )
         defer { brew.goAway() }
         let homebrew = HomebrewLibrary()

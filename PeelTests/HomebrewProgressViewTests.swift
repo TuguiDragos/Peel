@@ -8,13 +8,13 @@ import Testing
 struct HomebrewProgressViewTests {
     @Test(.untilItIsAHang) func theOutputStartsAtTheTopAndItsEndIsFollowedOnceItFillsThePage() async throws {
         let outdated = #"{"formulae":[{"name":"tool","installed":[{"version":"1.0"}],"versions":{"stable":"2.0"},"outdated":true}],"casks":[]}"#
-        // Writes two lines, a page and more once `fills` is there, and ends once it is gone, or this `brew` is.
+        // Writes two lines, a page and more once `fills` is there, and ends once it is gone.
         let brew = try StandInBrew(
             info: "echo '\(outdated)'", config: "echo 'HOMEBREW_NO_INSTALL_CLEANUP: set'",
             upgrade: #"""
-            echo one; echo two; while [ -e "$0" ] && [ ! -e "$0.fills" ]; do sleep 0.05; done
+            echo one; echo two; waitFor "$0.fills"
             i=0; while [ $i -lt 200 ]; do echo "line $i"; i=$((i + 1)); done; echo last
-            while [ -e "$0.fills" ]; do sleep 0.05; done
+            waitWhile "$0.fills"
             """#
         )
         defer { brew.goAway() }

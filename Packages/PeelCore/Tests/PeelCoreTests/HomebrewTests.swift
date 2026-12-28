@@ -928,7 +928,7 @@ struct HomebrewTests {
             #!/bin/sh
             echo $$ > \(started.path(percentEncoded: false).quotedForTheShell).new
             /bin/mv \(started.path(percentEncoded: false).quotedForTheShell).new \(started.path(percentEncoded: false).quotedForTheShell)
-            while [ ! -e \(goOn.path(percentEncoded: false).quotedForTheShell) ]; do /bin/sleep 0.05; done
+            while [ ! -e \(goOn.path(percentEncoded: false).quotedForTheShell) ] && kill -0 $PPID; do /bin/sleep 0.05; done
 
             """.utf8))
         try directory.setPermissions(0o755, of: brew)

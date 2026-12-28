@@ -28,7 +28,7 @@ struct ShellSessionsTests {
         try directory.file("home/.zshenv", contents: Data("""
             print -r -- $$ > \(started.path(percentEncoded: false).quotedForTheShell).new
             /bin/mv \(started.path(percentEncoded: false).quotedForTheShell).new \(started.path(percentEncoded: false).quotedForTheShell)
-            while [[ ! -e \(goOn.path(percentEncoded: false).quotedForTheShell) ]]; do /bin/sleep 0.05; done
+            while [[ ! -e \(goOn.path(percentEncoded: false).quotedForTheShell) ]] && kill -0 $PPID; do /bin/sleep 0.05; done
 
             """.utf8))
         let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))

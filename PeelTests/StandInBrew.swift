@@ -10,7 +10,8 @@ struct StandInBrew {
 
     private var log: URL { folder.appending(path: "asked") }
 
-    /// Each is what the `brew` command of that name runs, in shell.
+    /// Each is what the `brew` command of that name runs, in shell. `waitFor <file>` waits until the file is there and
+    /// `waitWhile <file>` until it is gone, neither longer than this `brew` or the tests that asked it are.
     init(
         hasDefinitions: Bool = true,
         info: String = #"echo '{"formulae":[],"casks":[]}'"#,
@@ -25,6 +26,8 @@ struct StandInBrew {
         let path = folder.path(percentEncoded: false)
         let script = """
         #!/bin/sh
+        waitFor() { while [ ! -e "$1" ] && [ -e "$0" ] && kill -0 $PPID 2> /dev/null; do sleep 0.05; done; }
+        waitWhile() { while [ -e "$1" ] && kill -0 $PPID 2> /dev/null; do sleep 0.05; done; }
         echo "$1" >> '\(log.path(percentEncoded: false))'
         case "$1" in
           --version) echo 'Homebrew 7.0.0' ;;

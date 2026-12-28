@@ -46,7 +46,7 @@ struct HomebrewMessageTests {
     @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
     func listsNothingBehindTheMessageThatItsFirstReadingWasStopped() async throws {
         // Lists no packages while its file is there, so only Stop ends the reading.
-        let brew = try StandInBrew(info: #"while [ -e "$0" ]; do sleep 0.05; done"#)
+        let brew = try StandInBrew(info: #"waitWhile "$0""#)
         defer { brew.goAway() }
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
