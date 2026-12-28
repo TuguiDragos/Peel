@@ -133,6 +133,8 @@ final class HomebrewLibrary {
     var isInstalled: Bool { brew.executable != nil }
     /// How the last reading failed, which is not the same as nothing being installed.
     private(set) var couldNotRead: Homebrew.CommandFailure?
+    /// Whether nothing at all is known of Homebrew after a reading, not even which one it is.
+    var didNotAnswer: Bool { couldNotRead != nil && installation == nil }
     private(set) var packages: [HomebrewPackage]?
     /// The command-line tools Homebrew installed: its formulae, none until the packages are read.
     var formulae: [HomebrewPackage] { packages?.filter { $0.kind == .formula } ?? [] }
@@ -429,10 +431,10 @@ final class HomebrewLibrary {
         }
     }
 
-    /// How many packages of `kind` are installed, or nil while Homebrew hasn't said what is installed.
+    /// How many packages of `kind` the page lists, or nil when it lists none, which it then says in words.
     func count(of kind: HomebrewPackage.Kind) -> Int? {
-        guard hasAnswered else { return nil }
-        return (packages ?? []).count { $0.kind == kind }
+        guard let packages, !packages.isEmpty else { return nil }
+        return packages.count { $0.kind == kind }
     }
 
     /// Looks again for the `brew` Peel runs, which the sidebar's default for the Homebrew page follows, and reads the
@@ -486,21 +488,21 @@ final class HomebrewLibrary {
             guard self.isInstalled else { return nil }
             let checked = await Homebrew.lastUpdateCheck(asking: answers)
             let reading = await self.read(includingReclaimable: includingReclaimable, asking: answers)
-            let found = reading.map { $0.installation } ?? self.installation
-            return (checked, reading, await Homebrew.settingsPlaces(prefix: found?.prefix))
+            return (checked, reading, await Homebrew.settingsPlaces(prefix: self.installation?.prefix))
         }
         guard let answer else { return }
         guard isInstalled, let (checked, reading, places) = answer else { return forgetHomebrew() }
         if includingReclaimable { askedWhatCleanUpDeletes = true }
         let checkedBefore = checkedForUpdates
         checkedForUpdates = checked
-        guard let (found, installed, preview, overridden) = reading else {
+        guard let (installed, preview, overridden) = reading else {
             needsDefinitions = true
             hasAnswered = false
             packages = packages ?? []
             describeTheBrewItRuns(places)
             return
         }
+        needsDefinitions = false
         // A failed reading is shown on the page, not stored in `result`, which would open a sheet the next time
         // the page is visited.
         switch installed {
@@ -517,7 +519,6 @@ final class HomebrewLibrary {
             hasAnswered = false
             couldNotRead = error
         }
-        self.installation = found
         describeTheBrewItRuns(places)
         // Keeps the last figure when this reading brought none and the packages are the same: one that was right a
         // moment ago beats none.
@@ -584,8 +585,8 @@ final class HomebrewLibrary {
     }
 
     private typealias Reading = (
-        installation: HomebrewInstallation?, packages: Result<[HomebrewPackage], Homebrew.CommandFailure>,
-        preview: Homebrew.CleanupPreview?, overrides: Homebrew.Overrides?
+        packages: Result<[HomebrewPackage], Homebrew.CommandFailure>, preview: Homebrew.CleanupPreview?,
+        overrides: Homebrew.Overrides?
     )
     private typealias SettingsPlaces = (unreadFile: URL?, folders: [URL])
 
@@ -596,11 +597,10 @@ final class HomebrewLibrary {
         let found = await Homebrew.installation(asking: answers)
         guard let found else {
             // `brew.sh` says whose Homebrew this is without its definitions, so one that didn't say couldn't run.
-            return (nil, .failure(answers.lastFailure ?? Homebrew.CommandFailure(output: "")), nil, nil)
+            return (.failure(answers.lastFailure ?? Homebrew.CommandFailure(output: "")), nil, nil)
         }
         installation = found
         guard await Homebrew.hasLocalDefinitions(asking: answers) else { return nil }
-        needsDefinitions = false
         // The other questions take about as long as each other, so they run at the same time. Only the page shows the
         // cleanup's figure.
         let kept = (try? readExclusions().keptFormulae(inCellar: found.cellar).get()) ?? []
@@ -614,7 +614,7 @@ final class HomebrewLibrary {
         } catch {
             installed = .failure(error)
         }
-        return (found, installed, await preview, overridden)
+        return (installed, await preview, overridden)
     }
 
     /// The exclusions can change while the apps quit, so `may` is asked after. The apps open again after the command.

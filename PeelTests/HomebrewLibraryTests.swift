@@ -296,7 +296,49 @@ import Testing
         await Homebrew.$standIn.withValue(brew) { await homebrew.refresh() }
 
         #expect(!homebrew.needsDefinitions)
-        #expect(homebrew.couldNotRead != nil && !homebrew.hasAnswered)
+        #expect(homebrew.couldNotRead?.output?.contains("made up") == true && !homebrew.hasAnswered)
+        #expect(homebrew.didNotAnswer)
+        #expect(homebrew.count(of: .formula) == nil)
+
+        let cleaned = await Homebrew.$standIn.withValue(brew) { await homebrew.run(.cleanup, showsResult: false) }
+        #expect(cleaned?.ending == .notRun, "what it would delete is not known")
+    }
+
+    @Test func countsNothingWhereNothingIsInstalled() async throws {
+        let brew = try StandInBrew()
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+
+        #expect(homebrew.hasAnswered && homebrew.packages == [])
+        #expect(homebrew.count(of: .formula) == nil && homebrew.count(of: .cask) == nil)
+    }
+
+    @Test func aBrewThatOnlySaysWhichOneItIsHasAnswered() async throws {
+        let brew = try StandInBrew(info: "echo 'Error: made up' >&2; exit 1")
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+
+        #expect(homebrew.couldNotRead != nil && !homebrew.didNotAnswer)
+        #expect(homebrew.installation?.version == "7.0.0" && homebrew.count(of: .formula) == nil)
+    }
+
+    @Test func whatHomebrewSaidStaysWhenItNoLongerAnswers() async throws {
+        let tide = #"{"formulae":[{"name":"tide","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"1.0"}}],"casks":[]}"#
+        let brew = try StandInBrew(info: "echo '\(tide)'")
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        #expect(homebrew.count(of: .formula) == 1)
+
+        try Data("#!/bin/sh\nexit 1\n".utf8).write(to: brew.url)
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+
+        #expect(homebrew.couldNotRead != nil && !homebrew.didNotAnswer)
+        #expect(homebrew.installation?.version == "7.0.0" && homebrew.count(of: .formula) == 1)
     }
 
     @Test func saysWhoseHomebrewItIsWhileItsDefinitionsAreMissing() async throws {
@@ -318,6 +360,28 @@ import Testing
             homebrew.whyItCantChange(isAdministrator: true)?.command
                 == "chmod u+w '\(PathPattern.comparablePath(of: brew.folder))'"
         )
+    }
+
+    @Test(.untilItIsAHang) func needsItsDefinitionsUntilWhatIsInstalledIsRead() async throws {
+        let brew = try StandInBrew(
+            hasDefinitions: false,
+            info: #"while [ -e "$0.waits" ]; do sleep 0.05; done; echo '{"formulae":[],"casks":[]}'"#
+        )
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        #expect(homebrew.needsDefinitions)
+
+        let waits = brew.url.appendingPathExtension("waits")
+        try Data().write(to: waits)
+        try brew.bringDefinitions()
+        let reading = Homebrew.$standIn.withValue(brew.url) { Task { await homebrew.refresh() } }
+        try await until("Homebrew is asked what is installed") { (try? brew.asked().contains("info")) == true }
+        #expect(homebrew.needsDefinitions && !homebrew.hasAnswered, "the page would say nothing is installed")
+
+        try FileManager.default.removeItem(at: waits)
+        await reading.value
+        #expect(!homebrew.needsDefinitions && homebrew.hasAnswered)
     }
 
     @Test func oneBrewsFigureDoesNotOutliveTheChoiceOfAnother() async throws {

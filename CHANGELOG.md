@@ -899,6 +899,17 @@ Every change is below, in detail.
 
 #### Homebrew
 
+- While Homebrew does not answer, its page shows one message, with what Homebrew said and Scan Again. The page said five
+  times that nothing was known, over the buttons of a maintenance that could not run.
+- When Homebrew stops answering after Peel has read it, the page keeps what it read and says that the list may be out of
+  date. The version, the place, and the counts above the list turned to Unknown.
+- When the `brew` that Peel ran can no longer run, the message that says so takes the place of the lists. It was written
+  over them.
+- After the first update of Homebrew, the page waits until it knows what is installed. For a few seconds it said that
+  nothing was.
+- While Homebrew has to update first, the lists under that note keep the packages that wait for an update, are
+  deprecated or disabled, or are not found on this Mac. They were left out without a word.
+- With nothing installed, the page says so in words, without two counts of 0 above them.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

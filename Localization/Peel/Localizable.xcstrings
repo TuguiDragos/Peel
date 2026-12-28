@@ -81108,6 +81108,7 @@
         }
       }
     },
+    "Homebrew Did Not Answer" : {},
     "Homebrew Has to Update First" : {
       "localizations" : {
         "cs" : {
@@ -84731,6 +84732,7 @@
         }
       }
     },
+    "Homebrew did not say what is installed when Peel asked again, so this is what it said before." : {},
     "Homebrew didn’t answer, so Peel has nothing to write a Brewfile from. Open Homebrew in Peel to see why." : {
       "localizations" : {
         "cs" : {
@@ -209450,6 +209452,7 @@
     },
     "Peel puts nothing back until it can read your exclusions or you start the list over in the Exclusions tab." : {},
     "Peel quits after this" : {},
+    "Peel ran %@, and it did not say what is installed." : {},
     "Peel recommends leaving these at their defaults. Change one only if you know what it does." : {
       "localizations" : {
         "cs" : {
@@ -298308,6 +298311,7 @@
         }
       }
     },
+    "This list may be out of date" : {},
     "This one comes from the app itself, so there is no file to move. Remove the app to get rid of it." : {
       "localizations" : {
         "cs" : {
@@ -308585,7 +308589,7 @@
       }
     },
     "Unknown (Homebrew count)" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -308698,7 +308702,7 @@
       }
     },
     "Unknown (Homebrew location)" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -308811,7 +308815,7 @@
       }
     },
     "Unknown (Homebrew version)" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

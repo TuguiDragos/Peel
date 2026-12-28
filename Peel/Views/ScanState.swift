@@ -377,20 +377,26 @@ struct ReadSoFar: View {
     }
 }
 
-/// What a page shows when its first scan was stopped. Scan Again runs the toolbar's Rescan command, so the two
-/// always do the same thing.
+/// What a page shows when its first scan was stopped.
 struct StoppedScan: View {
-    @Environment(\.pageCommands) private var pageCommands
-
     var body: some View {
         ContentUnavailableView {
             Label("Scan Stopped", systemImage: "xmark.circle")
         } description: {
             Text("Peel stopped before it had looked everywhere, so nothing is listed.")
         } actions: {
-            let rescan = pageCommands.rescan
-            Button("Scan Again") { rescan?.perform() }
-                .disabled(rescan?.isEnabled != true)
+            ScanAgainButton()
         }
+    }
+}
+
+/// Runs the toolbar's Rescan command, so the two always do the same thing.
+struct ScanAgainButton: View {
+    @Environment(\.pageCommands) private var pageCommands
+
+    var body: some View {
+        let rescan = pageCommands.rescan
+        Button("Scan Again") { rescan?.perform() }
+            .disabled(rescan?.isEnabled != true)
     }
 }

@@ -12,6 +12,8 @@ struct HomebrewList: View {
         "Homebrew has a newer version of these. A pinned package is held on purpose, so it is listed and left alone."
     static let retiredNote: LocalizedStringResource = "Homebrew deprecates a package before it stops offering it, then disables it: no new installs and no more upgrades. What is installed stays until you uninstall it."
     static let needsDefinitionsNote: LocalizedStringResource = "Asking Homebrew would download its list of packages again, which Peel does not start on its own."
+    static let didNotAnswer: LocalizedStringResource = "Homebrew Did Not Answer"
+    static let oldListNote: LocalizedStringResource = "Homebrew did not say what is installed when Peel asked again, so this is what it said before."
 
     @Environment(HomebrewLibrary.self) private var homebrew
     @Environment(HelperModel.self) private var helper
@@ -36,11 +38,11 @@ struct HomebrewList: View {
 
     /// Whether the page shows the sections Homebrew fills above the packages; a search lists only matching packages.
     private var showsHomebrew: Bool {
-        searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions && !firstReadingWasStopped
+        searchText.isEmpty && !homebrew.needsDefinitions && phase(listed) == .content
     }
 
-    private var firstReadingWasStopped: Bool {
-        homebrew.packages == nil && homebrew.scanRun.wasStopped
+    private var saysChangesGoToTerminal: Bool {
+        homebrew.leavesChangesToTerminal && homebrew.packages?.isEmpty == false
     }
 
     /// Upgrade All and Forget All sit in the headings of lists, where Tab never goes, so File offers them too, while
@@ -68,7 +70,9 @@ struct HomebrewList: View {
     private func page(isReading: Bool) -> some View {
         @Bindable var homebrew = homebrew
         let shown = listed
-        let byKind = Dictionary(grouping: shown, by: \.kind)
+        let phase = phase(shown)
+        // A message stands in the middle of the list, so nothing is listed behind it.
+        let byKind = phase == .content ? Dictionary(grouping: shown, by: \.kind) : [:]
         let outdated = homebrew.outdated
 
         let asksToUpdate = searchText.isEmpty && homebrew.isInstalled
@@ -83,19 +87,21 @@ struct HomebrewList: View {
                 if let reason = cantChangeReason {
                     cantChange(reason)
                 }
-                InstallationSection(
-                    version: homebrew.installation?.version, location: homebrew.installation?.prefix.fullPath,
-                    isIntel: homebrew.installation?.isIntelOnAppleSilicon == true,
-                    formulae: homebrew.count(of: .formula), casks: homebrew.count(of: .cask),
-                    opensTheList: !asksToUpdate && cantChangeReason == nil
-                )
+                if let installation = homebrew.installation {
+                    InstallationSection(
+                        version: installation.version, location: installation.prefix.fullPath,
+                        isIntel: installation.isIntelOnAppleSilicon,
+                        formulae: homebrew.count(of: .formula), casks: homebrew.count(of: .cask),
+                        opensTheList: !asksToUpdate && cantChangeReason == nil
+                    )
+                }
                 // On macOS 27 what Homebrew said, or didn't, comes right under its section, before maintenance.
                 if #available(macOS 27, *) {
                     empty
                 }
                 HomebrewSettingsNotes(
                     overrides: homebrew.overrides, settingsFolders: homebrew.settingsFolders,
-                    leavesChangesToTerminal: homebrew.leavesChangesToTerminal,
+                    leavesChangesToTerminal: saysChangesGoToTerminal,
                     unreadSettingsFile: homebrew.unreadSettingsFile
                 )
                 maintenance
@@ -118,7 +124,7 @@ struct HomebrewList: View {
         .scrollBarBelowSectionHeaders()
         .animation(Motion.step.animation) { $0.opacity(isReading ? Busy.dimmed : 1) }
         .scanState(
-            phase(shown), scan: homebrew.scanRun,
+            phase, scan: homebrew.scanRun,
             rows: homebrew.packages?.map { AnyHashable($0.id) }
         ) {
             placeholder(shown)
@@ -138,11 +144,7 @@ struct HomebrewList: View {
         .announcesScan(
             homebrew.isScanning,
             found: homebrew.summary,
-            couldNotLook: homebrew.brew.unrunnableChoice != nil ? "Peel Can’t Run the `brew` You Chose"
-                : homebrew.brew.refused != nil ? "Peel Doesn’t Run This Homebrew"
-                : !homebrew.isInstalled ? "Homebrew Isn’t Installed"
-                : !homebrew.needsDefinitions ? nil
-                : homebrew.whyItCantChange(isAdministrator: helper.isAdministrator)?.title ?? "Homebrew Has to Update First",
+            couldNotLook: couldNotLook,
             wasStopped: homebrew.scanRun.wasStopped
         )
         .toolbar {
@@ -490,12 +492,14 @@ struct HomebrewList: View {
     @ViewBuilder
     private var empty: some View {
         if let failure = homebrew.couldNotRead {
+            let listsWhatItSaidBefore = homebrew.packages?.isEmpty == false
+            let lines = [listsWhatItSaidBefore ? String(localized: Self.oldListNote) : nil, failure.said]
+                .compactMap(\.self)
             Section {
                 Notice(
-                    title: Text("Homebrew didn’t say what is installed"),
-                    detail: failure.output.map {
-                        Text(verbatim: FixedSentence.translated($0.trimmingCharacters(in: .whitespacesAndNewlines)))
-                    },
+                    title: Text(listsWhatItSaidBefore
+                        ? "This list may be out of date" : "Homebrew didn’t say what is installed"),
+                    detail: lines.isEmpty ? nil : Text(verbatim: lines.joined(separator: "\n\n")),
                     kind: .note
                 ) {}
                 .listRowSeparator(.hidden)
@@ -504,6 +508,7 @@ struct HomebrewList: View {
             Section {
                 Text("Nothing is installed with Homebrew yet. Tools and apps you install with it will appear here.")
                     .foregroundStyle(.secondary)
+                    .listRowSeparator(.hidden)
             }
         }
     }
@@ -666,10 +671,10 @@ struct HomebrewList: View {
     }
 
     /// The packages for the Formulae and Casks sections. Outdated and retired packages, and casks whose apps are
-    /// gone, have their own sections above, so they are left out here, except during a search, which hides those
-    /// sections.
+    /// gone, have their own sections above, so they are left out here, except while those are hidden: during a search,
+    /// and until Homebrew has its own definitions.
     private var listed: [HomebrewPackage] {
-        guard searchText.isEmpty else { return filteredPackages }
+        guard searchText.isEmpty, !homebrew.needsDefinitions else { return filteredPackages }
         return (homebrew.packages ?? []).filter {
             !homebrew.waitsForAnUpgrade($0) && $0.retirement == nil && !$0.isMissingWhatItInstalled
         }
@@ -696,11 +701,21 @@ struct HomebrewList: View {
             // A note for each of Homebrew's own settings that changes how Peel runs it.
             showsHomebrew ? [
                 homebrew.overrides.isEmpty ? nil : HomebrewSkeleton.overrides,
-                homebrew.leavesChangesToTerminal ? HomebrewSkeleton.leavesChangesToTerminal : nil,
+                saysChangesGoToTerminal ? HomebrewSkeleton.leavesChangesToTerminal : nil,
                 homebrew.unreadSettingsFile == nil ? nil : HomebrewSkeleton.unreadSettingsFile,
             ].compactMap(\.self) : [],
             showsHomebrew ? homebrew.alreadyGone.map { _ in 0 } : [],
         ]
+    }
+
+    private var couldNotLook: LocalizedStringResource? {
+        if homebrew.brew.unrunnableChoice != nil { return "Peel Can’t Run the `brew` You Chose" }
+        if homebrew.brew.refused != nil { return "Peel Doesn’t Run This Homebrew" }
+        if !homebrew.isInstalled { return "Homebrew Isn’t Installed" }
+        if homebrew.didNotAnswer { return Self.didNotAnswer }
+        guard homebrew.needsDefinitions else { return nil }
+        return homebrew.whyItCantChange(isAdministrator: helper.isAdministrator)?.title
+            ?? "Homebrew Has to Update First"
     }
 
     /// True over a list, and while the first reading runs on a page that listed something the last time.
@@ -717,8 +732,8 @@ struct HomebrewList: View {
         if homebrew.needsDefinitions, homebrew.packages?.isEmpty != false {
             return homebrew.runningCommand == nil ? .message : .scanning(.homebrewUpdate)
         }
-        if homebrew.packages == nil { return firstReadingWasStopped ? .stopped : .scanning(.walk) }
-        if shown.isEmpty, !searchText.isEmpty { return .message }
+        if homebrew.packages == nil { return homebrew.scanRun.wasStopped ? .stopped : .scanning(.walk) }
+        if homebrew.didNotAnswer || shown.isEmpty && !searchText.isEmpty { return .message }
         return .content
     }
 
@@ -766,6 +781,8 @@ struct HomebrewList: View {
                     Button("Choose Homebrew in Settings…") { SettingsPane.general.open(with: openSettings) }
                 }
             }
+        } else if homebrew.didNotAnswer {
+            HomebrewDidNotAnswer()
         } else if homebrew.needsDefinitions, homebrew.packages?.isEmpty != false, homebrew.runningCommand == nil,
                   let reason = homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) {
             ContentUnavailableView {
@@ -909,9 +926,47 @@ private struct CantChangeNotice: View {
     }
 }
 
+private extension Homebrew.CommandFailure {
+    /// What Homebrew, or macOS when it did not run Homebrew, wrote about it.
+    @MainActor var said: String? {
+        output.map { FixedSentence.translated($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+}
+
+/// The page while nothing at all is known of Homebrew: which `brew` Peel ran and what came of it.
+private struct HomebrewDidNotAnswer: View {
+    @Environment(HomebrewLibrary.self) private var homebrew
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(HomebrewList.didNotAnswer, systemImage: "mug")
+        } description: {
+            VStack(spacing: 6) {
+                if let brew = homebrew.brew.executable {
+                    Text("Peel ran \(brew.abbreviatedPath), and it did not say what is installed.")
+                }
+                if let said = homebrew.couldNotRead?.said {
+                    Text(verbatim: said)
+                        .font(.caption)
+                        .lineLimit(8)
+                        .textSelection(.enabled)
+                }
+            }
+        } actions: {
+            EmptyStateActions {
+                ScanAgainButton()
+                if homebrew.leavesChangesToTerminal {
+                    Button("Open Peel Settings") { SettingsPane.general.open(with: openSettings) }
+                }
+            }
+        }
+    }
+}
+
 private struct InstallationSection: View {
-    let version: String?
-    let location: String?
+    let version: String
+    let location: String
     let isIntel: Bool
     let formulae: Int?
     let casks: Int?
@@ -920,7 +975,7 @@ private struct InstallationSection: View {
     var body: some View {
         Section {
             LabeledContent {
-                Text(verbatim: version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
+                Text(verbatim: version)
                     .barInSkeleton()
                     .font(.callout.monospaced())
                     .textSelection(.enabled)
@@ -930,7 +985,6 @@ private struct InstallationSection: View {
             .listRows(lineAbove: !opensTheList)
             Group {
                 LabeledContent {
-                    let location = location ?? String(localized: "Unknown (Homebrew location)", defaultValue: "Unknown")
                     Text(verbatim: location)
                         .barInSkeleton()
                         .font(.callout.monospaced())
@@ -950,8 +1004,8 @@ private struct InstallationSection: View {
                         Text("Built For").barInSkeleton()
                     }
                 }
-                LabeledContent { count(formulae) } label: { Text("Formulae").barInSkeleton() }
-                LabeledContent { count(casks) } label: { Text("Casks").barInSkeleton() }
+                if let formulae { row("Formulae", formulae) }
+                if let casks { row("Casks", casks) }
             }
             .listRows()
         } header: {
@@ -959,10 +1013,12 @@ private struct InstallationSection: View {
         }
     }
 
-    private func count(_ count: Int?) -> some View {
-        (count.map { Text($0, format: .number).monospacedDigit() }
-            ?? Text(verbatim: String(localized: "Unknown (Homebrew count)", defaultValue: "Unknown")))
-            .barInSkeleton()
+    private func row(_ title: LocalizedStringResource, _ count: Int) -> some View {
+        LabeledContent {
+            Text(count, format: .number).monospacedDigit().barInSkeleton()
+        } label: {
+            Text(title).barInSkeleton()
+        }
     }
 }
 

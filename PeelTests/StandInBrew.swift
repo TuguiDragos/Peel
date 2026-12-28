@@ -45,10 +45,20 @@ struct StandInBrew {
         try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(script.utf8).write(to: url)
         try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))
-        guard hasDefinitions else { return }
-        let definitions = folder.appending(path: "cache/api/internal/packages.made_up.jws.json")
-        try manager.createDirectory(at: definitions.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if hasDefinitions { try bringDefinitions() }
+    }
+
+    private var definitions: URL { folder.appending(path: "cache/api/internal/packages.made_up.jws.json") }
+
+    func bringDefinitions() throws {
+        try FileManager.default.createDirectory(
+            at: definitions.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
         try Data().write(to: definitions)
+    }
+
+    func loseDefinitions() throws {
+        try FileManager.default.removeItem(at: definitions)
     }
 
     func asked() throws -> [String] {
