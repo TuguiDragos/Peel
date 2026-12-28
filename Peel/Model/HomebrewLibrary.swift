@@ -432,12 +432,12 @@ final class HomebrewLibrary {
         return packages.count { $0.kind == kind }
     }
 
-    /// Looks again for the `brew` Peel runs, which the sidebar's default for the Homebrew page follows, and reads the
-    /// packages once one runs that did not.
+    /// Looks again for the `brew` Peel runs, which the sidebar's default for the Homebrew page follows. Once one runs
+    /// that did not, the packages are read, and once it no longer does, nothing it said is kept.
     func checkInstalled() async {
         let ran = isInstalled
         await lookForBrew()
-        if isInstalled, !ran { await refresh() }
+        if isInstalled != ran { await refresh() }
     }
 
     private func lookForBrew() async {

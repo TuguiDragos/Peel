@@ -903,8 +903,8 @@ Every change is below, in detail.
   times that nothing was known, over the buttons of a maintenance that could not run.
 - When Homebrew stops answering after Peel has read it, the page keeps what it read and says that the list may be out of
   date. The version, the place, and the counts above the list turned to Unknown.
-- When the `brew` that Peel ran can no longer run, the message that says so takes the place of the lists. It was written
-  over them.
+- When the `brew` that Peel ran can no longer run, the message that says so takes the place of the lists, of the search
+  field, and of the counts on the page beside them. It was written over the lists.
 - After the first update of Homebrew, the page waits until it knows what is installed. For a few seconds it said that
   nothing was.
 - While Homebrew has to update first, the lists under that note keep the packages that wait for an update, are

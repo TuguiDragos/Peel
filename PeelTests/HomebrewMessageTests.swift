@@ -38,8 +38,9 @@ struct HomebrewMessageTests {
         found = Homebrew.BrewToRun(refused: HomebrewChoice.Unrunnable(brew: brew.url, refusal: .writableByEveryone))
         await homebrew.checkInstalled()
 
-        #expect(homebrew.packages?.map(\.name) == ["tide"], "what it installed is still there")
         #expect(try await rowsListed(by: homebrew, defaults: madeUp.defaults, in: brew.folder) == 0)
+        #expect(!HomebrewList.offersSearch(in: homebrew, defaults: madeUp.defaults))
+        #expect(homebrew.packages == nil && homebrew.summary == nil, "the page beside the list says what there is")
     }
 
     @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
