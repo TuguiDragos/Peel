@@ -241,6 +241,20 @@ import Testing
         }
     }
 
+    @Test func thePageOffersASearchOnlyOnceABrewRuns() throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let choice = made.folder.appending(path: "homebrew.json")
+        try JSONEncoder().encode("/org.example/bin/brew").write(to: choice)
+
+        let none = HomebrewChoice.$standIn.withValue(choice) { HomebrewLibrary() }
+        #expect(none.brew.unrunnableChoice?.refusal == .notAProgram)
+        #expect(!HomebrewList.offersSearch(in: none, defaults: made.defaults))
+
+        let one = Homebrew.$standIn.withValue(URL(filePath: "/org.example/bin/brew")) { HomebrewLibrary() }
+        #expect(HomebrewList.offersSearch(in: one, defaults: made.defaults), "its first reading is on its way")
+    }
+
     @Test(.untilItIsAHang) func aLookThatOutlastsAnotherChoiceDoesNotBringTheOldBrewBack() async throws {
         let brew = try StandInBrew()
         defer { brew.goAway() }

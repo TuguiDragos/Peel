@@ -133,11 +133,7 @@ struct HomebrewList: View {
         // A `List` inserts a new section in one frame, with no animation, so the rows below it jump. To soften
         // that, the column fades in when a health or vulnerability report appears or is cleared.
         .fadesInColumn(on: [homebrew.findings == nil, homebrew.advisories == nil])
-        .columnSearch(
-            text: $searchText, prompt: "Search Homebrew",
-            when: homebrew.packages?.isEmpty == false || homebrew.packages == nil && !firstReadingWasStopped
-                && SkeletonShapes.listed(3..<5, of: .homebrew)
-        )
+        .columnSearch(text: $searchText, prompt: "Search Homebrew", when: Self.offersSearch(in: homebrew))
         .navigationTitle(Text(Tool.homebrew.title))
         .announcesScan(
             homebrew.isScanning,
@@ -705,6 +701,13 @@ struct HomebrewList: View {
             ].compactMap(\.self) : [],
             showsHomebrew ? homebrew.alreadyGone.map { _ in 0 } : [],
         ]
+    }
+
+    /// True over a list, and while the first reading runs on a page that listed something the last time.
+    static func offersSearch(in homebrew: HomebrewLibrary, defaults: UserDefaults = PeelPreferences.store) -> Bool {
+        homebrew.packages.map { !$0.isEmpty }
+            ?? (homebrew.isInstalled && !homebrew.scanRun.wasStopped
+                && SkeletonShapes.listed(3..<5, of: .homebrew, in: defaults))
     }
 
     private func phase(_ shown: [HomebrewPackage]) -> ScanPhase {
