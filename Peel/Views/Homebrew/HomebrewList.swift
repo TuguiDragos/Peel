@@ -859,14 +859,9 @@ struct HomebrewOutputView: View {
                 }
                 .font(.callout)
             }
-            ScrollView {
-                (result.output.isEmpty ? Text("No output.") : Text(verbatim: FixedSentence.translated(result.output)))
-                    .font(.system(.callout, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: 320)
-            .fixedSize(horizontal: false, vertical: true)
+            ScrollView { HomebrewOutputText(output: result.output) }
+                .frame(maxHeight: 320)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 if let button = refusal?.button {
@@ -901,6 +896,19 @@ struct HomebrewOutputView: View {
         case .hadNoTerminalToAskIn: "If the command needs your password, run it in Terminal."
         case .unavailable: nil
         }
+    }
+}
+
+/// What Homebrew wrote, without the blank lines around it.
+struct HomebrewOutputText: View {
+    let output: String
+
+    var body: some View {
+        let written = output.trimmingCharacters(in: .newlines)
+        (written.isEmpty ? Text("No output.") : Text(verbatim: FixedSentence.translated(written)))
+            .font(.system(.callout, design: .monospaced))
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

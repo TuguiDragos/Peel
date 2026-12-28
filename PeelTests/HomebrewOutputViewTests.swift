@@ -17,6 +17,8 @@ struct HomebrewOutputViewTests {
 
         let one = try await height(of: "Already up-to-date.")
         #expect(try await height(of: "") == one)
+        #expect(try await height(of: "Already up-to-date.\n") == one, "Homebrew ends each line it writes")
+        #expect(try await height(of: "\n") == one)
         let more = try await height(of: lines(10))
         #expect(more - one > 100 && more - one < 200, "\(one) and \(more)")
         let most = try await height(of: lines(40))

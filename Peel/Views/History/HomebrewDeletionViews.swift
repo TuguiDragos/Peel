@@ -89,10 +89,7 @@ struct HomebrewDeletionDetailView: View {
             .listRowSeparator(.hidden)
 
             Section {
-                (entry.output.isEmpty ? Text("No output.") : Text(verbatim: FixedSentence.translated(entry.output)))
-                    .font(.system(.callout, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HomebrewOutputText(output: entry.output)
                     .listRowSeparator(.hidden)
             } header: {
                 Text("What Homebrew Said")
