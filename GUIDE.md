@@ -856,8 +856,9 @@ In Settings > General, choose Remove Peel. This is what Peel does then:
   administrator can move that link, the helper moves it. The helper also moves its own record of what it moved.
 - Removes its helper and its login item.
 - Moves itself, the files that are certainly its own, and its folder in Application Support to the Trash, except
-  the Terminal settings zsh and ssh read and anything in it you excluded in Settings. That folder holds History,
-  your exclusions, App Folders, and the settings Peel saved when you reset an app, among others.
+  the Terminal settings zsh and ssh read and anything of these you excluded in Settings, which its question names.
+  That folder holds History, your exclusions, App Folders, and the settings Peel saved when you reset an app, among
+  others.
 - Deletes from your keychain the key it seals History with, named Peel History, once History is in the Trash.
 - Ends its Finder extension, takes its icon out of the Dock, clears its settings, and quits.
 

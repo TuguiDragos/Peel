@@ -183567,6 +183567,7 @@
         }
       }
     },
+    "Peel and its own files go to the Trash, and its settings stay. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is." : {},
     "Peel asked %@ whether %@ has an update." : {
       "localizations" : {
         "cs" : {
@@ -216824,6 +216825,7 @@
         }
       }
     },
+    "Peel, its own files, and its folder in Application Support go to the Trash, and its settings stay. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is." : {},
     "Peel’s helper can’t keep its record of what it moves, so nothing was moved." : {
       "localizations" : {
         "cs" : {

@@ -236,18 +236,21 @@ struct GeneralSettingsView: View {
             .compactMap(\.self).joined(separator: "\n\n")
     }
 
-    /// What the question before Remove Peel says goes, by what the exclusions keep of the folder of Peel.
-    static func removePeelFiles(keeping exclusions: Exclusions, folder: URL = PeelFolder.url) -> String {
-        if exclusions.excludes(folder) {
-            return String(localized: "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is.")
+    /// What the question before Remove Peel says goes, and what the exclusions keep of it.
+    static func removePeelFiles(keeping kept: SelfRemoval.Kept) -> String {
+        let goes: LocalizedStringResource = switch (kept.folder, kept.settings) {
+        case (false, false): removePeelQuestion
+        case (true, false): "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
+        case (false, true): "Peel, its own files, and its folder in Application Support go to the Trash, and its settings stay. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
+        case (true, true): "Peel and its own files go to the Trash, and its settings stay. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
         }
-        let kept = exclusions.places(inside: folder).map(\.lastPathComponent)
-        let files = String(localized: removePeelQuestion)
-        return switch kept.count {
-        case 0: files
-        case 1: [files, String(localized: "Your exclusions keep \(kept[0]) where it is.")].joinedAsSentences()
-        default: [files, String(localized: "Your exclusions keep \(kept.formatted(.list(type: .and))) where they are.")].joinedAsSentences()
+        let names = kept.inTheFolder.map(\.lastPathComponent) + kept.files.map(\.abbreviatedPath)
+        let stays: String? = switch names.count {
+        case 0: nil
+        case 1: String(localized: "Your exclusions keep \(names[0]) where it is.")
+        default: String(localized: "Your exclusions keep \(RemovalFailureAlert.listedItems(names)) where they are.")
         }
+        return [String(localized: goes), stays].compactMap(\.self).joinedAsSentences()
     }
     static let readingTheExclusions: LocalizedStringResource = "Reading your exclusions…"
     static let readingTheApps: LocalizedStringResource = "Reading your apps…"
@@ -306,7 +309,10 @@ struct GeneralSettingsView: View {
     @State private var isChoosingSidebarTools = false
     // The widest tool symbol at the body size, so the titles of the tools line up.
     @ScaledMetric(relativeTo: .body) private var toolSymbolWidth = 20.0
-    @State private var isConfirmingSelfRemoval = false
+    /// The revision of the exclusions Remove Peel asks about, so its question closes once they change.
+    @State private var askedUnder: Int?
+    @State private var kept = SelfRemoval.Kept()
+    @State private var isLookingAtWhatStays = false
 
     private func readStandings() async {
         commandLine = HomeModel.commandLineStanding
@@ -555,24 +561,22 @@ struct GeneralSettingsView: View {
                     let hold = self.hold
                     // The button is taller than a row, and `LabeledContent` would align the title with its top
                     // edge. An `HStack` centers the title and the button vertically.
-                    HStack {
-                        titled("Remove Peel", Self.removePeelNote)
-                        Spacer(minLength: 8)
-                        if selfUninstall.isRunning {
-                            HStack(spacing: 6) {
-                                ProgressView()
-                                    .controlSize(.small)
-                                Text("Removing Peel…")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
+                    BusyShown(isBusy: isLookingAtWhatStays) { isLooking in
+                        HStack {
+                            titled("Remove Peel", Self.removePeelNote)
+                            Spacer(minLength: 8)
+                            if selfUninstall.isRunning {
+                                working("Removing Peel…")
+                            } else if isLooking {
+                                working("Checking…")
                             }
+                            Button("Remove Peel") {
+                                askAboutRemovingPeel()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.red)
+                            .disabled(selfUninstall.isRunning || isLooking || hold != nil)
                         }
-                        Button("Remove Peel") {
-                            isConfirmingSelfRemoval = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.red)
-                        .disabled(selfUninstall.isRunning || hold != nil)
                     }
                     if !selfUninstall.isRunning, let hold {
                         if case .homebrew(let unanswered) = hold {
@@ -616,7 +620,7 @@ struct GeneralSettingsView: View {
             Task { await readStandings() }
             Task { await selfUninstall.lookAhead(exclusions: exclusions.exclusions) }
         }
-        .confirmationDialog("Remove Peel from this Mac?", isPresented: $isConfirmingSelfRemoval) {
+        .confirmationDialog("Remove Peel from this Mac?", isPresented: isConfirmingSelfRemoval) {
             Button("Remove Peel", role: .destructive) {
                 Task {
                     await history.moving(tool: .applications, source: "Peel") {
@@ -637,7 +641,7 @@ struct GeneralSettingsView: View {
                 first: SelfUninstall.whatGoesFirst(
                     helperIsRegistered: helper.isRegistered, opensAtLogin: home.loginItem.isOn
                 ),
-                files: Self.removePeelFiles(keeping: exclusions.exclusions),
+                files: Self.removePeelFiles(keeping: kept),
                 holdsWhatIsKeptInTheDock: tweaks.holdsWhatIsKeptInTheDock
             ))
         }
@@ -794,6 +798,36 @@ extension GeneralSettingsView {
             homebrewKnowsItsApps: homebrew.knowsWhetherItInstalledPeel,
             unanswered: homebrew.unanswered
         )
+    }
+
+    private var isConfirmingSelfRemoval: Binding<Bool> {
+        Binding(get: { askedUnder == exclusions.revision }, set: { if !$0 { askedUnder = nil } })
+    }
+
+    /// Reads the exclusions again and asks once Peel knows what they keep, which takes the scan of an uninstall.
+    private func askAboutRemovingPeel() {
+        guard !isLookingAtWhatStays else { return }
+        isLookingAtWhatStays = true
+        Task {
+            await exclusions.load()
+            var revision: Int
+            repeat {
+                revision = exclusions.revision
+                kept = await SelfUninstall.kept(by: exclusions.exclusions, installedApps: library.apps)
+            } while revision != exclusions.revision
+            isLookingAtWhatStays = false
+            askedUnder = hold == nil ? revision : nil
+        }
+    }
+
+    private func working(_ title: LocalizedStringKey) -> some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.small)
+            Text(title)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var hold: SelfUninstall.Hold? {

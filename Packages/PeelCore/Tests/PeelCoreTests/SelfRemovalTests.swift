@@ -385,20 +385,74 @@ struct SelfRemovalTests {
         #expect(file.isThere)
     }
 
-    @Test(arguments: ["stayed", "excluded", "missing"])
-    func leavesASettingsFileThatStayedIsExcludedOrIsNotThere(because reason: String) async throws {
+    @Test func saysWhatTheExclusionsKeepOfWhatRemovePeelWouldTake() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = settingsEnvironment(in: directory).knowing(copies: [])
+        let app = InstalledApp(
+            url: try directory.directory("home/Applications/Peel.app"), bundleIdentifier: "org.example.peel",
+            name: "Peel"
+        )
+        let settings = try directory.file("home/Library/Preferences/org.example.peel.plist")
+        let page = try directory.file("home/Library/Caches/org.example.peel/page.bin")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let history = try directory.file("home/Library/Application Support/Peel/removals.json")
+        func kept(_ paths: [URL]) async -> SelfRemoval.Kept {
+            await SelfRemoval.kept(
+                by: Exclusions(paths: Set(paths)), of: app, installedApps: [app], folder: folder,
+                environment: environment
+            )
+        }
+        func paths(_ urls: [URL]) -> [String] { urls.map { PathPattern.comparablePath(of: $0) }.sorted() }
+
+        #expect(await kept([]) == SelfRemoval.Kept())
+        let nothingOfPeels = [URL(filePath: "/Users/Shared/Elsewhere"), folder.appending(path: "gone")]
+        #expect(await kept(nothingOfPeels) == SelfRemoval.Kept())
+
+        let preferences = await kept([settings.deletingLastPathComponent()])
+        #expect(preferences.settings && !preferences.folder)
+        #expect(paths(preferences.files) == paths([settings]))
+        let insideTheCache = await kept([page])
+        #expect(!insideTheCache.settings)
+        #expect(paths(insideTheCache.files) == paths([page.deletingLastPathComponent()]))
+        let insideTheFolder = await kept([history])
+        #expect(!insideTheFolder.folder && insideTheFolder.files.isEmpty)
+        #expect(paths(insideTheFolder.inTheFolder) == paths([history]))
+        let whole = await kept([folder.deletingLastPathComponent(), settings])
+        #expect(whole.folder && whole.settings && whole.inTheFolder.isEmpty)
+        #expect(paths(whole.files) == paths([settings]))
+    }
+
+    @Test func namesWhatTheExclusionsKeptOnceAmongWhatStayed() throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("Application Support/Peel")
+        let cache = try directory.directory("Caches/org.example.peel")
+        let excluded = TrashFailure.Reason.guarded(.excluded)
+        let lock = TrashFailure(url: folder.appending(path: "removals.json.lock"), reason: .locked)
+        let stayed = ["removals.json", "exclusions.json"]
+            .map { TrashFailure(url: folder.appending(path: $0), reason: excluded) } + [lock]
+        let gone = directory.url.appending(path: "Caches/gone")
+
+        let whole = SelfRemoval.Kept(folder: true, files: [cache, gone])
+        #expect(whole.among(stayed, folder: folder) == [
+            lock, TrashFailure(url: cache, reason: excluded), TrashFailure(url: folder, reason: excluded),
+        ])
+        #expect(SelfRemoval.Kept(files: [cache]).among(stayed, folder: folder)
+            == stayed + [TrashFailure(url: cache, reason: excluded)])
+    }
+
+    @Test(arguments: ["stayed", "missing"])
+    func leavesASettingsFileThatStayedOrIsNotThere(because reason: String) async throws {
         let directory = try TemporaryDirectory()
         let file = directory.url.appending(path: "home/Library/Preferences/org.example.peel.plist")
         if reason != "missing" { _ = try directory.file("home/Library/Preferences/org.example.peel.plist") }
         var moved: [URL] = []
         let environment = settingsEnvironment(in: directory)
-        let exclusions = reason == "excluded" ? Exclusions(paths: [file]) : .none
 
         let stayed = await SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: reason == "stayed" ? [TrashFailure(url: file, reason: .notPermitted)] : [],
             environment: environment,
-            makingTheGuard: { RemovalGuard(environment: environment, exclusions: exclusions) },
+            makingTheGuard: { RemovalGuard(environment: environment) },
             flush: { _ in },
             move: { moved.append($0) }
         )
@@ -406,6 +460,25 @@ struct SelfRemovalTests {
         #expect(stayed == nil)
         #expect(moved.isEmpty)
         #expect(file.isThere == (reason != "missing"))
+    }
+
+    @Test func namesTheSettingsFileTheExclusionsKeep() async throws {
+        let directory = try TemporaryDirectory()
+        let file = try directory.file("home/Library/Preferences/org.example.peel.plist")
+        let environment = settingsEnvironment(in: directory)
+        var moved: [URL] = []
+
+        let stayed = await SelfRemoval.trashSettingsWrittenAgain(
+            of: "org.example.peel",
+            leaving: [],
+            environment: environment,
+            makingTheGuard: { RemovalGuard(environment: environment, exclusions: Exclusions(paths: [file])) },
+            flush: { _ in },
+            move: { moved.append($0) }
+        )
+
+        #expect(stayed == TrashFailure(url: file, reason: .guarded(.excluded)))
+        #expect(moved.isEmpty && file.isThere)
     }
 
     private func settingsEnvironment(in directory: borrowing TemporaryDirectory) -> SearchEnvironment {

@@ -1268,6 +1268,9 @@ shows one item, and leaves what Peel changed outside them as it is.
   it, and the removal once its question is answered all go by that answer. What keeps Peel in its place, such as an
   exclusion or the lock Finder puts on an app, is looked for ahead (`SelfRemoval.blockAhead`): at launch, when the page
   opens, when the exclusions change, and when Peel comes forward.
+- **What the exclusions keep.** A scan never lists what is excluded, so Remove Peel also plans itself without the
+  exclusions, and names what that plan would take and they keep (`SelfRemoval.kept`), in its question and among what
+  stayed.
 - **What the helper does first.** The helper moves its own ledger to the Trash, since nothing else can, just before
   Peel unregisters it. Before that it moves the link to the `peel` command, when only an administrator can move that
   link (`Uninstallation.unreviewedLinks`). The link leads into Peel until Peel has moved, and the helper takes such a

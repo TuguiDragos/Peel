@@ -150,22 +150,12 @@ final class SelfUninstall {
         }
     }
 
-    /// What stayed, each item an excluded folder kept named once by the topmost such folder.
-    static func underTheirExclusions(_ stayed: [TrashFailure], exclusions: Exclusions) -> [TrashFailure] {
-        var shown: [TrashFailure] = []
-        var folders: Set<URL> = []
-        for failure in stayed {
-            guard failure.reason == .guarded(.excluded),
-                  let folder = exclusions.reasons(excluding: failure.url, app: nil).folders.first
-            else {
-                shown.append(failure)
-                continue
-            }
-            if folders.insert(folder).inserted {
-                shown.append(TrashFailure(url: folder, reason: failure.reason))
-            }
+    /// What the exclusions keep of Peel's own files, which its question names before and its last alert after.
+    static func kept(by exclusions: Exclusions, installedApps: [InstalledApp]) async -> SelfRemoval.Kept {
+        guard !exclusions.isEmpty, let app = await AppLibrary.inspect(Bundle.main.bundleURL) else {
+            return SelfRemoval.Kept()
         }
-        return shown
+        return await SelfRemoval.kept(by: exclusions, of: app, installedApps: installedApps, folder: PeelFolder.url)
     }
 
     static var removeCommand: String {
@@ -237,6 +227,7 @@ final class SelfUninstall {
             return
         }
         let exclusions = ExclusionsStore.shared.exclusions
+        async let keptByThem = Self.kept(by: exclusions, installedApps: installedApps)
         let plan = await Uninstallation.prepare(app, installedApps: installedApps, exclusions: exclusions)
         let urls = plan.unreviewedSelection
         if urls.isEmpty {
@@ -249,6 +240,7 @@ final class SelfUninstall {
             return
         }
 
+        let kept = await keptByThem
         let language = Bundle.main.preferredLocalizations.first
         let outcome = await SelfRemoval.remove(
             urls,
@@ -259,7 +251,7 @@ final class SelfUninstall {
             using: TrashService(exclusions: exclusions),
             recording: record
         )
-        guard case .moved(let moved, let stayed, let opensAtLogin, let keyStays) = outcome else {
+        guard case .moved(let moved, let notMoved, let opensAtLogin, let keyStays) = outcome else {
             if case .stayed(let stay) = outcome {
                 tell(.stayed(Self.failure(for: stay)), words)
             }
@@ -269,7 +261,8 @@ final class SelfUninstall {
             Bundle(url: moved.trashedURL.appending(path: "Contents/Resources/\($0).lproj", directoryHint: .isDirectory))
         }
         _ = await DockTiles().takeOut([bundleURL], remembering: false)
-        var lines = Self.lines(of: Self.underTheirExclusions(stayed, exclusions: exclusions), in: words)
+        let stayed = kept.among(notMoved, folder: PeelFolder.url)
+        var lines = Self.lines(of: stayed, in: words)
         lines += await Self.shellLines(namingPeelAt: bundleURL, in: words)
         if let loginItem = Self.loginItemLine(opensAtLogin: opensAtLogin, in: words) {
             lines.append(loginItem)

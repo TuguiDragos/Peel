@@ -22,15 +22,24 @@ struct RemovePeelQuestionTests {
             == SelfUninstall.helperNotKnownYet)
     }
 
-    @Test func theQuestionSaysWhatTheExclusionsKeepOfItsFolder() {
-        let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel")
-        #expect(GeneralSettingsView.removePeelFiles(keeping: Exclusions(), folder: folder)
-            == String(localized: GeneralSettingsView.removePeelQuestion))
-        #expect(GeneralSettingsView.removePeelFiles(keeping: Exclusions(paths: [folder]), folder: folder)
-            == "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is.")
-        let history = folder.appending(path: "removals.json")
-        #expect(GeneralSettingsView.removePeelFiles(keeping: Exclusions(paths: [history]), folder: folder)
-            == String(localized: GeneralSettingsView.removePeelQuestion) + " Your exclusions keep removals.json where it is.")
+    @Test func theQuestionPromisesOnlyWhatTheExclusionsLetGo() {
+        let library = URL(filePath: "/Users/someone/Library")
+        let history = library.appending(path: "Application Support/Peel/removals.json")
+        let settings = library.appending(path: "Preferences/com.tuguidragos.Peel.plist")
+        let cache = library.appending(path: "Caches/com.tuguidragos.Peel")
+        let said = { (kept: SelfRemoval.Kept) in GeneralSettingsView.removePeelFiles(keeping: kept) }
+        let all = String(localized: GeneralSettingsView.removePeelQuestion)
+        let page = "What you set in Tweaks and on the Terminal page stays as it is."
+
+        #expect(said(SelfRemoval.Kept()) == all)
+        #expect(said(SelfRemoval.Kept(inTheFolder: [history], files: [cache]))
+            == all + " Your exclusions keep removals.json and /Users/someone/Library/Caches/com.tuguidragos.Peel where they are.")
+        #expect(said(SelfRemoval.Kept(folder: true))
+            == "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. \(page)")
+        #expect(said(SelfRemoval.Kept(files: [settings], settings: true))
+            == "Peel, its own files, and its folder in Application Support go to the Trash, and its settings stay. That folder holds History, your exclusions, and your saved settings. \(page) Your exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
+        #expect(said(SelfRemoval.Kept(folder: true, files: [settings], settings: true))
+            == "Peel and its own files go to the Trash, and its settings stay. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. \(page) Your exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
     }
 
     @Test func theQuestionSaysToTurnOnlyRunningAppsOffFirstWhilePeelHoldsTheDocksLists() {
@@ -53,20 +62,6 @@ struct RemovePeelQuestionTests {
         }
         let sentence = try await OwnSize.of(Text(GeneralSettingsView.turnOnlyRunningAppsOffFirst).font(.callout))
         #expect(abs(try await height(true) - height(false) - sentence.height) < 0.5)
-    }
-
-    @Test func whatAnExcludedFolderKeptIsNamedOnceByThatFolder() {
-        let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel")
-        let cache = URL(filePath: "/Users/someone/Library/Caches/com.tuguidragos.Peel")
-        let stayed = [
-            TrashFailure(url: folder.appending(path: "removals.json"), reason: .guarded(.excluded)),
-            TrashFailure(url: folder.appending(path: "exclusions.json.lock"), reason: .guarded(.excluded)),
-            TrashFailure(url: cache, reason: .locked),
-        ]
-        let shown = SelfUninstall.underTheirExclusions(stayed, exclusions: Exclusions(paths: [folder]))
-        #expect(shown == [
-            TrashFailure(url: folder, reason: .guarded(.excluded)), TrashFailure(url: cache, reason: .locked),
-        ])
     }
 }
 

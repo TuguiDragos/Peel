@@ -1,4 +1,5 @@
 public import Foundation
+internal import PeelPrivileged
 import ServiceManagement
 
 /// Moves Peel's own files to the Trash, and then the Peel folder, which holds History.
@@ -135,6 +136,68 @@ public enum SelfRemoval {
         case leftToFinder
     }
 
+    /// What the exclusions keep of what Remove Peel would take.
+    public struct Kept: Sendable, Equatable {
+        /// Peel's folder, whole.
+        public var folder = false
+        public var inTheFolder: [URL] = []
+        /// Peel's files outside its folder, its settings among them.
+        public var files: [URL] = []
+        public var settings = false
+
+        public init(folder: Bool = false, inTheFolder: [URL] = [], files: [URL] = [], settings: Bool = false) {
+            self.folder = folder
+            self.inTheFolder = inTheFolder
+            self.files = files
+            self.settings = settings
+        }
+
+        /// What `stayed` once Peel moved, with the files no move was asked for, and `folder` named once when it is
+        /// kept whole.
+        public func among(_ stayed: [TrashFailure], folder: URL) -> [TrashFailure] {
+            let reason = TrashFailure.Reason.guarded(.excluded)
+            let all = stayed + files.filter(\.isThere).map { TrashFailure(url: $0, reason: reason) }
+            guard self.folder else { return all }
+            let path = PathPattern.comparablePath(of: folder)
+            return all.filter { failure in
+                failure.reason != reason
+                    || !PathComponents.isPath(PathPattern.comparablePath(of: failure.url), atOrInside: path)
+            } + [TrashFailure(url: folder, reason: reason)]
+        }
+    }
+
+    /// A scan never lists what is excluded, so this is what a plan made without the exclusions would take.
+    @concurrent
+    public static func kept(
+        by exclusions: Exclusions, of app: InstalledApp, installedApps: [InstalledApp], folder: URL
+    ) async -> Kept {
+        await kept(by: exclusions, of: app, installedApps: installedApps, folder: folder, environment: .current)
+    }
+
+    static func kept(
+        by exclusions: Exclusions, of app: InstalledApp, installedApps: [InstalledApp], folder: URL,
+        environment: SearchEnvironment
+    ) async -> Kept {
+        guard !exclusions.isEmpty else { return Kept() }
+        let plan = await Uninstallation.prepare(app, installedApps: installedApps, environment: environment)
+        let files = (plan.unreviewedSelection + plan.unreviewedLinks).filter { file in
+            file != app.url && (exclusions.excludes(file) || exclusions.holds(file))
+        }
+        let settings = app.bundleIdentifier.map { settingsFile(of: $0, home: environment.homeDirectory) }
+            .map(PathPattern.comparablePath)
+        let keepsTheFolder = exclusions.excludes(folder)
+        return Kept(
+            folder: keepsTheFolder && folder.isThere,
+            inTheFolder: keepsTheFolder ? [] : exclusions.places(inside: folder).filter(\.isThere),
+            files: files,
+            settings: files.contains { PathPattern.comparablePath(of: $0) == settings }
+        )
+    }
+
+    private static func settingsFile(of identifier: String, home: URL) -> URL {
+        home.appending(path: "Library/Preferences/\(identifier).plist")
+    }
+
     /// Why Peel at `app` won't move itself, known before any plan is made. It reads the disk.
     @concurrent
     public static func blockAhead(of app: URL, exclusions: Exclusions) async -> Block? {
@@ -195,8 +258,7 @@ public enum SelfRemoval {
     }
 
     /// Moves Peel's settings file to the Trash again once nothing more can write it, since a setting written while
-    /// Remove Peel ran writes it back whole. One that stayed, or that the guard keeps, is left. Answers why the file
-    /// stayed when the move itself fails, so it is named with what else stayed.
+    /// Remove Peel ran writes it back whole. Answers why it is still there, unless it is among `stayed` already.
     public static func trashSettingsWrittenAgain(
         of identifier: String, leaving stayed: [TrashFailure], exclusions: Exclusions
     ) async -> TrashFailure? {
@@ -213,11 +275,13 @@ public enum SelfRemoval {
         makingTheGuard: @Sendable () -> RemovalGuard, flush: (String) -> Void, move: (URL) throws -> Void
     ) async -> TrashFailure? {
         flush(identifier)
-        let file = environment.homeDirectory.appending(path: "Library/Preferences/\(identifier).plist")
+        let file = settingsFile(of: identifier, home: environment.homeDirectory)
         let path = PathPattern.comparablePath(of: file)
-        guard !file.isMissing, !stayed.contains(where: { PathPattern.comparablePath(of: $0.url) == path }),
-              await isAllowed(file, by: makingTheGuard)
+        guard !file.isMissing, !stayed.contains(where: { PathPattern.comparablePath(of: $0.url) == path })
         else { return nil }
+        if let refusal = await refusal(of: file, by: makingTheGuard) {
+            return TrashFailure(url: file, reason: .guarded(refusal))
+        }
         // A setting may have been written while the guard was asked. From here on nothing waits, so none is.
         flush(identifier)
         do {
@@ -229,8 +293,10 @@ public enum SelfRemoval {
     }
 
     @concurrent
-    private static func isAllowed(_ file: URL, by makingTheGuard: @Sendable () -> RemovalGuard) async -> Bool {
-        makingTheGuard().refusal(of: file) == nil
+    private static func refusal(
+        of file: URL, by makingTheGuard: @Sendable () -> RemovalGuard
+    ) async -> GuardRefusal? {
+        makingTheGuard().refusal(of: file)
     }
 
     public enum Stay: Equatable {
