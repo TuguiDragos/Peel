@@ -446,6 +446,9 @@ Every change is below, in detail.
 - Home no longer slides into place when Peel opens, at the moment the window learns its title bar.
 - While macOS does not answer whether the Finder extension, the helper, or Open Peel at Login is on, only that row says
   Checking, and Home reads it again once macOS answers. Every row stayed at Checking, and Rescan never ended.
+- Peel does not offer to install the helper while macOS does not say whether another copy of Peel installed it, and an
+  install stops when another copy has installed it since. No answer read as no other copy, and a second install keeps
+  the helper from starting.
 
 #### Menu bar
 

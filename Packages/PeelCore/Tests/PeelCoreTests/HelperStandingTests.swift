@@ -1,4 +1,5 @@
 @testable import PeelCore
+import PeelPrivileged
 import ServiceManagement
 import Synchronization
 import Testing
@@ -18,6 +19,16 @@ struct HelperStandingTests {
         try #require(!lane.isBusy)
         await answered.value
         #expect(await PrivilegedHelper.status(after: lane) != nil)
+    }
+
+    @Test func whoseTheHelperIsStaysUnknownWhileLaunchdIsSilent() async {
+        let silent = await Subprocess.run("/bin/sleep", ["600"], timeout: 0.2)
+        let known = await Subprocess.run("/usr/bin/true", [], timeout: nil)
+        let nobodys = await Subprocess.run("/bin/launchctl", ["print", "system/org.example.nobody"], timeout: nil)
+
+        #expect(PrivilegedHelper.isRegistered(by: silent) == nil)
+        #expect(PrivilegedHelper.isRegistered(by: known) == true)
+        #expect(PrivilegedHelper.isRegistered(by: nobodys) == false)
     }
 
     @MainActor @Test func readsTheStatusAwayFromTheMainActor() async {

@@ -322,18 +322,24 @@ public enum PrivilegedHelper {
         SMAppService.openSystemSettingsLoginItems()
     }
 
-    /// True when any copy of Peel has registered its helper. `SMAppService` answers only for the copy that asks,
-    /// so a second copy (a build folder, a download) reads "not registered" while the first copy's helper runs.
-    /// launchd answers a user about a job registered on their behalf: `launchctl print` exits with 0 when the
-    /// job exists and 113 when nothing registered that label.
+    /// Whether any copy of Peel has registered its helper, or nil while launchd does not say. `SMAppService` answers
+    /// only for the copy that asks. `launchctl print` exits with 113 when nothing registered the label.
     @concurrent
-    public static func isRegisteredByAnyCopy() async -> Bool {
-        guard case .success(let output) = await Subprocess.run(
+    public static func isRegisteredByAnyCopy() async -> Bool? {
+        isRegistered(by: await Subprocess.run(
             "/bin/launchctl",
             ["print", "system/\(HelperIdentity.helperIdentifier)"],
             timeout: 10
-        ) else { return false }
-        return output.status == 0
+        ))
+    }
+
+    static func isRegistered(by answer: Result<Subprocess.Output, Subprocess.Failure>) -> Bool? {
+        switch answer {
+        case .success(let output): output.status == 0
+        case .failure(.timedOut): nil
+        // Taken as an answer: on a Mac that lets no one run launchctl, the helper could otherwise never be installed.
+        case .failure: false
+        }
     }
 
     /// True when the helper answers over XPC with this app's protocol version and both sides pass the code

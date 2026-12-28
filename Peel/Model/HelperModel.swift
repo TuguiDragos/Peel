@@ -67,14 +67,13 @@ final class HelperModel {
         status.map { asksMacOSFirst(isAdministrator, $0) }
     }
 
-    /// What a check of the helper reads: its status (nil when macOS does not answer), whether this account is an
-    /// administrator, whether the helper answers, whether another copy of Peel registered it, and whether the helper
-    /// of a newer Peel has run on this Mac.
+    /// What a check of the helper reads. `status` is nil when macOS does not answer, `isRegisteredByAnotherCopy` when
+    /// it does not say whose the helper is. `isTooOld` means that the helper of a newer Peel has run on this Mac.
     struct Reading {
         var status: PrivilegedHelper.Status?
         var isAdministrator: Bool
         var isResponding: Bool?
-        var isRegisteredByAnotherCopy: Bool
+        var isRegisteredByAnotherCopy: Bool?
         var isTooOld = false
     }
 
@@ -141,15 +140,15 @@ final class HelperModel {
         }
     }
 
-    /// A check macOS leaves without the helper's status shows Checking… and keeps the helper from acting, until the
-    /// answer comes and the helper is checked again.
+    /// A check macOS leaves without the helper's status, or without whose it is, shows Checking… and keeps the helper
+    /// from acting, until the answer comes and the helper is checked again.
     func checkConnection() async {
         let check = checks.start()
         let began = Date.now
         let read = await reading()
         guard checks.mayShow(check) else { return }
         isAdministrator = read.isAdministrator
-        guard let status = read.status else {
+        guard let status = read.status, let isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy else {
             self.status = nil
             hasChecked = false
             checkAgainWhenMacOSAnswers()
@@ -158,7 +157,7 @@ final class HelperModel {
         self.status = status
         isResponding = read.isResponding
         isTooOld = read.isTooOld
-        isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy
+        self.isRegisteredByAnotherCopy = isRegisteredByAnotherCopy
         hasChecked = true
         readBegan = began
         waitingSince = standing == .waitingForApproval ? waitingSince ?? began : nil
@@ -234,11 +233,16 @@ final class HelperModel {
             // Who asks is decided from what macOS answers now, never from the last check, and with no answer an
             // administrator is asked first.
             let now = await reading()
-            answer = await PrivilegedHelper.install(
-                { try await performing(.install) }, approval: approving,
-                unregister: { try await performing(.uninstall) }, status: { await reading().status },
-                macOSAsksFirst: now.status.map { asksMacOSFirst(now.isAdministrator, $0) } ?? false
-            )
+            if now.isRegisteredByAnotherCopy == false {
+                answer = await PrivilegedHelper.install(
+                    { try await performing(.install) }, approval: approving,
+                    unregister: { try await performing(.uninstall) }, status: { await reading().status },
+                    macOSAsksFirst: now.status.map { asksMacOSFirst(now.isAdministrator, $0) } ?? false
+                )
+            } else {
+                // Another copy registered it since the last check, or macOS does not say. The check below shows it.
+                answer.approval = .canceled
+            }
         } else {
             do {
                 answer.approval = try await PrivilegedHelper.changeAsAnAdministrator(
