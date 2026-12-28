@@ -47,21 +47,21 @@ struct BulkRemovalPlanTests {
             name: "Gone"
         )
         // Its maker removes it with a step of its own, so Peel leaves it where it is.
-        let herd = InstalledApp(
-            url: root.appending(path: "Herd.app", directoryHint: .isDirectory), bundleIdentifier: "de.beyondco.herd",
-            name: "Herd", teamIdentifier: "8Z259RPWAC"
+        let vpn = InstalledApp(
+            url: root.appending(path: "ExpressVPN.app", directoryHint: .isDirectory), bundleIdentifier: "com.express.vpn",
+            name: "ExpressVPN", teamIdentifier: "TC292Y5427"
         )
-        for app in [gone, herd] {
+        for app in [gone, vpn] {
             try FileManager.default.createDirectory(at: app.url.appending(path: "Contents"), withIntermediateDirectories: true)
         }
         let madeUp = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
-        let plan = BulkRemovalPlan(apps: [gone, herd], environment: madeUp) { [] }
-        await plan.refresh(installedApps: [gone, herd], canUseHelper: false)
+        let plan = BulkRemovalPlan(apps: [gone, vpn], environment: madeUp) { [] }
+        await plan.refresh(installedApps: [gone, vpn], canUseHelper: false)
         let said = { (app: InstalledApp) in
             AppDetailView.inTheTrash(app, otherCopies: plan.otherCopies(of: app), stays: plan.appStays(app)).key
         }
 
-        #expect(said(herd) == "Already in the Trash. What it left behind can still go.")
+        #expect(said(vpn) == "Already in the Trash. What it left behind can still go.")
         #expect(said(gone) == "Already in the Trash. What it left behind can still go. To reset its privacy permissions, put the app back and uninstall it with Peel.")
     }
 }

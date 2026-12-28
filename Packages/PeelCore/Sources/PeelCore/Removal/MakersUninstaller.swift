@@ -32,9 +32,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// `arguments`: where the maker puts it, or inside the app when the path is relative, so the command follows
         /// the app wherever it is. `leaves` is what it leaves in `/etc` or `/opt`, whoever runs it.
         case script(String, runner: String?, arguments: [String] = [], leaves: [String] = [])
-        /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there: with none of
-        /// them, the app is all there is of the product, and Peel moves it like any app.
-        indirect case onlyWhile([String], Documented)
+        /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there and no app in
+        /// `alsoUsedBy` needs them. Otherwise the app is all there is to remove, and Peel moves it like any app.
+        indirect case onlyWhile([String], Documented, alsoUsedBy: [String] = [])
         /// `step` from version `first` of the app on, the first its maker documents it for: an earlier version, or an
         /// app whose version is not known, follows the rules for any app.
         indirect case fromVersion(String, Documented)
@@ -65,15 +65,10 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// product's page, when it is not.
         case scriptOnTheMac(String, page: String, otherwise: String)
 
-        /// The paths this step waits on and the step itself, for a step that waits on any.
-        var condition: (paths: [String], step: Documented)? {
-            if case .onlyWhile(let paths, let step) = self { (paths, step) } else { nil }
-        }
-
         /// The step itself, past every condition it waits on.
         var withoutConditions: Documented {
             switch self {
-            case .onlyWhile(_, let step), .fromVersion(_, let step): step.withoutConditions
+            case .onlyWhile(_, let step, _), .fromVersion(_, let step): step.withoutConditions
             default: self
             }
         }
@@ -82,7 +77,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         var casks: [String] {
             switch self {
             case .homebrewOtherwise(let casks, _, _), .thenHomebrew(let casks, _, _): casks
-            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.casks
+            case .onlyWhile(_, let step, _), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.casks
             default: []
             }
         }
@@ -103,7 +98,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             switch self {
             case .thenHomebrew: true
             case .homebrewOtherwise(_, _, let keeping): keeping
-            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step):
+            case .onlyWhile(_, let step, _), .fromVersion(_, let step), .inTheAppOtherwise(let step):
                 step.homebrewKeepsWhatItDeletes
             default: false
             }
@@ -202,6 +197,11 @@ public struct MakersUninstaller: Sendable, Hashable {
         "/Library/LaunchDaemons/com.ntfsservice.helper.plist",
         "/Library/LaunchDaemons/com.apple.ntfs.system.plist",
         "/Library/PrivilegedHelperTools/com.apple.ntfs.system-helper",
+    ]
+
+    /// The Audio Routing Kit, which SoundSource and Loopback share: either installs it.
+    private static let audioRoutingKit = [
+        "/Library/Audio/Plug-Ins/HAL/ARK.driver", "/Library/LaunchAgents/com.rogueamoeba.arkaudiod.plist",
     ]
 
     static let known: [Product] = [
@@ -365,9 +365,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             .uninstaller("/Applications/Zscaler/UninstallApplication.app"),
             "https://help.zscaler.com/zscaler-client-connector/uninstalling-zscaler-client-connector"
         ),
+        // The script of Herd removes these and leaves the app, for people to delete.
         .init(
             "8Z259RPWAC", ["de.beyondco.herd"], "Beyond Code",
-            .thenHomebrew(cask: "herd", .script("Contents/Resources/uninstall", runner: "bash")),
+            .onlyWhile(
+                [
+                    "/etc/sudoers.d/herd", "/Library/LaunchDaemons/de.beyondco.herd.helper.plist",
+                    "/Library/PrivilegedHelperTools/de.beyondco.herd.helper",
+                ],
+                .thenHomebrew(cask: "herd", .script("Contents/Resources/uninstall", runner: "bash"))
+            ),
             "https://herd.laravel.com/docs/macos/troubleshooting/uninstalling"
         ),
         .init(
@@ -420,12 +427,15 @@ public struct MakersUninstaller: Sendable, Hashable {
             .onlyWhile(["/Library/LaunchDaemons/it.murus.pfstartup.plist"], .bootScriptsInTheApp(section: "Status")),
             "https://murusfirewall.com/docs/index.html"
         ),
+        // The uninstall inside either app leaves the app for the Trash, and that of SoundSource leaves the kit while
+        // Loopback uses it.
         .init(
-            "7266XEXAPM", ["com.rogueamoeba.soundsource"], "Rogue Amoeba", .inTheApp,
+            "7266XEXAPM", ["com.rogueamoeba.soundsource"], "Rogue Amoeba",
+            .onlyWhile(audioRoutingKit, .inTheApp, alsoUsedBy: ["/Applications/Loopback.app"]),
             "https://rogueamoeba.com/support/manuals/soundsource/?print=true"
         ),
         .init(
-            "7266XEXAPM", ["com.rogueamoeba.loopback"], "Rogue Amoeba", .inTheApp,
+            "7266XEXAPM", ["com.rogueamoeba.loopback"], "Rogue Amoeba", .onlyWhile(audioRoutingKit, .inTheApp),
             "https://rogueamoeba.com/support/manuals/loopback/?print=true"
         ),
         .init(
@@ -849,7 +859,10 @@ public struct MakersUninstaller: Sendable, Hashable {
                 "com.globaldelight.boom3d", .part("com.globaldelight.boom3dhelper"),
                 .part("com.globaldelight.boomaudio"), .part("com.globaldelight.boomplayer"),
             ],
-            "Global Delight", .thenHomebrew(cask: "boom-3d", .inTheApp),
+            "Global Delight",
+            .onlyWhile(
+                ["/Library/Audio/Plug-Ins/HAL/BoomAudio.driver"], .thenHomebrew(cask: "boom-3d", .inTheApp)
+            ),
             "https://boom3dhelp.globaldelight.net/support/solutions/articles/11000042148-how-do-i-uninstall-boom-3d-"
         ),
         // The full uninstaller of Sync warns first that this Mac can then no longer reset the password of the account.
@@ -1124,12 +1137,10 @@ public struct MakersUninstaller: Sendable, Hashable {
         var deletesForGood = product.deleting
         var removedByHomebrew = false
         switch product.step {
-        case .onlyWhile:
-            guard let condition = product.step.condition, condition.paths.contains(where: isOnTheMac) else {
-                return nil
-            }
+        case .onlyWhile(let paths, let step, let others):
+            guard paths.contains(where: isOnTheMac), !others.contains(where: isOnTheMac) else { return nil }
             var product = product
-            product.step = condition.step
+            product.step = step
             return made(
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled

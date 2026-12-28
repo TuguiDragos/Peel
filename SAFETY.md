@@ -887,15 +887,16 @@ GlobalProtect, Cortex XDR, Cisco Secure Client and AnyConnect, ESET Endpoint Sec
 Defender, Netskope Client, FortiClient, Bitdefender Endpoint Security for Mac, Sophos Endpoint, Symantec Endpoint
 Protection, Zscaler Client Connector, Datadog Agent, ExpressVPN, Private Internet Access, Cloudflare WARP, ZeroTier,
 Tunnelblick, IVPN, the Appgate client, Splashtop Streamer, RealVNC Server, RealVNC Connect installed with its server,
-OpenSC, Arq, CrashPlan, Backblaze, Carbon Copy Cloner, TimeMachineEditor, Box Drive, Webex, GPG Suite, Laravel Herd,
-Multipass, Oracle VirtualBox, Karabiner-Elements, iStat Menus, Wacom Center and Wacom Display Settings, Disk Drill,
-FUSE-T, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and NetBarrier, LuLu, BlockBlock,
-RansomWhere?, Murus while its boot scripts are installed, SoundSource, Loopback, Avast Security, AVG AntiVirus,
-Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus, Tuxera NTFS, NTFS for Mac and extFS for Mac by
-Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client, Synology
-Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers are
-installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV,
-kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante
+OpenSC, Arq, CrashPlan, Backblaze, Carbon Copy Cloner, TimeMachineEditor, Box Drive, Webex, GPG Suite, Laravel Herd
+while its helper is installed, Multipass, Oracle VirtualBox, Karabiner-Elements, iStat Menus, Wacom Center and Wacom
+Display Settings, Disk Drill, FUSE-T, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and
+NetBarrier, LuLu, BlockBlock, RansomWhere?, Murus while its boot scripts are installed, SoundSource and Loopback while
+the audio driver they share is installed, Avast Security, AVG AntiVirus, Bitdefender Antivirus for Mac, Bitdefender
+VPN, Trend Micro Antivirus, Tuxera NTFS, NTFS for Mac and extFS for Mac by Paragon Software, Background Music, Adobe
+Creative Cloud, Little Snitch from version 6.6, AWS VPN Client, Synology Drive Client, Okta Verify while Desktop MFA
+is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers are installed, Chef Workstation, iLok License
+Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D while its audio driver is
+installed, Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante
 Controller, Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot
 SecureAnywhere.
 

@@ -254,10 +254,10 @@ struct PluginsTests {
         #expect(origin("Nobody.component", "org.nobody.thing") == nil)
     }
 
-    @Test func namesTheStepOfTheMakerForAPartOfAProductItRemoves() async throws {
+    @Test(.withoutHomebrew) func namesTheStepOfTheMakerForAPartOfAProductItRemoves() async throws {
         let directory = try TemporaryDirectory()
         for (path, identifier) in [
-            ("Audio/Plug-Ins/HAL/Boom.driver", "com.globaldelight.BoomAudio"),
+            ("Audio/Plug-Ins/HAL/AppVolume.driver", "io.appvolume.driver"),
             ("Input Methods/Kana.app", "com.google.inputmethod.Japanese"),
         ] {
             let info = try PropertyListSerialization.data(
@@ -275,13 +275,13 @@ struct PluginsTests {
                 bundleIdentifier: identifier, name: name, teamIdentifier: team
             )
         }
-        let boom = app("com.globaldelight.Boom3D", "Boom 3D", team: "U4MRT5KL8R")
+        let appVolume = app("io.appvolume", "AppVolume", team: "K9H62367J4")
         let uninstaller = app(
             "com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", "Uninstaller", team: "EQHXZ8M8AV"
         )
         func found(installed: [InstalledApp], anotherTeam: Bool = false) async -> [String: Plugin] {
             let teamOf: @Sendable (URL) -> String? = { url in
-                anotherTeam ? "ABCDE12345" : url.pathExtension == "driver" ? "U4MRT5KL8R" : "EQHXZ8M8AV"
+                anotherTeam ? "ABCDE12345" : url.pathExtension == "driver" ? "K9H62367J4" : "EQHXZ8M8AV"
             }
             let scan = await Plugins.scan(
                 environment: environment, exclusions: .none, installedApps: installed, teamOf: teamOf,
@@ -290,17 +290,17 @@ struct PluginsTests {
             return Dictionary(uniqueKeysWithValues: scan.plugins.map { ($0.name, $0) })
         }
 
-        let withTheirApps = await found(installed: [boom, uninstaller])
-        #expect(withTheirApps["Boom"]?.makersUninstaller?.step == .inTheApp(boom.url))
-        #expect(withTheirApps["Boom"]?.origin == .installedApp(name: "Boom 3D"))
+        let withTheirApps = await found(installed: [appVolume, uninstaller])
+        #expect(withTheirApps["AppVolume"]?.makersUninstaller?.step == .inTheApp(appVolume.url))
+        #expect(withTheirApps["AppVolume"]?.origin == .installedApp(name: "AppVolume"))
         #expect(withTheirApps["Kana"]?.makersUninstaller?.maker == "Google")
         #expect(withTheirApps["Kana"]?.origin == nil, "an uninstaller is no app an input method came with")
 
         let alone = await found(installed: [])
-        #expect(alone["Boom"]?.makersUninstaller?.step == .notOnTheMac)
-        #expect(alone["Boom"]?.origin == nil)
+        #expect(alone["AppVolume"]?.makersUninstaller?.step == .notOnTheMac)
+        #expect(alone["AppVolume"]?.origin == nil)
 
-        let another = await found(installed: [boom, uninstaller], anotherTeam: true)
+        let another = await found(installed: [appVolume, uninstaller], anotherTeam: true)
         #expect(another.count == 2 && another.values.allSatisfy { $0.makersUninstaller == nil && $0.origin == nil })
     }
 

@@ -88,8 +88,8 @@ import Testing
 
         #expect(step(herd) == .command("bash /Applications/Herd.app/Contents/Resources/uninstall"))
         #expect(step(herdInTheHome) == .command("bash ~/Applications/Herd.app/Contents/Resources/uninstall"))
-        #expect(MakersUninstaller.of(herd)?.maker == "Beyond Code")
-        #expect(MakersUninstaller.of(agent("de.beyondco.herd", team: "ABCDE12345")) == nil)
+        #expect(MakersUninstaller.of(herd, isOnTheMac: { _ in true })?.maker == "Beyond Code")
+        #expect(MakersUninstaller.of(agent("de.beyondco.herd", team: "ABCDE12345"), isOnTheMac: { _ in true }) == nil)
     }
 
     @Test func knowsADataRecoveryAppAndAMalwareScannerWhoseMakersDocumentTheirOwnUninstall() {
@@ -399,15 +399,16 @@ import Testing
             url: try directory.directory("My Apps/Background Music.app"), bundleIdentifier: "com.bearisdriving.BGM.App",
             name: "Background Music", teamIdentifier: "PR7PXC66S5", isSealIntact: true
         )
-        let herd = InstalledApp(
-            url: try directory.directory("My Apps/Herd.app"), bundleIdentifier: "de.beyondco.herd", name: "Herd",
-            teamIdentifier: "8Z259RPWAC"
+        let globalProtect = InstalledApp(
+            url: try directory.directory("My Apps/GlobalProtect.app"),
+            bundleIdentifier: "com.paloaltonetworks.GlobalProtect.client", name: "GlobalProtect",
+            teamIdentifier: "PXPZ95SK77"
         )
 
         #expect(MakersUninstaller.of(music)?.step == .command("bash '\(script.path(percentEncoded: false))'"))
         #expect(MakersUninstaller.of(music)?.appOfItsScript == music.url)
-        #expect(MakersUninstaller.of(herd)?.step == .notOnTheMac)
-        #expect(MakersUninstaller.of(herd)?.maker == "Beyond Code")
+        #expect(MakersUninstaller.of(globalProtect)?.step == .notOnTheMac)
+        #expect(MakersUninstaller.of(globalProtect)?.maker == "Palo Alto Networks")
         #expect(MakersUninstaller.of(agent("com.zerotier.ZeroTier-UI", team: "8ZD9JUCZ4V")) { _ in false }?.step == .notOnTheMac)
         #expect(MakersUninstaller.of(agent("com.netskope.client", team: "24W52P9M7W")) { _ in false }?.step == .notOnTheMac)
         #expect(MakersUninstaller.of(agent("com.box.desktop", team: "M683GB7CPW")) { _ in false }?.step == .fromTheMakersPage)
@@ -718,13 +719,11 @@ import Testing
             ["/Library/Example/uninstall"], .script("Contents/Resources/uninstall", runner: "sudo")
         )
 
-        #expect(conditional.condition?.paths == ["/Library/Example/uninstall"])
         guard case .script(let path, let runner, _, _) = conditional.withoutConditions else {
             Issue.record("no script under the condition")
             return
         }
         #expect(path == "Contents/Resources/uninstall" && runner == "sudo")
-        #expect(MakersUninstaller.Documented.inTheApp.condition == nil)
         guard case .inTheApp = MakersUninstaller.Documented.inTheApp.withoutConditions else {
             Issue.record("a step with no condition is not itself")
             return
@@ -1786,16 +1785,36 @@ import Testing
         #expect(MakersUninstaller.of(agent("com.objective-see.blockblock.installer", team: "VBG97UB4TA")) == nil)
     }
 
-    @Test func leavesSoundSourceAndLoopbackToTheUninstallerInTheirHelpMenus() {
+    @Test func leavesSoundSourceAndLoopbackToTheirOwnUninstallWhileTheAudioKitTheyShareIsInstalled() {
         let soundSource = agent("com.rogueamoeba.soundsource", team: "7266XEXAPM", at: "/Applications/SoundSource.app")
         let loopback = agent("com.rogueamoeba.Loopback", team: "7266XEXAPM", at: "/Applications/Loopback.app")
+        let kit = "/Library/Audio/Plug-Ins/HAL/ARK.driver"
+        func found(_ app: InstalledApp, with paths: Set<String>) -> MakersUninstaller? {
+            MakersUninstaller.of(app, isOnTheMac: { paths.contains($0) })
+        }
 
         for app in [soundSource, loopback] {
-            #expect(MakersUninstaller.of(app)?.maker == "Rogue Amoeba")
-            #expect(MakersUninstaller.of(app)?.step == .inTheApp(app.url))
+            #expect(found(app, with: [kit])?.maker == "Rogue Amoeba")
+            #expect(found(app, with: [kit])?.step == .inTheApp(app.url))
+            #expect(found(app, with: ["/Library/LaunchAgents/com.rogueamoeba.arkaudiod.plist"]) != nil)
+            #expect(found(app, with: []) == nil)
         }
-        #expect(MakersUninstaller.of(agent("com.rogueamoeba.soundsource", team: "ABCDE12345")) == nil)
-        #expect(MakersUninstaller.of(agent("com.rogueamoeba.audiohijack", team: "7266XEXAPM")) == nil)
+        #expect(found(soundSource, with: [kit, "/Applications/Loopback.app"]) == nil, "the kit stays for Loopback")
+        #expect(found(loopback, with: [kit, "/Applications/SoundSource.app"]) != nil)
+        #expect(found(agent("com.rogueamoeba.soundsource", team: "ABCDE12345"), with: [kit]) == nil)
+        #expect(found(agent("com.rogueamoeba.audiohijack", team: "7266XEXAPM"), with: [kit]) == nil)
+    }
+
+    @Test(arguments: [
+        ("de.beyondco.herd", "8Z259RPWAC", "/etc/sudoers.d/herd"),
+        ("de.beyondco.herd", "8Z259RPWAC", "/Library/LaunchDaemons/de.beyondco.herd.helper.plist"),
+        ("de.beyondco.herd", "8Z259RPWAC", "/Library/PrivilegedHelperTools/de.beyondco.herd.helper"),
+        ("com.globaldelight.Boom3D", "U4MRT5KL8R", "/Library/Audio/Plug-Ins/HAL/BoomAudio.driver"),
+    ])
+    func movesAnAppItsMakersStepLeavesOnceItsPartsAreGone(identifier: String, team: String, part: String) {
+        let app = agent(identifier, team: team)
+        #expect(MakersUninstaller.of(app, isOnTheMac: { $0 == part }) != nil)
+        #expect(MakersUninstaller.of(app, isOnTheMac: { _ in false }) == nil)
     }
 
     @Test func givesTheUninstallScriptsOfParagonsFileSystemDrivers() {

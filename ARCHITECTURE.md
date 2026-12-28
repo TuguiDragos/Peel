@@ -286,6 +286,9 @@ Node.js was given to run.
   app. An uninstaller app its maker documents, such as Chrome Remote Desktop Host Uninstaller, is handled the same
   way.
   - Each is known by its checked signing team and by the identifier its maker documents or signs.
+  - An app that stays after its step, such as SoundSource, is left to the step only while a part that step removes is
+    on the Mac (`Documented.onlyWhile`), and while no other app needs that part, as Loopback needs the audio driver of
+    SoundSource.
   - Its page names the step of the maker, opens the app whose own command removes it, or points to the uninstaller on
     the disk image of the app, and links the instructions. Nothing of it is selected or moved, and `peel uninstall`
     refuses it.

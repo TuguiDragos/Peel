@@ -58,13 +58,14 @@ Every change is below, in detail.
   Shares storage note says that this copy is why moving the app alone frees much less than its size.
 - More apps are left to the uninstaller or the step their maker documents. The page of each and `peel uninstall` name
   it, link to the instructions of the maker, and move nothing of the app: the apps of Intego X9, LuLu, BlockBlock,
-  RansomWhere?, SoundSource, Loopback, NTFS for Mac and extFS for Mac by Paragon Software, the Appgate client, RealVNC
-  Server, RealVNC Connect installed with its server, Murus while its boot scripts are installed, TimeMachineEditor,
-  FUSE-T, Oracle VirtualBox, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client, Synology Drive
-  Client, Okta Verify while Desktop MFA is set up, NTFSTool and NTFSTool Pro while their helpers are installed, Chef
-  Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
-  Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
-  Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
+  RansomWhere?, SoundSource and Loopback while the audio driver they share is installed, NTFS for Mac and extFS for
+  Mac by Paragon Software, the Appgate client, RealVNC Server, RealVNC Connect installed with its server, Murus while
+  its boot scripts are installed, TimeMachineEditor, FUSE-T, Oracle VirtualBox, Adobe Creative Cloud, Little Snitch
+  from version 6.6, AWS VPN Client, Synology Drive Client, Okta Verify while Desktop MFA is set up, NTFSTool and
+  NTFSTool Pro while their helpers are installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop,
+  TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D while its audio driver is installed, Sync, AirParrot 3 while
+  its drivers are installed, Luna Display while its driver is installed, Dante Controller, Egnyte, Acronis True Image,
+  Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
   An app that stays after that step, such as Murus once its boot scripts are gone, can then be moved: its page looks
   again as soon as you come back to Peel.
 - While Homebrew may have installed an app that Peel leaves to its maker, the page of the app also names
@@ -705,6 +706,8 @@ Every change is below, in detail.
   uninstaller Peel found on its own.
 - The page of an app left to its maker, such as CrashPlan, scrolls without stuttering. Peel looked for the uninstaller
   of the maker and read its signature again for each row it drew.
+- Laravel Herd can be moved once its own uninstaller has run, which leaves the app in its place. Its page went on asking
+  for that uninstaller.
 - An uninstaller found beside an app, or named for it in an Applications folder, is offered only while nothing in it has
   changed since the team of the app signed it. Peel offered it by its signature alone, then refused to open it.
 - On a Mac an organization manages, or when macOS does not say whether one does, the page of Elastic Agent and

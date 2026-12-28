@@ -140,7 +140,8 @@ A few apps need more than a move to the Trash. The page of such an app says how 
 - **An app that installed a system extension,** such as a VPN or a virtual camera. Only a move to the Trash in
   Finder asks macOS to remove the extension, so the page says to move the app there.
 - **An app whose maker documents an uninstaller of its own,** such as GlobalProtect, Microsoft Defender, ExpressVPN,
-  or Laravel Herd. It is left to that uninstaller.
+  or Laravel Herd. It is left to that uninstaller. When the app stays in its place after that, as Laravel Herd does,
+  Peel can then move it.
 - **An agent that an organization uses to manage its Macs,** such as Jamf Protect or CrowdStrike Falcon. It is left
   to its IT administrator. Elastic Agent, which you can also set up for your own Mac, is left to whoever installed it.
 - **An app that runs its own uninstaller once it leaves the Applications folder,** such as Mullvad VPN or Citrix
