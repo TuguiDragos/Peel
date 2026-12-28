@@ -214,13 +214,7 @@ struct HomebrewDetailView: View {
                         systemImage: "person.crop.circle.badge.exclamationmark"
                     )
                     if let step = reason.step, let command = reason.command {
-                        HStack(spacing: 8) {
-                            Text(step)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            Spacer(minLength: 8)
-                            CopyButton(text: command)
-                        }
+                        CopyableLines(caption: Text(step), lines: [command])
                     }
                 } else {
                     if package.isMissingWhatItInstalled, !homebrew.waitsForAnUpgrade(package) {

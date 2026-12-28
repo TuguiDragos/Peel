@@ -787,7 +787,8 @@ struct HomebrewList: View {
                 }
             } actions: {
                 if let command = reason.command {
-                    CopyButton(text: command)
+                    CopyableLines(caption: nil, lines: [command])
+                        .modifier(NoticePanel(isAlbum: false, isDrawn: true))
                 }
             }
         } else if homebrew.needsDefinitions, homebrew.packages?.isEmpty != false, homebrew.runningCommand == nil {
@@ -905,14 +906,10 @@ private struct CantChangeNotice: View {
     let reason: HomebrewLibrary.CantChange
 
     var body: some View {
-        // The step ends in the command to copy, so it stays on the page.
         Notice(
-            title: Text(reason.noteTitle), detail: Text(reason.detail), kind: .note, step: reason.stepInANotice
-        ) {
-            if let command = reason.command {
-                CopyButton(text: command)
-            }
-        }
+            title: Text(reason.noteTitle), detail: Text(reason.detail), kind: .note, step: reason.step,
+            commandLines: reason.command.map { [$0] } ?? []
+        ) {}
         .padding(.vertical, 6)
         .listRowSeparator(.hidden)
     }

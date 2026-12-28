@@ -273,7 +273,7 @@ private struct NoRoomForTheRules: Layout {
 
 /// The notice's panel: a sticker on Home, none in a grouped form's section, a rounded quaternary fill elsewhere. It is
 /// a modifier so it can choose between `sticker()` and `background`, which return different view types.
-private struct NoticePanel: ViewModifier {
+struct NoticePanel: ViewModifier {
     let isAlbum: Bool
     let isDrawn: Bool
 

@@ -912,6 +912,8 @@ Every change is below, in detail.
 - With nothing installed, the page says so in words, without two counts of 0 above them.
 - While Homebrew runs a command, a small spinner stands beside the button you pressed, such as Check, Clean Up, or
   Upgrade All, and beside Move to Trash on the page of a plug-in. It never showed, so nothing said what was running.
+- The command that gives Homebrew back to your account stands in a frame of its own, with Copy, above the lists and on
+  the page of a package. It was broken over the lines of the sentence that asked for it.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

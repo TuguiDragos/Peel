@@ -213,18 +213,13 @@ final class HomebrewLibrary {
             case anAdministrator, toGiveItBack, toWrite
         }
 
-        /// What to run in Terminal to put it right, ending in `command`.
-        var step: LocalizedStringResource? { command.flatMap(step(ending:)) }
-
-        /// The same step for a notice, whose lines keep the command whole (`StepLines`).
-        var stepInANotice: LocalizedStringResource? { command.flatMap { step(ending: $0.keptWhole) } }
-
-        private func step(ending command: String) -> LocalizedStringResource? {
+        /// What to do with `command`, which stands under it in a frame of its own.
+        var step: LocalizedStringResource? {
             switch asks {
             case .anAdministrator:
-                "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: \(command)"
-            case .toGiveItBack: "Give it back to this account by running this in Terminal: \(command)"
-            case .toWrite: "Let this account write to it by running this in Terminal: \(command)"
+                "An administrator runs the command below in Terminal, or you run it after `su` and the short name of an administrator."
+            case .toGiveItBack: "To give it back to this account, run the command below in Terminal."
+            case .toWrite: "To let this account write to it, run the command below in Terminal."
             case nil: nil
             }
         }

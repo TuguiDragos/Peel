@@ -25405,7 +25405,9 @@
         }
       }
     },
+    "An administrator runs the command below in Terminal, or you run it after `su` and the short name of an administrator." : {},
     "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -76713,6 +76715,7 @@
       }
     },
     "Give it back to this account by running this in Terminal: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -129699,6 +129702,7 @@
       }
     },
     "Let this account write to it by running this in Terminal: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -301854,6 +301858,7 @@
         }
       }
     },
+    "To give it back to this account, run the command below in Terminal." : {},
     "To keep Siri without Siri AI, turn Siri on again and select Use Siri Classic." : {
       "localizations" : {
         "cs" : {
@@ -302172,6 +302177,7 @@
         }
       }
     },
+    "To let this account write to it, run the command below in Terminal." : {},
     "To remove it, run `%@`." : {
       "localizations" : {
         "cs" : {

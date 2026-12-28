@@ -56,28 +56,22 @@ struct HomebrewTextTests {
         #expect(HomebrewProgressView.stopNote.key == "A package being installed may be left half installed and need installing again. An app may stay in a Homebrew folder until you reinstall its cask.")
     }
 
-    @Test func aFolderHomebrewCannotChangeIsInTheTitleAndTheStepEndsInTheCommand() throws {
+    @Test func aFolderHomebrewCannotChangeIsInTheTitleAndTheStepPointsAtTheCommand() throws {
         let root = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .root), isAdministrator: true)
         let asked = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .root), isAdministrator: false)
         let mine = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .thisAccount), isAdministrator: true)
 
         #expect(root.noteTitle.key == "Homebrew cannot change %@")
         #expect(root.detail.key == "%@ belongs to root, and Homebrew does not run as root.")
-        #expect(root.step?.key == "Give it back to this account by running this in Terminal: %@")
+        #expect(root.step?.key == "To give it back to this account, run the command below in Terminal.")
         #expect(asked.detail.key == root.detail.key)
-        #expect(asked.step?.key == "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: %@")
+        #expect(asked.step?.key == "An administrator runs the command below in Terminal, or you run it after `su` and the short name of an administrator.")
         #expect(mine.noteTitle.key == "Homebrew cannot change %@")
         #expect(mine.detail.key == "%@ belongs to this account but cannot be written to.")
-        #expect(mine.step?.key == "Let this account write to it by running this in Terminal: %@")
+        #expect(mine.step?.key == "To let this account write to it, run the command below in Terminal.")
         #expect(root.command?.hasPrefix("sudo chown -R ") == true)
         #expect(mine.command?.hasPrefix("chmod u+w ") == true)
-        for change in [root, asked, mine] {
-            let command = try #require(change.command)
-            #expect(command.contains(" "))
-            #expect(change.step.map { String(localized: $0) }?.hasSuffix(command) == true)
-            #expect(change.stepInANotice?.key == change.step?.key)
-            #expect(change.stepInANotice.map { String(localized: $0) }?.hasSuffix(command.keptWhole) == true)
-        }
+        #expect(asked.command == root.command)
     }
 
     @Test func anotherAccountsHomebrewSaysWhoseItIs() {
