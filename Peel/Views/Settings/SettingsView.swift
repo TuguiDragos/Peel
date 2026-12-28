@@ -226,6 +226,7 @@ struct GeneralSettingsView: View {
     static let moveToApplicationsFirst: LocalizedStringResource = "Move Peel to the Applications folder first"
     static let removedWithHomebrew: LocalizedStringResource = "Homebrew installed this copy of Peel, so remove it with Homebrew."
     static let removedWithHomebrewNote: LocalizedStringResource = "Homebrew deletes the app instead of moving it to the Trash, and moves the Peel folder in Application Support to the Trash, with History, your exclusions, and the Terminal page settings. It also stops the Peel helper, asking for an administrator password, and deletes its record of what it moved, so History can no longer put those items back."
+    static let homebrewLeavesTheKey: LocalizedStringResource = "Homebrew leaves the key named Peel History in your keychain. Delete it afterward in Keychain Access."
     static let removePeelNote: LocalizedStringResource = "Peel removes its helper and login item, moves itself, its own files, and its folder in Application Support to the Trash, clears its settings, and quits. That folder holds History and your exclusions. What you set in Tweaks and on the Terminal page stays."
     static let removePeelQuestion: LocalizedStringResource = "Peel, its own files, and its folder in Application Support go to the Trash, and its settings are cleared. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
 
@@ -550,7 +551,7 @@ struct GeneralSettingsView: View {
 
             Section {
                 if case .homebrew(let command, _) = selfUninstall.way {
-                    titled("Remove Peel", Self.removedWithHomebrewNote)
+                    titled("Remove Peel", Self.removedWithHomebrewNote, Self.homebrewLeavesTheKey)
                     RemovedWithHomebrew(command: command, holdsWhatIsKeptInTheDock: tweaks.holdsWhatIsKeptInTheDock)
                 } else {
                     let hold = self.hold

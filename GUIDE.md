@@ -859,7 +859,8 @@ In Settings > General, choose Remove Peel. This is what Peel does then:
   the Terminal settings zsh and ssh read and anything of these you excluded in Settings, which its question names.
   That folder holds History, your exclusions, App Folders, and the settings Peel saved when you reset an app, among
   others.
-- Deletes from your keychain the key it seals History with, named Peel History, once History is in the Trash.
+- Deletes from your keychain the key it seals History with, named Peel History, and puts it back when Peel or History
+  stays.
 - Ends its Finder extension, takes its icon out of the Dock, clears its settings, and quits.
 
 When the key stays, because History stayed or the keychain kept it, Remove Peel says so, and you can delete it in
@@ -907,6 +908,9 @@ Homebrew then:
 
 The Terminal settings zsh and ssh read go with that folder, so the line in `~/.zshrc` and the 2 in
 `~/.ssh/config` then read nothing. Turn those settings off in Peel first, or delete those lines afterward.
+
+Homebrew leaves the key Peel seals History with, named Peel History, in your keychain. Delete it afterward in Keychain
+Access.
 
 <details>
 <summary><strong>When Remove Peel cannot do it all</strong></summary>

@@ -397,8 +397,8 @@ What Peel deletes outright holds nothing of yours:
 - the folder Remove Peel gathers its own files in, once they are back out of it because its move was refused
 - the empty settings file macOS writes back when Peel forgets a preference domain, as [What Peel changes besides
   moving files](#what-peel-changes-besides-moving-files) says
-- the key named Peel History that Peel keeps in your keychain to seal History. Remove Peel deletes it once History is
-  in the Trash, and finds it by the service and account Peel gave it, never by its name.
+- the key named Peel History that Peel keeps in your keychain to seal History. Remove Peel deletes it, and puts it back
+  when Peel or History stays. It finds the key by the service and account Peel gave it, never by its name.
 
 The list of refusals, with any copy of it set aside because it could not be read, goes to the Trash when
 `peel history --refused --clear` is asked to forget it, after a question.

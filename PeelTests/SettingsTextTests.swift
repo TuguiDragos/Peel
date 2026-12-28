@@ -13,6 +13,7 @@ struct SettingsTextTests {
         #expect(GeneralSettingsView.removePeelQuestion.key == "Peel, its own files, and its folder in Application Support go to the Trash, and its settings are cleared. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is.")
         #expect(GeneralSettingsView.removedWithHomebrew.key == "Homebrew installed this copy of Peel, so remove it with Homebrew.")
         #expect(GeneralSettingsView.removedWithHomebrewNote.key.hasPrefix("Homebrew deletes the app instead of moving it to the Trash"))
+        #expect(GeneralSettingsView.homebrewLeavesTheKey.key == "Homebrew leaves the key named Peel History in your keychain. Delete it afterward in Keychain Access.")
         #expect(AppFoldersSection.note.key == "Peel looks for apps in the Applications folders and in the folders on this list. Apps on a disk that is not connected still count as installed, so their files are not listed as orphaned.")
         #expect(HomebrewSection.note.key == "Peel runs the `brew` in /opt/homebrew or /usr/local. If your Homebrew is elsewhere, choose its `brew`: Peel and `peel` then run that one, and its upgrades and uninstalls go to Terminal.")
         #expect(HelperSettingsView.about.key == "A small tool with administrator rights that moves items to the Trash and back, controls background items, and forgets installer receipts. It takes no other orders.")

@@ -88123,6 +88123,7 @@
         }
       }
     },
+    "Homebrew leaves the key named Peel History in your keychain. Delete it afterward in Keychain Access." : {},
     "Homebrew leaves this formula out of its own list and cannot tell whether a newer version is out. What you see here is what Homebrew recorded when it installed it." : {
       "localizations" : {
         "cs" : {
