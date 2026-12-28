@@ -949,9 +949,8 @@ public enum Homebrew {
 
     static let peelsCask = "peel"
 
-    /// Whether a Homebrew Peel doesn't run may have installed Peel, read without running anything: Peel's folder is in
-    /// the Caskroom of the `brew` chosen in Settings or of either place Homebrew installs itself, or one of those can't
-    /// be looked into.
+    /// Whether a Homebrew Peel doesn't run may have installed Peel, read without running anything: the Caskroom of the
+    /// `brew` chosen in Settings, or a usual one, holds Peel's folder or can't be looked into.
     public static func mayHaveInstalledPeel(
         chosen: URL? = HomebrewChoice().load(), isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)

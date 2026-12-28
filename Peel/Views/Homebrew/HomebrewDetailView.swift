@@ -643,9 +643,8 @@ struct HomebrewDetailView: View {
         )
     }
 
-    /// Why `package` can't be uninstalled from here. Homebrew deletes its apps, so one that its own page never removes
-    /// keeps it, unless that page leaves the app to Homebrew. Of the exclusions only its own does, since an uninstall
-    /// upgrades nothing with it.
+    /// Why `package` can't be uninstalled from here: its own exclusion, since an uninstall upgrades nothing else, or an
+    /// app Homebrew would delete and its own page never removes, unless that page leaves it to Homebrew.
     static func uninstallRefusal(
         of package: HomebrewPackage, homebrew: HomebrewLibrary, removedElsewhere: [RemovedElsewhere],
         extensions: ExtensionsStanding

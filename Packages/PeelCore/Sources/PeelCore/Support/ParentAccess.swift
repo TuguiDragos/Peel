@@ -1,9 +1,8 @@
 import Darwin
 import Foundation
 
-/// Whether the user can take an item out of a folder, by the permissions and access control lists of both. Of the file
-/// flags only a folder's lock is read: a locked item needs no administrator, its move fails, and the move says it is
-/// locked.
+/// Whether the user can take an item out of a folder, by the permissions and access control lists of both. A locked
+/// item counts as one the user can take out: it needs no administrator, and its move says it is locked.
 struct ParentAccess {
     let isWritable: Bool
     /// True when the folder is on a disk mounted to be read only (`access(2)` fails with `EROFS`), where nobody can
