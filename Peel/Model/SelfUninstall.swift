@@ -345,16 +345,18 @@ final class SelfUninstall {
     }
 
     static func failure(for stay: SelfRemoval.Stay) -> String {
-        let helperStayed = String(localized: "The Peel helper could not be removed, so Peel stayed where it was.")
+        func said(_ reason: String, _ ledger: PrivilegedHelper.LedgerMove) -> String {
+            ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
+        }
         switch stay {
         case .helperIsNotThisAccounts:
             return helperGoesFirst
         case .helperStayed(let reason, let ledger):
-            let reason = reason ?? helperStayed
-            return ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
+            return said(reason ?? String(localized: "The Peel helper could not be removed, so Peel stayed where it was."), ledger)
+        case .helperIsBack(let ledger):
+            return said(String(localized: "The Peel helper was installed again before Peel could move, so Peel stayed where it was. Choose Remove Peel again."), ledger)
         case .helperNotKnown(let ledger):
-            let reason = String(localized: "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment.")
-            return ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
+            return said(String(localized: "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment."), ledger)
         case .appStayed(let failures, let ledger, let helperIsGone):
             let lines = RemovalFailureAlert.underTheirReasons(
                 failures.map { ($0.url.abbreviatedPath, $0.reason.explanation(for:)) }, limit: nil

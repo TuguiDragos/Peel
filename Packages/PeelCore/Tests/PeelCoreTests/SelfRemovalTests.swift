@@ -24,15 +24,17 @@ private actor StepLog {
     private let helperStays: Bool
     private let macOSSaysAfterwards: Bool
     private let uninstallIsAnswered: Bool
+    private let onceTheLoginItemIsGone: Bool?
 
     init(
         helperIsRegistered: Bool?, helperStays: Bool = false, macOSSaysAfterwards: Bool = true,
-        uninstallIsAnswered: Bool = true
+        uninstallIsAnswered: Bool = true, onceTheLoginItemIsGone: Bool? = false
     ) {
         self.helperIsRegistered = helperIsRegistered
         self.helperStays = helperStays
         self.macOSSaysAfterwards = macOSSaysAfterwards
         self.uninstallIsAnswered = uninstallIsAnswered
+        self.onceTheLoginItemIsGone = onceTheLoginItemIsGone
     }
 
     func note(_ step: String) { steps.append(step) }
@@ -41,6 +43,11 @@ private actor StepLog {
     func askIsRegistered() -> Bool? {
         askedIsRegistered += 1
         return helperIsRegistered
+    }
+
+    func unregisterLoginItem() {
+        steps.append("login item")
+        helperIsRegistered = onceTheLoginItemIsGone
     }
 
     func uninstallHelper() -> SelfRemoval.HelperUninstall {
@@ -147,7 +154,7 @@ struct SelfRemovalTests {
             uninstallHelper: { await log.uninstallHelper() },
             pauseWork: { await log.note("pause") },
             resumeWork: { await log.note("resume") },
-            unregisterLoginItem: { await log.note("login item"); return false },
+            unregisterLoginItem: { await log.unregisterLoginItem(); return false },
             setHistoryKeyAside: setHistoryKeyAside,
             putHistoryKeyBack: putHistoryKeyBack,
             forgetHistoryKey: forgetHistoryKey
@@ -650,6 +657,31 @@ struct SelfRemovalTests {
         #expect(await log.steps == ["pause", "move ledger", "uninstall helper", "resume"])
         #expect(paths(await log.recorded.flatMap(\.trashed).map(\.originalURL)) == paths([link]))
         #expect(app.isThere)
+    }
+
+    @Test(arguments: [true, false], [true, nil])
+    func aHelperRegisteredAgainBeforeTheMoveKeepsPeelWhereItWas(wasRegistered: Bool, later: Bool?) async throws {
+        let directory = try TemporaryDirectory()
+        let requests = HelperRequests()
+        let log = StepLog(helperIsRegistered: wasRegistered, onceTheLoginItemIsGone: later)
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let link = try directory.file("home/bin/peel")
+        let keyIsAside = Mutex(false)
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [link], app: app, folder: folder,
+            steps: steps(log, in: directory, setHistoryKeyAside: { keyIsAside.withLock { $0 = true }; return true }),
+            using: try service(in: directory, sendingTo: requests)
+        ) { await log.record($0) }
+
+        let ledger: PrivilegedHelper.LedgerMove = wasRegistered ? .moved : .none
+        #expect(outcome == .stayed(
+            later == true ? .helperIsBack(ledger: ledger) : .helperNotKnown(ledger: ledger)
+        ))
+        #expect(await log.steps.suffix(2) == ["login item", "resume"])
+        #expect(paths(await log.recorded.flatMap(\.trashed).map(\.originalURL)) == paths(wasRegistered ? [link] : []))
+        #expect(app.isThere && folder.isThere && !keyIsAside.withLock { $0 })
     }
 
     @Test(arguments: ["History unreadable", "exclusions unreadable", "exclusions not yet read"])

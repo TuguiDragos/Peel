@@ -304,6 +304,8 @@ public enum SelfRemoval {
         case helperIsNotThisAccounts
         /// The helper is still registered. `reason` says why its uninstall failed, when it did say.
         case helperStayed(reason: String?, ledger: PrivilegedHelper.LedgerMove)
+        /// The helper was registered again before Peel moved, as another account can do.
+        case helperIsBack(ledger: PrivilegedHelper.LedgerMove)
         /// macOS did not say whether the helper is registered, before its uninstall or once it ended.
         case helperNotKnown(ledger: PrivilegedHelper.LedgerMove)
         /// Peel's own move was refused. `helperIsGone` when the helper was already uninstalled before it.
@@ -336,6 +338,13 @@ public enum SelfRemoval {
         await steps.pauseWork()
         var ledger = PrivilegedHelper.LedgerMove.none
         var movedLinks = TrashResult()
+        func stays(_ stay: Stay) async -> Outcome {
+            await steps.resumeWork()
+            if !movedLinks.trashed.isEmpty {
+                await record(TrashResult(trashed: movedLinks.trashed))
+            }
+            return .stayed(stay)
+        }
         if helperWasRegistered {
             (movedLinks, ledger) = await beforeTheHelperGoes(
                 links: links,
@@ -350,17 +359,18 @@ public enum SelfRemoval {
             var isRegistered: Bool?
             if uninstall != .notAnswered { isRegistered = await steps.helperIsRegistered() }
             guard isRegistered == false else {
-                await steps.resumeWork()
-                if !movedLinks.trashed.isEmpty {
-                    await record(TrashResult(trashed: movedLinks.trashed))
-                }
                 guard case .answered(let failure) = uninstall, isRegistered == true || failure != nil else {
-                    return .stayed(.helperNotKnown(ledger: ledger))
+                    return await stays(.helperNotKnown(ledger: ledger))
                 }
-                return .stayed(.helperStayed(reason: failure, ledger: ledger))
+                return await stays(.helperStayed(reason: failure, ledger: ledger))
             }
         }
         let opensAtLogin = await steps.unregisterLoginItem()
+        // Asked again, since macOS can take seconds with the login item.
+        guard let helperIsBack = await steps.helperIsRegistered() else {
+            return await stays(.helperNotKnown(ledger: ledger))
+        }
+        if helperIsBack { return await stays(.helperIsBack(ledger: ledger)) }
         let keyIsAside = await steps.setHistoryKeyAside()
         let result = await move(
             urls, app: app, folder: folder, movedFirst: movedLinks.trashed, using: service, recording: record

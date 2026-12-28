@@ -270945,6 +270945,7 @@
         }
       }
     },
+    "The Peel helper was installed again before Peel could move, so Peel stayed where it was. Choose Remove Peel again." : {},
     "The Print dialog opens with its details showing." : {
       "localizations" : {
         "cs" : {

@@ -45,6 +45,7 @@ struct HelperChangeUnansweredTests {
         let finder = String(localized: "The Peel helper keeps a record of what it moves, and that record is already in the Trash. History can no longer put back what the helper moved, but you can drag it out of the Trash in Finder.")
         for (moved, none) in [
             (SelfRemoval.Stay.helperStayed(reason: nil, ledger: .moved), .helperStayed(reason: nil, ledger: .none)),
+            (.helperIsBack(ledger: .moved), .helperIsBack(ledger: .none)),
             (.helperNotKnown(ledger: .moved), .helperNotKnown(ledger: .none)),
             (.appStayed(failures: [], ledger: .moved), .appStayed(failures: [], ledger: .none)),
         ] as [(SelfRemoval.Stay, SelfRemoval.Stay)] {

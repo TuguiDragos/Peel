@@ -1263,7 +1263,8 @@ shows one item, and leaves what Peel changed outside them as it is.
 
 - **When it runs.** It takes no step while the move of Peel itself would be refused. It starts only while nothing is
   being moved, nothing is being put back, and no Homebrew command runs (`SelfUninstall.runAlone`). While it runs, none
-  of those may start (`RemovalHistoryStore.holdingReason`, `.peelRemovesItself`).
+  of those may start (`RemovalHistoryStore.holdingReason`, `.peelRemovesItself`), and nothing in the windows of Peel
+  answers (`PeelApp.body`), since a helper or a login item registered then would point into the Trash.
 - **What holds it.** `SelfUninstall.hold` answers why Remove Peel cannot be chosen yet, and the button, the words under
   it, and the removal once its question is answered all go by that answer. What keeps Peel in its place, such as an
   exclusion or the lock Finder puts on an app, is looked for ahead (`SelfRemoval.blockAhead`): at launch, when the page
@@ -1276,6 +1277,8 @@ shows one item, and leaves what Peel changed outside them as it is.
   link (`Uninstallation.unreviewedLinks`). The link leads into Peel until Peel has moved, and the helper takes such a
   link only when it leads to the `peel` tool inside the Peel it runs from (`ownTool` of `PrivilegedPathPolicy`). The
   file with the build of the newest helper stays (`NewestHelper`).
+- **The helper goes first.** Peel moves only once macOS says that the helper is not registered. It is asked again right
+  before the move, since another account can register the helper meanwhile, and Peel then stays.
 - **Only a helper that answers is asked.** Peel asks the helper for both moves only once the helper has answered
   (`SelfRemoval.beforeTheHelperGoes`). A helper that cannot start would keep each request waiting. So in that case the
   ledger and the link both stay, and Remove Peel names them with what stayed.

@@ -463,6 +463,7 @@ struct PeelApp: App {
     var body: some Scene {
         Window("Peel", id: Self.mainWindowID) {
             ContentView()
+                .disabled(selfUninstall.isRunning)
                 // On full screen macOS draws a line of its own across the columns, which no public setting takes away
                 // on macOS 26, so the green button zooms the window instead.
                 .windowFullScreenBehavior(.disabled)
@@ -526,7 +527,7 @@ struct PeelApp: App {
         .commands {
             PeelCommands(
                 library: library, home: home, updater: updater, homebrew: homebrew, tweaks: tweaks,
-                textEditing: textEditing, sheetInFront: sheetInFront
+                selfUninstall: selfUninstall, textEditing: textEditing, sheetInFront: sheetInFront
             )
         }
         .onChange(of: watchesTrash) { _, isWatching in
@@ -560,6 +561,7 @@ struct PeelApp: App {
 
         MenuBarExtra(isInserted: menuBarItemIsInserted) {
             MenuBarPanel()
+                .disabled(selfUninstall.isRunning)
                 .environment(library)
                 .environment(homebrew)
                 .environment(stats)
@@ -586,6 +588,7 @@ struct PeelApp: App {
 
         Settings {
             SettingsView()
+                .disabled(selfUninstall.isRunning)
                 .windowFullScreenBehavior(.disabled)
                 .buttonBorderShape(.capsule)
                 .environment(helper)
@@ -604,6 +607,7 @@ struct PeelApp: App {
 
         Window(Text(AboutView.title), id: AboutView.windowID) {
             AboutView()
+                .disabled(selfUninstall.isRunning)
                 .windowFullScreenBehavior(.disabled)
                 .environment(updater)
         }

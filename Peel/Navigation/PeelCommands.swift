@@ -77,6 +77,7 @@ struct PeelCommands: Commands {
     let updater: PeelUpdater
     let homebrew: HomebrewLibrary
     let tweaks: TweakLibrary
+    let selfUninstall: SelfUninstall
     let textEditing: TextEditing
     let sheetInFront: SheetInFront
     @Environment(\.openWindow) private var openWindow
@@ -132,7 +133,7 @@ struct PeelCommands: Commands {
 
         CommandGroup(before: .systemServices) {
             Button("Check for Updates\u{2026}", action: updater.checkForUpdates)
-                .disabled(!updater.canCheckForUpdates)
+                .disabled(!updater.canCheckForUpdates || selfUninstall.isRunning)
             Button("Sponsor Peel\u{2026}") { NSWorkspace.shared.open(Links.sponsor) }
             Divider()
         }

@@ -576,6 +576,10 @@ Every change is below, in detail.
   installed this copy. It said only how such a copy is removed.
 - The question before Remove Peel names each file of Peel your exclusions keep, such as its settings or its cache, and
   its last alert names them again. It said that they go, and left them there without a word.
+- While Peel removes itself, nothing else in its windows answers. Install Helper or Open Peel at login, chosen in those
+  seconds, stayed set for a Peel that was in the Trash.
+- Remove Peel asks macOS about the helper again right before Peel moves, and leaves Peel in its place when the helper is
+  back, such as when another account installed it meanwhile.
 - Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
   runs.
 - Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its
