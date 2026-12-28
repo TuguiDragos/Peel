@@ -51,8 +51,6 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     /// are unregistered first. Also true for the bundle the running code sits inside, such as the Peel that
     /// embeds the `peel` tool, whatever its name or identifier.
     public let isPeelItself: Bool
-    /// Whether this is the very bundle the running code was started from: the copy of Peel that is running.
-    public let isTheRunningCopy: Bool
     /// The browser's web app this is, or nil for any other app.
     public let webApp: WebApp?
     /// Whether the bundle carries a system extension, which macOS removes only when Finder moves the app.
@@ -148,9 +146,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         self.productFolders = productFolders
         self.carriesSystemExtensions = carriesSystemExtensions
         self.isSealIntact = isSealIntact
-        let path = PathPattern.comparablePath(of: url)
-        isPeelItself = Self.isPeel(self.bundleIdentifier, at: path)
-        isTheRunningCopy = path == Self.runningBundle
+        isPeelItself = Self.isPeel(self.bundleIdentifier, at: PathPattern.comparablePath(of: url))
     }
 
     public var id: URL { url }

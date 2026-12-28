@@ -197,46 +197,6 @@ final class HomebrewLibrary {
         hasAnswered || (!isInstalled && !isNotRun)
     }
 
-    /// Whether Homebrew says whether it installed this copy of Peel: as it says it of any app, or, while Peel doesn't
-    /// run the Homebrew on this Mac, once no Caskroom Peel knows holds Peel's cask.
-    var knowsWhetherItInstalledPeel: Bool {
-        Self.knowsWhetherItInstalledPeel(
-            knowsItsOwnApps: knowsItsOwnApps, isNotRun: isNotRun,
-            mayHaveInstalledPeel: isNotRun && Homebrew.mayHaveInstalledPeel()
-        )
-    }
-
-    static func knowsWhetherItInstalledPeel(knowsItsOwnApps: Bool, isNotRun: Bool, mayHaveInstalledPeel: Bool) -> Bool {
-        knowsItsOwnApps || isNotRun && !mayHaveInstalledPeel
-    }
-
-    static func unanswered(
-        isInstalled: Bool, hasAnswered: Bool, couldNotRead: Bool, needsDefinitions: Bool, isNotRun: Bool
-    ) -> Unanswered? {
-        if isNotRun { return .notRun }
-        guard isInstalled, !hasAnswered else { return nil }
-        if couldNotRead { return .readingFailed }
-        return needsDefinitions ? .hasToUpdate : nil
-    }
-
-    /// Why Homebrew's last reading ended without saying what is installed, as its page says it.
-    enum Unanswered: Equatable {
-        /// Homebrew answered with an error.
-        case readingFailed
-        /// Homebrew has no local list of its packages, and asking would download it again.
-        case hasToUpdate
-        /// Peel doesn't run the Homebrew on this Mac, as its page says.
-        case notRun
-    }
-
-    /// Nil while Homebrew hasn't answered yet, and once it has.
-    var unanswered: Unanswered? {
-        Self.unanswered(
-            isInstalled: isInstalled, hasAnswered: hasAnswered, couldNotRead: couldNotRead != nil,
-            needsDefinitions: needsDefinitions, isNotRun: isNotRun
-        )
-    }
-
     /// Whether this account may change Homebrew, true until Homebrew has been read. On another account of the Mac its
     /// lists can be read, and what changes it is left to the account it belongs to.
     var mayChange: Bool { installation?.mayBeChangedByThisAccount ?? true }

@@ -10,7 +10,7 @@ struct SelfUninstallHoldTests {
     private func hold(
         everyMove: TrashFailure.Reason? = nil, block: SelfRemoval.Block? = nil,
         helper: PrivilegedHelper.Status? = .enabled, isAdministrator: Bool = true, isChangingTheHelper: Bool = false,
-        way: SelfUninstall.Way = .removePeel, appsAreRead: Bool = true
+        way: SelfUninstall.Way? = .removePeel, appsAreRead: Bool = true
     ) -> SelfUninstall.Hold? {
         SelfUninstall.hold(
             everyMove: everyMove, block: block, helper: helper, isAdministrator: isAdministrator,
@@ -26,14 +26,14 @@ struct SelfUninstallHoldTests {
         #expect(hold(isChangingTheHelper: true) == .helperChanging)
         #expect(hold(isAdministrator: false) == .helperGoesFirst)
         #expect(hold(helper: .notRegistered, isAdministrator: false) == nil)
-        #expect(hold(way: .waitingForHomebrew) == .homebrew(nil))
-        #expect(hold(way: .homebrewDidNotAnswer(.notRun)) == .homebrew(.notRun))
+        #expect(hold(way: nil) == .notLookedYet)
+        #expect(hold(way: .notKnown) == .homebrewNotKnown)
         #expect(hold(appsAreRead: false) == .appsNotRead)
     }
 
     @Test func whatNothingElseCanEndIsSaidFirst() {
         let all = hold(
-            everyMove: .historyUnreadable, block: .excluded, helper: nil, way: .waitingForHomebrew, appsAreRead: false
+            everyMove: .historyUnreadable, block: .excluded, helper: nil, way: .notKnown, appsAreRead: false
         )
         #expect(all == .everyMove(.historyUnreadable))
         #expect(hold(block: .excluded, helper: nil, appsAreRead: false) == .block(.excluded))

@@ -86,7 +86,6 @@ struct HomebrewChoiceTests {
         #expect(choice.load() == nil)
         #expect(choice.unrunnable() == HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable))
         #expect(Homebrew.executable(choosing: choice, usualPlaces: [usual]) == nil)
-        #expect(Homebrew.mayHaveInstalledPeel(chosen: nil, isChoiceUnreadable: true, root: directory.url))
         #expect(Homebrew.brew(holding: "another-app", chosen: choice.load(), root: directory.url) == nil)
 
         #expect(choice.save(brew) == nil)
@@ -120,29 +119,6 @@ struct HomebrewChoiceTests {
         #expect(Homebrew.refusedInAUsualPlace(chosen: brew, usualPlaces: [missing, brew], user: getuid() + 1) == nil)
     }
 
-    @Test(.permissionsHold) func tellsFromItsCaskroomsWhetherAHomebrewMayHaveInstalledPeel() throws {
-        let mayHave = { (chosen: URL?, root: URL) in
-            Homebrew.mayHaveInstalledPeel(chosen: chosen, isChoiceUnreadable: false, root: root)
-        }
-        let directory = try TemporaryDirectory()
-        try directory.directory("opt/homebrew/Caskroom/another-app")
-        #expect(!mayHave(nil, directory.url))
-
-        let chosen = directory.url.appending(path: "opt/brew/bin/brew")
-        try directory.directory("opt/brew/Caskroom/peel")
-        #expect(mayHave(chosen, directory.url))
-        #expect(!mayHave(nil, directory.url))
-
-        try directory.directory("usr/local/Caskroom/peel")
-        #expect(mayHave(nil, directory.url))
-
-        let closed = try TemporaryDirectory()
-        try closed.directory("opt/homebrew/Caskroom")
-        try closed.setPermissions(0o000, of: "opt/homebrew/Caskroom")
-        defer { try? closed.setPermissions(0o755, of: "opt/homebrew/Caskroom") }
-        #expect(mayHave(nil, closed.url), "a Caskroom it can't look into")
-    }
-
     @Test func tellsFromTheirCaskroomsWhichHomebrewInstalledACask() throws {
         let directory = try TemporaryDirectory()
         try directory.directory("opt/homebrew/Caskroom/git-credential-manager")
@@ -151,6 +127,40 @@ struct HomebrewChoiceTests {
         #expect(brew("git-credential-manager") == directory.url.appending(path: "opt/homebrew/bin/brew"))
         #expect(brew("another-app") == directory.url.appending(path: "usr/local/bin/brew"))
         #expect(brew("a-third-app") == nil)
+    }
+
+    @Test func knowsTheHomebrewThatInstalledAnAppByTheLinkItLeavesInItsPlace() throws {
+        let directory = try TemporaryDirectory()
+        let folder = directory.url
+        func origin(_ app: URL, _ chosen: URL?) -> Homebrew.Origin? {
+            Homebrew.origin(of: app, chosen: chosen, root: folder)
+        }
+        func install(_ app: URL, in caskroom: String) throws {
+            let version = folder.appending(path: caskroom)
+            try FileManager.default.createDirectory(at: version, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: version.appending(path: "Peel.app"), withDestinationURL: app)
+        }
+        let usual = try directory.directory("Applications/Peel.app")
+        let elsewhere = try directory.directory("home/Apps/Peel.app")
+        for prefix in ["opt/homebrew", "usr/local", "opt/brew"] {
+            try directory.directory("\(prefix)/Caskroom/another-app/2.0")
+        }
+        let second = try program("usr/local/bin/brew", in: directory)
+        #expect(origin(usual, nil) == nil)
+
+        // Without its `brew`, a Caskroom is only a folder that was left behind.
+        try install(usual, in: "opt/homebrew/Caskroom/peel/1.4.1")
+        #expect(origin(usual, nil) == nil)
+
+        try install(usual, in: "usr/local/Caskroom/peel/1.4.1")
+        #expect(origin(usual, nil) == Homebrew.Origin(brew: second, token: "peel"))
+        #expect(origin(elsewhere, nil) == nil)
+
+        let chosen = try program("opt/brew/bin/brew", in: directory)
+        try install(elsewhere, in: "opt/brew/Caskroom/peel-elsewhere/1.4.1")
+        #expect(origin(elsewhere, nil) == nil)
+        #expect(origin(elsewhere, chosen) == Homebrew.Origin(brew: chosen, token: "peel-elsewhere"))
+        #expect(origin(usual, chosen) == Homebrew.Origin(brew: second, token: "peel"))
     }
 
     @Test func runsTheChosenBrewAndFindsItsOwnPrograms() throws {

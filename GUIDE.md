@@ -896,6 +896,8 @@ Settings shows this command in place of Remove Peel, with a button that copies i
 brew uninstall --zap --cask peel
 ```
 
+With more than one Homebrew on your Mac, the command names the one that installed Peel.
+
 Homebrew then:
 
 - takes Peel off its list of what is installed

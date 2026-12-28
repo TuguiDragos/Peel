@@ -6,12 +6,13 @@ import SwiftUI
 /// Settings > General over models that read and ask nothing of the Mac.
 @MainActor
 struct MadeUpGeneralPane {
-    let selfUninstall = SelfUninstall(tell: { _, _ in })
+    let selfUninstall: SelfUninstall
     let exclusions: ExclusionsStore
     let view: AnyView
     private let madeUp: MadeUpDefaults
 
-    init() throws {
+    init(findingTheWay: @escaping () async -> SelfUninstall.Way = { .removePeel }) throws {
+        selfUninstall = SelfUninstall(tell: { _, _ in }, findingTheWay: findingTheWay)
         madeUp = try MadeUpDefaults()
         let folder = madeUp.folder
         exclusions = ExclusionsStore(store: ExclusionStore(url: folder.appending(path: "exclusions.json")))

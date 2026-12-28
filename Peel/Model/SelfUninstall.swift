@@ -13,9 +13,13 @@ final class SelfUninstall {
     private(set) var words: Bundle?
     /// Why Peel would not move itself from where it runs, as last looked.
     private(set) var blockAhead: SelfRemoval.Block?
+    /// How this copy of Peel is removed, nil until Peel first looks.
+    private(set) var way: Way?
+    private var onlyAnAdministratorMovesTheTool = false
     private var looks = OverlappingChecks()
     /// Says what came of a removal that didn't end with Peel gone: the app's own alert, which a test stands in for.
     private let tell: @MainActor (Report, _ words: Bundle?) -> Void
+    private let findingTheWay: () async -> Way
 
     enum Report: Equatable {
         case stayed(String)
@@ -23,8 +27,12 @@ final class SelfUninstall {
         case leftBehind(String)
     }
 
-    init(tell: @escaping @MainActor (Report, _ words: Bundle?) -> Void = SelfUninstall.alert) {
+    init(
+        tell: @escaping @MainActor (Report, _ words: Bundle?) -> Void = SelfUninstall.alert,
+        findingTheWay: @escaping () async -> Way = SelfUninstall.wayOfThisCopy
+    ) {
         self.tell = tell
+        self.findingTheWay = findingTheWay
     }
 
     /// The alert of the app, shown wherever the person is, since the page that started the removal may be gone.
@@ -63,63 +71,79 @@ final class SelfUninstall {
         await quitGuard.runRefusingQuit(removal)
     }
 
-    /// How this copy of Peel is removed: with Homebrew's command when Homebrew installed it, which it goes on listing
-    /// otherwise, or with Remove Peel.
-    enum Way: Equatable {
-        case homebrew(String)
+    nonisolated enum Way: Equatable, Sendable {
+        /// With the command of the Homebrew that installed this copy, which goes on listing it otherwise.
+        case homebrew(command: String, takesThePeelCommand: Bool)
         case removePeel
-        /// Homebrew hasn't said yet whether it installed this copy, which would then look like any other.
-        case waitingForHomebrew
-        /// Homebrew's reading ended without saying, for the reason its page gives.
-        case homebrewDidNotAnswer(HomebrewLibrary.Unanswered)
+        /// The `brew` chosen in Settings can't be read, so a Homebrew Peel doesn't know may have installed this copy.
+        case notKnown
     }
 
-    /// `brew` is the word that runs the person's Homebrew in Terminal (`Homebrew.wordForTerminal`).
-    static func way(
-        cask: HomebrewPackage?, brew: String, homebrewKnowsItsApps: Bool,
-        unanswered: HomebrewLibrary.Unanswered? = nil
+    /// Reads who installed this copy from the disk, so no `brew` is run or waited for.
+    @concurrent
+    nonisolated static func wayOfThisCopy() async -> Way {
+        way(
+            origin: Homebrew.origin(of: Bundle.main.bundleURL),
+            isChoiceUnreadable: HomebrewChoice().reading() == .unreadable
+        )
+    }
+
+    nonisolated static func way(
+        origin: Homebrew.Origin?, isChoiceUnreadable: Bool = false,
+        inTerminal word: (URL) -> String = Homebrew.wordForTerminal(running:)
     ) -> Way {
-        if let cask { return .homebrew("\(brew) uninstall --zap --cask \(Homebrew.lastWord(naming: cask.name))") }
-        if homebrewKnowsItsApps { return .removePeel }
-        return unanswered.map(Way.homebrewDidNotAnswer) ?? .waitingForHomebrew
+        guard let origin else { return isChoiceUnreadable ? .notKnown : .removePeel }
+        let link = origin.brew.deletingLastPathComponent().appending(path: "peel")
+        return .homebrew(
+            command: "\(word(origin.brew)) uninstall --zap --cask \(Homebrew.lastWord(naming: origin.token))",
+            takesThePeelCommand: link.path(percentEncoded: false) == CommandLineTool.path
+        )
     }
 
-    /// Looks again at what would keep Peel where it is, which the exclusions and Finder can change while it runs.
+    /// Looks again at who installed this copy and at what would keep it where it is, which Homebrew, Finder, and the
+    /// exclusions can change while Peel runs.
     func lookAhead(exclusions: Exclusions) async {
-        guard exclusions.isKnown else { return }
         let look = looks.start()
-        let block = await SelfRemoval.blockAhead(of: Bundle.main.bundleURL, exclusions: exclusions)
-        if looks.mayShow(look), blockAhead != block { blockAhead = block }
+        var block = blockAhead
+        if exclusions.isKnown {
+            block = await SelfRemoval.blockAhead(of: Bundle.main.bundleURL, exclusions: exclusions)
+        }
+        let way = await findingTheWay()
+        let onlyAnAdministratorMovesTheTool = await Self.onlyAnAdministratorMovesTheTool()
+        guard looks.mayShow(look) else { return }
+        if blockAhead != block { blockAhead = block }
+        if self.way != way { self.way = way }
+        if self.onlyAnAdministratorMovesTheTool != onlyAnAdministratorMovesTheTool {
+            self.onlyAnAdministratorMovesTheTool = onlyAnAdministratorMovesTheTool
+        }
     }
 
     /// What keeps Remove Peel from being chosen: its button, the words under it, and the removal itself ask this alone.
     enum Hold: Equatable {
         /// Nothing at all may move now.
         case everyMove(TrashFailure.Reason)
+        case notLookedYet
         case block(SelfRemoval.Block)
         case helperNotKnown
         case helperChanging
         case helperGoesFirst
-        /// Homebrew has not said whether it installed this copy, nil while it is still asked.
-        case homebrew(HomebrewLibrary.Unanswered?)
+        case homebrewNotKnown
         /// Until the apps are read, a file Peel shares with one of them would look like Peel's alone.
         case appsNotRead
     }
 
     static func hold(
         everyMove: TrashFailure.Reason?, block: SelfRemoval.Block?, helper status: PrivilegedHelper.Status?,
-        isAdministrator: Bool, isChangingTheHelper: Bool, way: Way, appsAreRead: Bool
+        isAdministrator: Bool, isChangingTheHelper: Bool, way: Way?, appsAreRead: Bool
     ) -> Hold? {
         if let everyMove { return .everyMove(everyMove) }
+        guard let way else { return .notLookedYet }
         if let block { return .block(block) }
         guard let status else { return .helperNotKnown }
         if isChangingTheHelper { return .helperChanging }
         if waitsForAnAdministrator(isAdministrator: isAdministrator, status: status) { return .helperGoesFirst }
-        switch way {
-        case .waitingForHomebrew: return .homebrew(nil)
-        case .homebrewDidNotAnswer(let why): return .homebrew(why)
-        case .homebrew, .removePeel: return appsAreRead ? nil : .appsNotRead
-        }
+        if way == .notKnown { return .homebrewNotKnown }
+        return appsAreRead ? nil : .appsNotRead
     }
 
     /// Whether Peel can't remove itself from this account: its helper is registered, and only an administrator may
@@ -162,26 +186,26 @@ final class SelfUninstall {
         "sudo rm -f /usr/local/bin/peel"
     }
 
-    /// Whether removing Peel `way` would leave `/usr/local/bin/peel` while it is Peel's own tool. For another
-    /// program's `peel`, `removeCommand` would delete a file that is not Peel's.
-    func leavesCommandLineTool(way: Way, helper status: PrivilegedHelper.Status) -> Bool {
+    /// Whether `/usr/local/bin/peel` is Peel's own tool, which only an administrator can move. For another program's
+    /// `peel`, `removeCommand` would delete a file that is not Peel's.
+    @concurrent
+    nonisolated private static func onlyAnAdministratorMovesTheTool() async -> Bool {
         let embedded = Bundle.main.bundleURL.appending(path: "Contents/Helpers/peel")
-        return Self.leavesCommandLineTool(
-            way: way,
-            helper: status,
-            standing: CommandLineTool.standing(embedded: embedded),
-            needsAnAdministrator: FileAccess.requiresPrivilegesToRemove(URL(filePath: CommandLineTool.path))
-        )
+        return CommandLineTool.standing(embedded: embedded) == .installed
+            && FileAccess.requiresPrivilegesToRemove(URL(filePath: CommandLineTool.path))
     }
 
-    /// A link to Peel's tool that only an administrator can move stays when Homebrew removes Peel, since its command
-    /// runs no step of Peel's, and when Remove Peel does while the helper that would take it isn't enabled.
+    func leavesCommandLineTool(helper status: PrivilegedHelper.Status) -> Bool {
+        Self.leavesCommandLineTool(way: way, helper: status, needsAnAdministrator: onlyAnAdministratorMovesTheTool)
+    }
+
+    /// A link to Peel's tool that only an administrator can move stays when Homebrew removes Peel, unless its cask made
+    /// it, and when Remove Peel does while the helper that would take it isn't enabled.
     static func leavesCommandLineTool(
-        way: Way, helper status: PrivilegedHelper.Status, standing: CommandLineTool.Standing,
-        needsAnAdministrator: Bool
+        way: Way?, helper status: PrivilegedHelper.Status, needsAnAdministrator: Bool
     ) -> Bool {
-        guard standing == .installed, needsAnAdministrator else { return false }
-        if case .homebrew = way { return true }
+        guard let way, needsAnAdministrator else { return false }
+        if case .homebrew(_, let takesThePeelCommand) = way { return !takesThePeelCommand }
         return status != .enabled
     }
 

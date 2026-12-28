@@ -20,70 +20,64 @@ struct SelfUninstallWayTests {
         #expect(!words(.leftToFinder).contains("Log in"))
     }
 
-    @Test func saysThePeelCommandStaysWheneverHomebrewRemovesPeel() {
-        func leaves(_ way: SelfUninstall.Way, _ status: PrivilegedHelper.Status, needs: Bool = true) -> Bool {
-            SelfUninstall.leavesCommandLineTool(
-                way: way, helper: status, standing: .installed, needsAnAdministrator: needs
+    @Test func saysThePeelCommandStaysUnlessTheCaskMadeItsLink() {
+        func leaves(
+            _ way: SelfUninstall.Way?, _ status: PrivilegedHelper.Status = .enabled, needs: Bool = true
+        ) -> Bool {
+            SelfUninstall.leavesCommandLineTool(way: way, helper: status, needsAnAdministrator: needs)
+        }
+        let homebrew = { SelfUninstall.Way.homebrew(command: "brew uninstall --zap --cask peel", takesThePeelCommand: $0) }
+
+        #expect(leaves(homebrew(false)))
+        #expect(!leaves(homebrew(true)))
+        #expect(!leaves(homebrew(false), needs: false))
+        #expect(!leaves(.removePeel))
+        #expect(leaves(.removePeel, .requiresApproval))
+        #expect(!leaves(.removePeel, .requiresApproval, needs: false))
+        #expect(!leaves(nil, .requiresApproval))
+    }
+
+    @Test func aCopyHomebrewInstalledIsRemovedWithTheCommandOfThatHomebrew() {
+        func way(_ brew: String, _ token: String) -> SelfUninstall.Way {
+            SelfUninstall.way(
+                origin: Homebrew.Origin(brew: URL(filePath: brew), token: token),
+                inTerminal: { $0.path(percentEncoded: false) }
             )
         }
-
-        #expect(leaves(.homebrew("brew uninstall --zap --cask peel"), .enabled))
-        #expect(!leaves(.removePeel, .enabled))
-        #expect(leaves(.removePeel, .requiresApproval))
-        #expect(!leaves(.homebrew("brew uninstall --zap --cask peel"), .enabled, needs: false))
-        #expect(!SelfUninstall.leavesCommandLineTool(
-            way: .homebrew("brew uninstall --zap --cask peel"), helper: .enabled, standing: .missing,
-            needsAnAdministrator: true
+        #expect(way("/opt/homebrew/bin/brew", "peel") == .homebrew(
+            command: "/opt/homebrew/bin/brew uninstall --zap --cask peel", takesThePeelCommand: false
+        ))
+        #expect(way("/usr/local/bin/brew", "peel;id") == .homebrew(
+            command: "/usr/local/bin/brew uninstall --zap --cask 'peel;id'", takesThePeelCommand: true
         ))
     }
 
-    @Test func waitsForHomebrewToSayWhetherItInstalledThisCopy() {
-        let cask = HomebrewPackage(name: "peel", kind: .cask, installedVersion: "1.2.1")
-
-        #expect(SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: false) == .waitingForHomebrew)
-        #expect(SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: true) == .removePeel)
-        #expect(SelfUninstall.way(cask: cask, brew: "brew", homebrewKnowsItsApps: false) == .homebrew("brew uninstall --zap --cask peel"))
-        let odd = HomebrewPackage(name: "peel;id", kind: .cask, installedVersion: "1.2.1")
-        #expect(SelfUninstall.way(cask: odd, brew: "brew", homebrewKnowsItsApps: false) == .homebrew("brew uninstall --zap --cask 'peel;id'"))
-        #expect(
-            SelfUninstall.way(cask: cask, brew: "/opt/brew/bin/brew", homebrewKnowsItsApps: false)
-                == .homebrew("/opt/brew/bin/brew uninstall --zap --cask peel")
-        )
+    @Test func aCopyNoHomebrewInstalledIsRemovedWithRemovePeelOnceTheChoiceOfOneCanBeRead() {
+        #expect(SelfUninstall.way(origin: nil) == .removePeel)
+        #expect(SelfUninstall.way(origin: nil, isChoiceUnreadable: true) == .notKnown)
     }
 
-    @Test func saysWhyHomebrewDidntSayWhetherItInstalledThisCopy() {
-        #expect(
-            SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: false, unanswered: .readingFailed)
-                == .homebrewDidNotAnswer(.readingFailed)
-        )
-        #expect(
-            SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: false, unanswered: .hasToUpdate)
-                == .homebrewDidNotAnswer(.hasToUpdate)
-        )
-        #expect(SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: true, unanswered: nil) == .removePeel)
-    }
-
-    @Test func waitsWhileThereIsAHomebrewPeelDoesNotRun() {
-        #expect(!HomebrewLibrary.knowsItsOwnApps(isInstalled: false, hasAnswered: false, isNotRun: true))
-        #expect(HomebrewLibrary.knowsItsOwnApps(isInstalled: false, hasAnswered: false, isNotRun: false))
-        #expect(
-            HomebrewLibrary.unanswered(
-                isInstalled: false, hasAnswered: false, couldNotRead: false, needsDefinitions: false, isNotRun: true
-            ) == .notRun
-        )
-        let way = SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: false, unanswered: .notRun)
-        #expect(way == .homebrewDidNotAnswer(.notRun))
-    }
-
-    @Test func removesPeelWhereNoHomebrewPeelDoesNotRunHoldsPeel() {
-        let knows = { (mayHaveInstalledPeel: Bool) in
-            HomebrewLibrary.knowsWhetherItInstalledPeel(
-                knowsItsOwnApps: false, isNotRun: true, mayHaveInstalledPeel: mayHaveInstalledPeel
-            )
+    @Test func theButtonWaitsInSilenceForTheFirstLookAndThenGivesWayToTheCommand() async throws {
+        let command = "/usr/local/bin/brew uninstall --zap --cask peel"
+        let (looked, look) = AsyncStream<Void>.makeStream()
+        let found = Task { () -> SelfUninstall.Way in
+            for await _ in looked { break }
+            return .homebrew(command: command, takesThePeelCommand: true)
         }
-        #expect(knows(false))
-        #expect(!knows(true))
-        let way = SelfUninstall.way(cask: nil, brew: "brew", homebrewKnowsItsApps: knows(false), unanswered: .notRun)
-        #expect(way == .removePeel)
+        let pane = try MadeUpGeneralPane { await found.value }
+        defer { pane.forget() }
+        let size = CGSize(width: 640, height: 2400)
+        let button = String(localized: "Remove Peel")
+        // Other rows of the page say it too.
+        let checking = { (heard: VoiceOverHears) in heard.values.count { $0 == String(localized: "Checking…") } }
+
+        let before = VoiceOverHears(in: pane.view, size: size)
+        look.yield()
+        await pane.selfUninstall.lookAhead(exclusions: .none)
+        let after = VoiceOverHears(in: pane.view, size: size)
+
+        #expect(before.dimmedButtons.contains(button) && !before.values.contains { $0.contains(command) })
+        #expect(!after.dimmedButtons.contains(button) && after.values.contains { $0.contains(command) })
+        #expect(checking(before) == checking(after))
     }
 }

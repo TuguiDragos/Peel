@@ -978,23 +978,7 @@ public enum Homebrew {
         return usualPlaces.first { HomebrewChoice.refusal(of: $0, user: user) == nil }
     }
 
-    static let peelsCask = "peel"
-
-    /// Whether a Homebrew Peel doesn't run may have installed Peel, read without running anything: the Caskroom of the
-    /// `brew` chosen in Settings, or a usual one, holds Peel's folder or can't be looked into.
-    public static func mayHaveInstalledPeel(
-        chosen: URL? = HomebrewChoice().load(), isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
-        root: URL = URL(filePath: "/", directoryHint: .isDirectory)
-    ) -> Bool {
-        guard !isChoiceUnreadable else { return true }
-        return prefixes(chosen: chosen, root: root).contains { prefix in
-            var info = stat()
-            let cask = prefix.appending(path: "Caskroom/\(peelsCask)").path(percentEncoded: false)
-            return lstat(cask, &info) == 0 || errno != ENOENT && errno != ENOTDIR
-        }
-    }
-
-    /// The `brew` of the first of those installations whose Caskroom holds `cask`'s folder, or nil.
+    /// The `brew` whose Caskroom holds the folder of the cask `token`, the chosen one before the usual ones.
     static func brew(
         holding token: String, chosen: URL? = HomebrewChoice().load(),
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
@@ -1003,6 +987,37 @@ public enum Homebrew {
             var info = stat()
             return lstat(prefix.appending(path: "Caskroom/\(token)").path(percentEncoded: false), &info) == 0
         }.map { $0.appending(path: "bin/brew") }
+    }
+
+    /// The `brew` that installed an app, and the cask the app came from.
+    public struct Origin: Sendable, Equatable {
+        public let brew: URL
+        public let token: String
+    }
+
+    /// Which Homebrew installed the app at `app`, whether Peel runs it or not. In place of each app it moves, Homebrew
+    /// leaves a link to it in its Caskroom (`post_move`, `cask/artifact/moved/installation.rb`).
+    public static func origin(
+        of app: URL, chosen: URL? = HomebrewChoice().load(),
+        root: URL = URL(filePath: "/", directoryHint: .isDirectory)
+    ) -> Origin? {
+        let manager = FileManager.default
+        let entries = { (folder: URL) in
+            ((try? manager.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? [])
+                .map { folder.appending(path: $0) }
+        }
+        let place = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(app))
+        for prefix in prefixes(chosen: chosen, root: root) {
+            let brew = prefix.appending(path: "bin/brew")
+            guard manager.isExecutableFile(atPath: brew.path(percentEncoded: false)) else { continue }
+            let cask = entries(prefix.appending(path: "Caskroom")).first { cask in
+                entries(cask).flatMap(entries).contains {
+                    $0.isSymbolicLink && $0.leadsToInTheEnd.map(PathPattern.comparablePath) == place
+                }
+            }
+            if let cask { return Origin(brew: brew, token: cask.lastPathComponent) }
+        }
+        return nil
     }
 
     private static func prefixes(chosen: URL?, root: URL) -> [URL] {

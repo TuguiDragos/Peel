@@ -39,7 +39,7 @@ public enum HomebrewReceipt {
         return await service.trash(items, usingHelperFor: Set(items.filter(FileAccess.requiresPrivilegesToRemove)))
     }
 
-    /// The links directly in `folder` that lead, in the end, to `destination` or inside it.
+    /// The links directly in `folder` that lead, in the end, inside `destination`.
     static func links(in folder: URL, leadingInto destination: String) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
         let place = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(URL(filePath: destination)))

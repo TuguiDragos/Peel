@@ -226,7 +226,7 @@ import Testing
         await Homebrew.$standIn.withValue(brew) { await homebrew.refresh() }
 
         #expect(!homebrew.needsDefinitions)
-        #expect(homebrew.unanswered == .readingFailed)
+        #expect(homebrew.couldNotRead != nil && !homebrew.hasAnswered)
     }
 
     @Test func saysWhoseHomebrewItIsWhileItsDefinitionsAreMissing() async throws {

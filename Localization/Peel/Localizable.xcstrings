@@ -84625,6 +84625,7 @@
       }
     },
     "Homebrew did not say what is installed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -88653,6 +88654,7 @@
       }
     },
     "Homebrew needs to update first" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -185060,6 +185062,7 @@
         }
       }
     },
+    "Peel cannot read which Homebrew you chose, so it cannot tell whether that one installed this copy. Choose it again or use the usual places, under Homebrew above." : {},
     "Peel cannot read which `brew` you chose" : {
       "localizations" : {
         "cs" : {
@@ -185591,7 +185594,6 @@
         }
       }
     },
-    "Peel cannot tell whether Homebrew installed this copy. A copy Homebrew installed is removed with Homebrew." : {},
     "Peel cannot tell whether ^[%lld item](inflect: true) were in %@ before they moved to the Trash, and another program may be sending them there. Put them back only if they were there." : {
       "localizations" : {
         "cs" : {
@@ -199556,6 +199558,7 @@
       }
     },
     "Peel does not run this Homebrew" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -315647,6 +315650,7 @@
       }
     },
     "Waiting for Homebrew…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

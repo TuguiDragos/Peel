@@ -1291,7 +1291,9 @@ shows one item, and leaves what Peel changed outside them as it is.
   several chosen apps, list it and select nothing of it (`RemovedElsewhere.byRemovePeel`), and `peel uninstall`
   refuses it.
 - **A copy Homebrew installed.** For such a copy, Settings shows `brew uninstall --zap --cask peel` in place of Remove
-  Peel (`SettingsView`). Its zap takes the whole Peel folder, `Terminal/` included.
+  Peel (`SelfUninstall.way`). Its zap takes the whole Peel folder, `Terminal/` included. In place of each app it moves,
+  Homebrew leaves a link to it in its Caskroom. That link tells Peel which Homebrew installed the copy that runs
+  (`Homebrew.origin`), one Peel does not run included, and nothing waits for `brew`.
 
 </details>
 

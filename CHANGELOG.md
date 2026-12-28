@@ -572,8 +572,10 @@ Every change is below, in detail.
   moved since it opened, with the step for each. It asked first and said it could not only afterward.
 - While Remove Peel waits for Peel to read your apps or your exclusions, or for a change of the helper to end, it says so
   under its button, which stood dim without a word.
-- While Homebrew has not said what it installed, the note beside Remove Peel says that Peel cannot tell whether Homebrew
-  installed this copy. It said only how such a copy is removed.
+- Settings knows at once whether Homebrew installed this copy of Peel, and shows the command that removes it. It waited
+  for Homebrew with Remove Peel off, for as long as Homebrew did not answer or had to update first.
+- A copy of Peel that a second Homebrew installed, or that Homebrew put in a folder of your choice with `--appdir`, is
+  removed with the command of that Homebrew. Settings offered Remove Peel, and Homebrew went on listing Peel after it.
 - The question before Remove Peel names each file of Peel your exclusions keep, such as its settings or its cache, and
   its last alert names them again. It said that they go, and left them there without a word.
 - While Peel removes itself, nothing else in its windows answers. Install Helper or Open Peel at login, chosen in those
