@@ -865,7 +865,8 @@ struct HomebrewOutputView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: 160, maxHeight: 320)
+            .frame(maxHeight: 320)
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 if let button = refusal?.button {
