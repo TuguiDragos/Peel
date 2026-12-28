@@ -21,9 +21,7 @@ struct MotionKindTests {
         ("Peel/Views/RemovalBar.swift", "notice"),
         ("Peel/Views/AppHeader.swift", "hasWaitingUpdate"),
         ("Peel/Navigation/ToolSidebar.swift", "updater.newerVersion"),
-        ("Peel/Views/Homebrew/HomebrewList.swift", "homebrew.commandHomebrewRuns == .upgradeAll"),
-        ("Peel/Views/Homebrew/HomebrewList.swift", "homebrew.casksBeingForgotten.isEmpty"),
-        ("Peel/Views/Homebrew/HomebrewList.swift", "isRunning"),
+        ("Peel/Views/BusyDim.swift", "isShown"),
     ]
 
     @Test func aChangeThatTakesRoomStopsUnderReduceMotion() throws {

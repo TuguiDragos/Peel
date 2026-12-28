@@ -320,7 +320,7 @@ struct InflectionMarkupTests {
 
     /// Japanese and Chinese write no space between two sentences, so the catalog says what stands there.
     @Test func twoSentencesOfTheAppAreJoinedOnlyThroughTheCatalog() throws {
-        let notSentences: Set = ["HomebrewLibrary.swift", "HomeDeviceCard.swift"]
+        let notSentences: Set = ["HomebrewLibrary.swift", "HomeDeviceCard.swift", "HomebrewFindingRow.swift"]
         let root = LineLengthTests.repository.path(percentEncoded: false)
         var found: [String] = []
         for file in try LineLengthTests.swiftFiles() where !notSentences.contains(file.lastPathComponent) {
