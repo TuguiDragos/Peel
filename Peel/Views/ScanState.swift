@@ -96,7 +96,7 @@ private struct ScanStateModifier<Message: View, Skeleton: View>: ViewModifier {
                     .onScrollPhaseChange { _, phase in
                         if phase != .idle { hasScrolled = true }
                     }
-                    .measuresFirstRows(rows?.isEmpty == false)
+                    .measuresFirstRows(keepsHeader ? rows?.isEmpty == false : phase == .content)
                     .environment(\.scanResultsState, results)
                     .environment(
                         \.skeletonBeginning, keepsHeader ? SkeletonBeginning(placement: placement, isShown: false) : nil

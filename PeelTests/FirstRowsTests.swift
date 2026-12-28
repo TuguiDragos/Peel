@@ -10,7 +10,9 @@ struct FirstRowsTests {
     @Observable
     final class Found {
         var rows: [Int]
-        init(_ rows: [Int] = []) { self.rows = rows }
+        /// What the page counts as found when that is not what it lists.
+        let counted: [Int]?
+        init(_ rows: [Int] = [], counted: [Int]? = nil) { (self.rows, self.counted) = (rows, counted) }
     }
 
     private struct Column: View {
@@ -26,7 +28,9 @@ struct FirstRowsTests {
                     }
                 }
             }
-            .scanState(found.rows.isEmpty ? .message : .content, rows: found.rows.map { AnyHashable($0) }) {
+            .scanState(
+                found.rows.isEmpty ? .message : .content, rows: (found.counted ?? found.rows).map { AnyHashable($0) }
+            ) {
                 Text(verbatim: "Nothing")
             } skeleton: {
                 EmptyView()
@@ -61,10 +65,12 @@ struct FirstRowsTests {
         }
     }
 
-    @Test(.untilItIsAHang) func aListThatFillsAtOnceShowsEachRowWhole() async throws {
+    /// Homebrew with nothing installed counts nothing as found, and still lists rows of its own.
+    @Test(.untilItIsAHang, arguments: [nil, []] as [[Int]?])
+    func aListThatFillsAtOnceShowsEachRowWhole(counted: [Int]?) async throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
-        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults), found = Found()
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults), found = Found(counted: counted)
         let filled = window(showing: Column(found: Found([1, 2, 3])).environment(home))
         let empty = window(showing: Column(found: found).environment(home))
         try await until("one list has its rows") { heights(in: filled).count == 4 }
@@ -74,6 +80,24 @@ struct FirstRowsTests {
         found.rows = [1, 2, 3]
 
         try await until("the other has them, whole") { heights(in: empty) == heights(in: filled) }
+    }
+
+    @Test(.untilItIsAHang) func aSearchThatMatchedNothingGivesEachRowBackWhole() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults)
+        let found = Found([1, 2, 3], counted: [1, 2, 3])
+        let list = window(showing: Column(found: found).environment(home))
+        try await until("the list has its rows") { heights(in: list).count == 4 }
+        await turnTheRunLoop()
+        let whole = heights(in: list)
+
+        found.rows = []
+        try await until("the list is empty") { heights(in: list).isEmpty }
+        await turnTheRunLoop()
+        found.rows = [1, 2, 3]
+
+        try await until("they are back, whole") { heights(in: list) == whole }
     }
 
     @Test(.untilItIsAHang) func theFirstSearchShowsEachFileWhole() async throws {
