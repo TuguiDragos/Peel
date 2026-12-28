@@ -1,5 +1,6 @@
 import AppKit
 @testable import Peel
+import PeelCore
 import SwiftUI
 import Testing
 
@@ -13,6 +14,22 @@ struct NoProjectFoldersTests {
         let size = host.sizeThatFits(in: CGSize(width: column, height: 2_000))
 
         #expect(size.width <= column)
+    }
+
+    /// A window is at least as tall as its columns ask, and SwiftUI asks a column as if it had no width, where a text
+    /// takes a line for every letter.
+    @Test(.untilItIsAHang) func itNeverMakesTheWindowTaller() async throws {
+        let madeUp = try await MadeUpPages()
+        let settings = try MadeUpDefaults()
+        defer {
+            madeUp.forget()
+            settings.forget()
+        }
+        let list = madeUp.inPeel(ProjectList().environment(ProjectLibrary(defaults: settings.defaults)))
+
+        let least = NSHostingController(rootView: list).sizeThatFits(in: .zero)
+
+        #expect(least.height <= WindowFloor.preferred.height)
     }
 
     @Test func manyUsualPlacesScrollUnderTheMainButton() async throws {

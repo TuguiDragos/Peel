@@ -123,7 +123,8 @@ private struct ScanStateModifier<Message: View, Skeleton: View>: ViewModifier {
                 .transition(.opacity)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // With no least height a long message would make the window taller.
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .animation(comesIn ? Motion.touch.animation : nil, value: [isScanning, says])
         .fadesInColumn(on: rows, quietly: !isIn, answering: scan?.askedAnswers)
         .onChange(of: isScanning, initial: true) { _, isScanning in
