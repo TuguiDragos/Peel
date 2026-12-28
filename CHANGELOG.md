@@ -490,7 +490,11 @@ Every change is below, in detail.
 - In Themes, Put Back gives Terminal the profile it starts with, Clear Dark, when you have deleted the one it used
   before. Terminal then opened with any other profile, such as Grass.
 - In Shell, the prompt preview no longer looks washed out in light mode.
-- In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
+- In Shell, only zsh itself says that it reads the settings. Ask zsh now asks it, and until then the tab says that the
+  line for Peel is in `~/.zshrc`. A line zsh never gets to, such as one after a `return` or in a function nothing calls,
+  showed as read, and one in a file your `~/.zshrc` loads showed as missing.
+- When Ask zsh cannot learn which prompt zsh shows, since a startup file goes on to another program such as tmux, the
+  Shell tab says so. It said nothing, or asked you to press Ask zsh again.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.
 - Before zsh is asked, the Shell tab names a line after the one for Peel that runs other code, such as the line Starship
   gives, since it can set its own prompt, and points to Ask zsh.

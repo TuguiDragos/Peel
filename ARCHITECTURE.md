@@ -838,9 +838,11 @@ through `git config --global`. Everything else it writes is a file that belongs 
   command line.
 - **Asking zsh.** The tab finds the `.zshrc` zsh reads from the text of the startup files, those in `/etc` first as zsh
   does, and of the files they load, and says when that text cannot settle it. A loaded file stays closed where opening
-  it would make macOS ask the person, as in Documents. zsh is asked only when the person presses Ask zsh. It then says
-  which `.zshrc` it reads and, while the Peel prompt is on, which prompt a new window shows (`ShellSessions`). Peel asks
-  by running zsh with the startup files of the person, as Terminal does, and changes none of them.
+  it would make macOS ask the person, as in Documents. zsh is asked only when the person presses Ask zsh. It then names
+  each file it reads (`SOURCE_TRACE`), so the tab knows whether zsh gets to the line for Peel, and, while the Peel
+  prompt is on, says which prompt a new window shows (`ShellSessions`). From the text alone, the tab says only that the
+  line is there. Peel asks by running zsh with the startup files of the person, as Terminal does, and changes none of
+  them.
 - **Tools.** The Tools tab installs nothing. `TerminalTool` gives the Homebrew formulae of each tool and the lines its
   documentation gives. Homebrew is asked, from its local copy of the definitions, whether it still offers them. It is
   not asked when its own settings would make it update its lists over the network first (`Homebrew.overrides`), so the

@@ -32356,6 +32356,7 @@
         }
       }
     },
+    "Ask zsh to make sure that it reads the line." : {},
     "Asking Homebrew would download its list of packages again, which Peel does not start on its own." : {
       "localizations" : {
         "cs" : {
@@ -74007,6 +74008,7 @@
       }
     },
     "From %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -201258,6 +201260,7 @@
       }
     },
     "Peel goes by what your startup files say. Ask zsh again to try once more." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -201363,6 +201366,7 @@
         }
       }
     },
+    "Peel goes by what your startup files say. One of them may be slow, end zsh, or start another program first, such as tmux." : {},
     "Peel has Full Disk Access now. Rescan to look there too." : {
       "localizations" : {
         "cs" : {
@@ -217347,6 +217351,8 @@
         }
       }
     },
+    "Peel’s line is in %@" : {},
+    "Peel’s line is in %@, but zsh never gets to it. Move it out of functions and conditions, and above any return." : {},
     "Peel’s own update feed, the release feed of apps that update through GitHub, and wherever GitHub sends the download. Homebrew also updates itself and its taps from here when you ask it to update, upgrade, or repair its taps, and a tap you added from another address from there." : {
       "localizations" : {
         "cs" : {
@@ -258271,7 +258277,9 @@
         }
       }
     },
+    "Starts zsh as Terminal does, running your startup files, to learn whether it reads Peel’s settings and which prompt it shows. Until then Peel reads those files only as text." : {},
     "Starts zsh as Terminal does, running your startup files, to learn which .zshrc it reads and which prompt it shows. Until then Peel reads those files only as text." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -364808,6 +364816,7 @@
         }
       }
     },
+    "zsh did not say which prompt it shows" : {},
     "zsh doesn’t read Peel’s settings yet" : {
       "localizations" : {
         "cs" : {
@@ -365233,6 +365242,7 @@
       }
     },
     "zsh shows this prompt once Peel’s line is in %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -365338,6 +365348,7 @@
         }
       }
     },
+    "zsh shows this prompt once it reads Peel’s settings." : {},
     "“%@” couldn’t be disabled." : {
       "localizations" : {
         "cs" : {

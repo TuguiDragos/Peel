@@ -186,17 +186,17 @@ The colors are the Terminal theme colors. The branch comes from
 [vcs_info](https://zsh.sourceforge.io/Doc/Release/User-Contributions.html#Version-Control-Information),
 which is part of zsh.
 
-Peel writes no prompt until you turn on the switch for the Peel prompt. With that switch on, the **Ask zsh** button
-asks zsh which prompt a new window shows. The button starts zsh as Terminal does, with your startup files. In 2
-cases zsh shows another prompt:
+Peel writes no prompt until you turn on the switch for the Peel prompt. The **Ask zsh** button asks zsh whether it
+reads the settings and, with that switch on, which prompt a new window shows. The button starts zsh as Terminal does,
+with your startup files. In 2 cases zsh shows another prompt:
 
 - your `~/.zshrc` sets a prompt after the Peel line, as Starship does when it is set up below that line
 - a function sets the prompt before each command, as Powerlevel10k does
 
 The Shell tab then says so, and names the function when there is one. Until you press **Ask zsh**, Peel reads only the
-text of your startup files and of the files they load, so it cannot see what a program they run sets, as with `eval`.
-From that text, Peel names a line below the Peel line that runs other code, as the Starship line does, since such a
-line may set the prompt.
+text of your startup files and of the files they load. So it says that the Peel line is there, and not that zsh gets to
+it, and it cannot see what a program they run sets, as with `eval`. From that text, Peel names a line below the Peel
+line that runs other code, as the Starship line does, since such a line may set the prompt.
 
 <table>
   <tr>

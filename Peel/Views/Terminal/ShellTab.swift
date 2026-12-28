@@ -10,15 +10,18 @@ struct ShellTab: View {
     static let whereTheyAreKept: LocalizedStringResource = "Peel keeps these in a file of its own, not in your shell files."
 
     /// What the tab says while zsh didn't answer: with `zsh -f` silent its switches are off and Peel asks again by
-    /// itself, while with only the person's startup files silent they stay on and only Ask zsh asks again.
+    /// itself, while with only the person's startup files silent, or a window of theirs, they stay on.
     static func didNotAnswer(
-        known: Set<String>?, askedWithTheFiles: Bool
+        known: Set<String>?, unsaid: ShellLibrary.Unsaid?
     ) -> (title: LocalizedStringResource, note: LocalizedStringResource)? {
         if known == nil { return (TerminalPage.didNotAnswer("zsh"), TerminalPage.offUntilItAnswers) }
-        guard askedWithTheFiles else { return nil }
+        guard let unsaid else { return nil }
         let goesByTheFiles: LocalizedStringResource =
-            "Peel goes by what your startup files say. Ask zsh again to try once more."
-        return (TerminalPage.didNotAnswer("zsh"), goesByTheFiles)
+            "Peel goes by what your startup files say. One of them may be slow, end zsh, or start another program first, such as tmux."
+        return switch unsaid {
+        case .whetherItReadsPeelsFile: (TerminalPage.didNotAnswer("zsh"), goesByTheFiles)
+        case .whichPromptItShows: ("zsh did not say which prompt it shows", goesByTheFiles)
+        }
     }
 
     var body: some View {
@@ -40,9 +43,7 @@ struct ShellTab: View {
                         )
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    } else if state.isZsh, let silence = Self.didNotAnswer(
-                        known: state.known, askedWithTheFiles: shell.zshDidNotAnswer
-                    ) {
+                    } else if state.isZsh, let silence = Self.didNotAnswer(known: state.known, unsaid: shell.unsaid) {
                         NotedStatus(title: Text(silence.title), note: Text(silence.note), tint: .accentColor)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -102,19 +103,13 @@ struct ShellLineRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let startupFile = state.startupFile {
-                if state.isSourced {
+                if let detail = detail(startupFile: startupFile) {
                     HStack(spacing: 5) {
                         VStack(alignment: .leading, spacing: 4) {
                             settingsTitle(startupFile: startupFile)
-                            Group {
-                                if state.isZshsAnswer {
-                                    Text("From \(startupFile.abbreviatedPath), as zsh says")
-                                } else {
-                                    Text("From \(startupFile.abbreviatedPath)")
-                                }
-                            }
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            detail
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
                         AskZshButton()
@@ -158,23 +153,42 @@ struct ShellLineRow: View {
         .padding(.vertical, 4)
     }
 
+    private func detail(startupFile: URL) -> Text? {
+        switch state.line {
+        case .missing: nil
+        case .read: Text("From \(startupFile.abbreviatedPath), as zsh says")
+        case .written: Text("Ask zsh to make sure that it reads the line.")
+        case .passedBy: Text("Peel’s line is in \(startupFile.abbreviatedPath), but zsh never gets to it. Move it out of functions and conditions, and above any return.")
+        }
+    }
+
     private func settingsTitle(startupFile: URL) -> some View {
         TitleWithState(note: InfoNote(
             name: String(localized: "Peel’s settings file"),
             detail: Text("zsh reads these settings from a file Peel keeps, through one line in \(startupFile.abbreviatedPath). If you load tools such as fzf-tab there, put the line above them and below the lines of zsh-completions. Turn All Off empties the file Peel keeps."),
             footnote: Text(verbatim: shell.file.abbreviatedPath)
         )) {
-            if state.isSourced {
-                Text("zsh reads Peel’s settings")
-            } else {
-                Text("zsh doesn’t read Peel’s settings yet")
+            switch state.line {
+            case .read: Text("zsh reads Peel’s settings")
+            case .written: Text("Peel’s line is in \(startupFile.abbreviatedPath)")
+            case .missing, .passedBy: Text("zsh doesn’t read Peel’s settings yet")
             }
         } state: {
-            Image(systemName: state.isSourced ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            Image(systemName: state.line.symbol)
                 .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
         }
         .font(.body.weight(.semibold))
+    }
+}
+
+private extension ShellLibrary.PeelsLine {
+    var symbol: String {
+        switch self {
+        case .read: "checkmark.circle.fill"
+        case .written: "checkmark.circle"
+        case .missing, .passedBy: "exclamationmark.triangle.fill"
+        }
     }
 }
 
@@ -240,7 +254,7 @@ private struct PromptSection: View {
         } header: {
             Text("Prompt")
         } footer: {
-            if prompt != nil, let notice = Self.notice(in: state) {
+            if prompt != nil, let notice = Self.notice(in: state, unsaid: shell.unsaid) {
                 NotedStatus(title: notice.title, note: notice.note, tint: .accentColor)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -254,16 +268,19 @@ private struct PromptSection: View {
 
     /// Why zsh shows another prompt than Peel's, as zsh answered: Peel's line not read yet, a function that sets it
     /// before each command, or a line after Peel's; when zsh wasn't asked or didn't answer, what the startup file says.
-    private static func notice(in state: ShellLibrary.State) -> (title: Text, note: Text?)? {
+    private static func notice(
+        in state: ShellLibrary.State, unsaid: ShellLibrary.Unsaid?
+    ) -> (title: Text, note: Text?)? {
         guard let startupFile = state.startupFile else { return nil }
-        guard state.isSourced else {
-            return (Text("zsh shows this prompt once Peel’s line is in \(startupFile.abbreviatedPath)."), nil)
+        guard state.line == .read || state.line == .written else {
+            return (Text("zsh shows this prompt once it reads Peel’s settings."), nil)
         }
         let afterPeels = Text("Your \(startupFile.abbreviatedPath) sets its own prompt after Peel’s line, so zsh shows that one.")
         guard let shown = state.shownPrompt, let asked = state.promptAskedAbout else {
             if state.setsItsOwnPrompt { return (afterPeels, nil) }
             return state.codeRunAfterPeels.map { line in
-                (Text(ShellTab.mayShowAnother), Text("After the line for Peel, the line \(Text(verbatim: line).monospaced()) runs other code, which can set the prompt. Ask zsh to learn which prompt it shows."))
+                let note = Text("After the line for Peel, the line \(Text(verbatim: line).monospaced()) runs other code, which can set the prompt. Ask zsh to learn which prompt it shows.")
+                return (Text(ShellTab.mayShowAnother), unsaid == nil ? note : nil)
             }
         }
         guard shown.prompt != asked else { return nil }
@@ -312,7 +329,7 @@ private struct AskZshButton: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(isShown)
-                .help("Starts zsh as Terminal does, running your startup files, to learn which .zshrc it reads and which prompt it shows. Until then Peel reads those files only as text.")
+                .help("Starts zsh as Terminal does, running your startup files, to learn whether it reads Peel’s settings and which prompt it shows. Until then Peel reads those files only as text.")
             }
             .font(.body)
         }

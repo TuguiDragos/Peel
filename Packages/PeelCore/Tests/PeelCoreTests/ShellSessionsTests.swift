@@ -35,7 +35,7 @@ struct ShellSessionsTests {
         let start = try ProgramStart(in: directory.url, started: started, goOn: goOn, system: system)
         async let answered: Void = {
             if isInteractive {
-                _ = await zsh.promptShown(home: home, zdotdir: nil)
+                _ = await zsh.newWindow(askedAbout: started, andItsPrompt: true, home: home, zdotdir: nil)
             } else {
                 _ = await zsh.zshrc(home: home, zdotdir: nil)
             }
@@ -61,10 +61,10 @@ struct ShellSessionsTests {
         let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))
 
         let zshrc = await zsh.zshrc(home: home, zdotdir: nil, asking: nil)
-        let shown = await zsh.promptShown(home: home, zdotdir: nil, asking: nil)
+        let window = await zsh.newWindow(askedAbout: ran, andItsPrompt: true, home: home, zdotdir: nil, asking: nil)
 
         #expect(zshrc == nil)
-        #expect(shown == nil)
+        #expect(window == ShellSessions.NewWindow())
         #expect(zsh.zshrcByTheText(home: home, zdotdir: nil)?.path(percentEncoded: false)
             .hasSuffix("home/.config/zsh/.zshrc") == true)
         #expect(ran.isMissing)
@@ -95,12 +95,56 @@ struct ShellSessionsTests {
         try directory.file("home/.zlogout", contents: Data(line.utf8))
         let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))
 
-        let shown = await zsh.promptShown(home: home, zdotdir: nil)
+        let window = await zsh.newWindow(askedAbout: loggedOut, andItsPrompt: true, home: home, zdotdir: nil)
         let zshrc = await zsh.zshrc(home: home, zdotdir: nil)
 
-        #expect(shown != nil)
+        #expect(window.prompt != nil)
         #expect(zshrc != nil)
         #expect(!FileManager.default.fileExists(atPath: loggedOut.path(percentEncoded: false)))
+    }
+
+    /// zsh reads a line of a startup file only where the file gets to it, which its text alone does not say.
+    @Test func zshSaysWhetherItReadTheFileOfPeel() async throws {
+        let peels = { (home: URL) in ShellFile.url(in: home.appending(path: "Library/Application Support/Peel")) }
+        for (zshrc, more, reads) in [
+            ({ "\($0)\n" }, nil, true),
+            ({ "PS4='> '\n\($0)\n" }, nil, nil),
+            ({ "peels() {\n\($0)\n}\n" }, nil, false),
+            ({ "return\n\($0)\n" }, nil, false),
+            ({ "if false; then\n\($0)\nfi\n" }, nil, false),
+            ({ _ in "source $HOME/more.zsh\n" }, { "\($0)\n" }, true),
+            ({ "\($0)\nexit 0\n" }, nil, true),
+            ({ "exit 0\n\($0)\n" }, nil, nil),
+            ({ _ in "source /dev/null\nexit 0\n" }, nil, nil),
+        ] as [((String) -> String, ((String) -> String)?, Bool?)] {
+            let directory = try TemporaryDirectory()
+            let home = try directory.directory("home")
+            let file = peels(home)
+            #expect(ShellFile.write(.init(), to: file) == nil)
+            let line = ShellFile.line(sourcing: file, home: home)
+            try directory.file("home/.zshrc", contents: Data(zshrc(line).utf8))
+            if let more { try directory.file("home/more.zsh", contents: Data(more(line).utf8)) }
+            let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))
+
+            let window = await zsh.newWindow(askedAbout: file, andItsPrompt: false, home: home, zdotdir: nil)
+
+            #expect(window.readsTheFile == reads, "\(zshrc(line))")
+            #expect(window.prompt == nil)
+            #expect(window.startupFile?.path(percentEncoded: false).hasSuffix("home/.zshrc") == true)
+        }
+    }
+
+    /// `.zlogin` runs after `.zshrc`, so the folder it names holds no `.zshrc` a window reads.
+    @Test func aFolderNamedAtTheEndOfTheLoginMovesNoZshrc() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("home/.zshrc", contents: Data())
+        try directory.file("home/.zlogin", contents: Data("export ZDOTDIR=\"$HOME/late\"\n".utf8))
+        let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))
+
+        let window = await zsh.newWindow(askedAbout: home, andItsPrompt: false, home: home, zdotdir: nil)
+
+        #expect(window.startupFile?.path(percentEncoded: false).hasSuffix("home/.zshrc") == true)
     }
 
     @Test func onlyAPeelLaunchdStartedSharesTheSessionsZDOTDIR() {

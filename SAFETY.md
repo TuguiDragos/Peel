@@ -1784,8 +1784,9 @@ sets Option as Meta and the bell in the Peel theme in use, and can keep Terminal
   off again moves the file to the Trash, recorded in History.
 - **Your shell files.** Peel never edits the files of your shell. To stop the shell from saving its sessions, it shows
   the line to add yourself.
-- **Reading, never changing.** To know which `.zshrc` zsh reads and, with the prompt of Peel on, which prompt a new
-  window shows, Peel runs zsh with your startup files, as a new window does, and changes nothing in them.
+- **Reading, never changing.** Only when you press Ask zsh, Peel runs zsh with your startup files, as a new window
+  does, to learn whether zsh reads the settings and, with the prompt of Peel on, which prompt it shows. Until then Peel
+  reads those files as text. It changes nothing in them.
 
 ### The Shell, SSH, Git, and Tools tabs
 

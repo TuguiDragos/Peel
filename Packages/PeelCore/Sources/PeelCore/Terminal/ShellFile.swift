@@ -77,11 +77,15 @@ public enum ShellFile {
         ShellCommand.appending([line], to: startupFile, home: home)
     }
 
+    public static func text(of startupFile: URL) -> String? {
+        BoundedRead.data(at: startupFile).map { String(decoding: $0, as: UTF8.self) }
+    }
+
     /// Whether a line of `startupFile` reads the file.
     public static func isSourced(_ url: URL, from startupFile: URL, home: URL) -> Bool {
-        guard let data = BoundedRead.data(at: startupFile) else { return false }
+        guard let text = text(of: startupFile) else { return false }
         let reading = LineReading(of: url, home: home)
-        return String(decoding: data, as: UTF8.self).split(separator: "\n").contains { reading.reads(String($0)) }
+        return text.split(separator: "\n").contains { reading.reads(String($0)) }
     }
 
     /// Whether a line reads the file with `source` or `.`, outside a comment. Made once per file: patterns are costly.
@@ -145,8 +149,7 @@ public enum ShellFile {
 
     /// Whether `startupFile` sets the prompt after the line that reads Peel's file, so zsh shows that one instead.
     public static func setsItsOwnPrompt(after url: URL, in startupFile: URL, home: URL) -> Bool {
-        guard let data = BoundedRead.data(at: startupFile) else { return false }
-        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+        guard let lines = text(of: startupFile)?.split(separator: "\n").map(String.init) else { return false }
         let reading = LineReading(of: url, home: home)
         guard let peels = lines.firstIndex(where: { reading.reads($0) }) else { return false }
         return lines[(peels + 1)...].contains {
@@ -157,8 +160,7 @@ public enum ShellFile {
     /// The first line after the one that reads Peel's file that runs other code, with `eval`, `source`, or `.`, which
     /// may set the prompt, as a prompt tool's own line does (`eval "$(starship init zsh)"`). Nil when none does.
     public static func codeRunAfter(_ url: URL, in startupFile: URL, home: URL) -> String? {
-        guard let data = BoundedRead.data(at: startupFile) else { return nil }
-        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+        guard let lines = text(of: startupFile)?.split(separator: "\n").map(String.init) else { return nil }
         let reading = LineReading(of: url, home: home)
         guard let peels = lines.firstIndex(where: { reading.reads($0) }) else { return nil }
         return lines[(peels + 1)...].first { line in

@@ -184,7 +184,7 @@ a package, or an extension, the label of a launch job, or a path. Getting one to
 chose, or getting Peel to run another program, is in scope.
 
 **Programs of your account that Peel runs.** These are `brew`, Git, and zsh. The Terminal page asks zsh, when you
-press Ask zsh, where your startup files are and which prompt they set, and zsh reads those files to answer.
+press Ask zsh, which startup files it reads and which prompt they set, and zsh reads those files to answer.
 
 - Any program of your account can rewrite these programs and files. macOS judges what a program may reach by the app
   that started it. So Peel starts each one as its own responsible process, and runs none that macOS did not start

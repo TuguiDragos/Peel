@@ -103,7 +103,10 @@ struct PromptTests {
             #expect(ShellFile.write(.init(prompt: peels), to: shell.peelFile) == nil)
             let zsh = ShellSessions.zsh(startupFile: shell.home.appending(path: ".zshenv"))
             let zdotdir = shell.home.path(percentEncoded: false)
-            let shown = try #require(await zsh.promptShown(home: shell.home, zdotdir: zdotdir))
+            let asked = await zsh.newWindow(
+                askedAbout: shell.peelFile, andItsPrompt: true, home: shell.home, zdotdir: zdotdir
+            )
+            let shown = try #require(asked.prompt)
             #expect(shown.prompt == prompt, "\(lines)")
             #expect(shown.setBeforeEachCommandBy == setters, "\(lines)")
         }
@@ -111,10 +114,16 @@ struct PromptTests {
         #expect(ShellFile.write(.init(prompt: peels), to: after.peelFile) == nil)
         let zsh = ShellSessions.zsh(startupFile: after.home.appending(path: ".zshenv"))
         let zdotdir = after.home.path(percentEncoded: false)
-        let shown = try #require(await zsh.promptShown(home: after.home, zdotdir: zdotdir))
+        let asked = await zsh.newWindow(
+            askedAbout: after.peelFile, andItsPrompt: true, home: after.home, zdotdir: zdotdir
+        )
+        let shown = try #require(asked.prompt)
         #expect(shown.prompt == "static> ")
         #expect(shown.setBeforeEachCommandBy.isEmpty)
-        #expect(await ShellSessions.bash.promptShown(home: after.home, zdotdir: nil) == nil)
+        let bash = await ShellSessions.bash.newWindow(
+            askedAbout: after.peelFile, andItsPrompt: true, home: after.home, zdotdir: nil
+        )
+        #expect(bash == ShellSessions.NewWindow())
     }
 
     @Test func aBranchNeedsVcsInfoAndNothingElseNeedsAnything() async throws {

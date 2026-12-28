@@ -90,7 +90,7 @@ struct TerminalLibrariesTests {
 
         await library.refresh()
         await library.askZsh()
-        #expect(library.state?.isSourced == true)
+        #expect(library.state?.line == .read)
         #expect(library.state?.shownPrompt == nil)
 
         library.setPrompt(Prompt())
@@ -127,25 +127,59 @@ struct TerminalLibrariesTests {
         #expect(library.state?.choices?.settings == [setting], "a switch clicked meanwhile went back")
     }
 
-    @Test func theShellTabSaysWhenZshItselfNamedItsStartupFile() async throws {
+    @Test func onlyZshSaysThatItReadsPeelsSettings() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }
         let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
         let terminal = FakeTerminalSettings()
         terminal.shellSetting = "/bin/zsh"
         let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
-        try (library.line + "\n").write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+        let zshrc = home.appending(path: ".zshrc")
+        func write(_ text: String) throws { try text.write(to: zshrc, atomically: true, encoding: .utf8) }
 
+        try write(library.line + "\n")
         await library.refresh()
-        #expect(library.state?.isSourced == true)
-        #expect(library.state?.isZshsAnswer == false)
-
+        #expect(library.state?.line == .written)
         await library.askZsh()
-        #expect(library.state?.isZshsAnswer == true)
-
+        #expect(library.state?.line == .read)
         library.forgetZshAnswer()
         await library.refresh()
-        #expect(library.state?.isZshsAnswer == false)
+        #expect(library.state?.line == .written)
+
+        try write("return\n" + library.line + "\n")
+        await library.askZsh()
+        #expect(library.state?.line == .passedBy)
+        // The answer was about the text zsh read.
+        try write(library.line + "\n")
+        await library.refresh()
+        #expect(library.state?.line == .written)
+
+        try write("source \"$HOME/more.zsh\"\n")
+        try (library.line + "\n").write(to: home.appending(path: "more.zsh"), atomically: true, encoding: .utf8)
+        await library.refresh()
+        #expect(library.state?.line == .missing)
+        await library.askZsh()
+        #expect(library.state?.line == .read)
+    }
+
+    /// A startup file that goes on to tmux leaves zsh with no one to answer which prompt it shows.
+    @Test func anAskZshThatLearnsNoPromptSaysSo() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
+        try (library.line + "\nif [[ -o interactive ]]; then exec /usr/bin/false; fi\n")
+            .write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+        await library.refresh()
+        library.setPrompt(Prompt(showsBranch: false))
+
+        await library.askZsh()
+
+        #expect(library.state?.line == .read)
+        #expect(library.state?.shownPrompt == nil)
+        #expect(library.unsaid == .whichPromptItShows)
     }
 
     @Test func theShellTabNamesALineAfterPeelsThatMaySetThePrompt() async throws {
@@ -296,14 +330,14 @@ struct TerminalLibrariesTests {
 
         await shell.refresh()
         await shell.askZsh()
-        #expect(shell.zshDidNotAnswer)
+        #expect(shell.unsaid == .whetherItReadsPeelsFile)
         #expect(shell.isOffered(.longHistory))
         await shell.refresh()
-        #expect(shell.zshDidNotAnswer)
-        let note = ShellTab.didNotAnswer(known: shell.state?.known, askedWithTheFiles: shell.zshDidNotAnswer)
+        #expect(shell.unsaid == .whetherItReadsPeelsFile)
+        let note = ShellTab.didNotAnswer(known: shell.state?.known, unsaid: shell.unsaid)
         #expect(note?.note.key.contains("off until") == false)
-        #expect(note?.note.key.contains("Ask zsh") == true)
-        let silent = ShellTab.didNotAnswer(known: nil, askedWithTheFiles: true)
+        #expect(note?.note.key.contains("your startup files") == true)
+        let silent = ShellTab.didNotAnswer(known: nil, unsaid: .whetherItReadsPeelsFile)
         #expect(silent?.title.key == TerminalPage.didNotAnswer("zsh").key)
         #expect(silent?.note.key == TerminalPage.offUntilItAnswers.key)
     }
@@ -335,7 +369,7 @@ struct TerminalLibrariesTests {
         await library.refresh()
         #expect(library.state?.shell == .bash)
         #expect(library.state?.startupFile == nil)
-        #expect(library.state?.isSourced == false)
+        #expect(library.state?.line == .missing)
     }
 
     @Test func theTerminalTabKnowsFromTheStartWhenTerminalsProfilesCannotBeRead() throws {

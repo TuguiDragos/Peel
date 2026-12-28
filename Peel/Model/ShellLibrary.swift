@@ -4,21 +4,26 @@ import PeelCore
 
 @Observable
 final class ShellLibrary {
+    /// The line that has zsh read Peel's file. The text of the startup file says whether it is written, and only zsh
+    /// whether it gets to it, so `read` and `passedBy` are answers of zsh.
+    enum PeelsLine {
+        case missing, written, read, passedBy
+    }
+
     struct State: Equatable {
         var shell: ShellSessions?
         /// The `.zshrc` zsh reads, once known: zsh answered, or its startup files' text says it plainly.
         var startupFile: URL?
-        var isZshsAnswer = false
         /// True while zsh's startup files give ZDOTDIR a value their text can't settle and zsh hasn't been asked.
         var zshrcNotKnown = false
         var choices: ShellFile.Choices?
         /// Why Peel's file can't be read, while `choices` is nil, when Peel knows.
         var whyUnreadable: FileProblem?
-        var isSourced: Bool
+        var line = PeelsLine.missing
         var setsItsOwnPrompt: Bool
         /// A line after Peel's that runs other code, which may set the prompt while zsh hasn't been asked.
         var codeRunAfterPeels: String?
-        /// What zsh answered when asked which prompt it shows, asked only while Peel's prompt is on and its line read.
+        /// What zsh answered when asked which prompt it shows, asked only while Peel's prompt is on.
         var shownPrompt: ShellSessions.ShownPrompt?
         /// Peel's prompt when zsh was asked, which its answer is about.
         var promptAskedAbout: String?
@@ -29,9 +34,14 @@ final class ShellLibrary {
         }
     }
 
+    enum Unsaid { case whetherItReadsPeelsFile, whichPromptItShows }
+
     private struct ZshAnswer {
         let shell: ShellSessions
         let startupFile: URL
+        /// What the startup file held as zsh was asked. `readsPeelsFile` is about that text alone.
+        let text: String?
+        let readsPeelsFile: Bool?
         let shownPrompt: ShellSessions.ShownPrompt?
         let promptAskedAbout: String?
     }
@@ -44,7 +54,7 @@ final class ShellLibrary {
     private(set) var whyRefused: FileProblem?
     private(set) var draft = Prompt()
     private(set) var isAskingZsh = false
-    private(set) var zshDidNotAnswer = false
+    private(set) var unsaid: Unsaid?
     private var zshAnswer: ZshAnswer?
     private var answersForgotten = 0
     private var readings = 0
@@ -89,32 +99,48 @@ final class ShellLibrary {
         defer { isAskingZsh = false }
         let forgotten = answersForgotten
         let known = if let known = state?.known { known } else { await ShellFile.knownToZsh() }
-        let startupFile = await shell.zshrc(home: home)
-        let isSourced = startupFile.map { ShellFile.isSourced(file, from: $0, home: home) } ?? false
-        let peels = isSourced ? ShellFile.read(file)?.prompt?.value : nil
-        let shownPrompt: ShellSessions.ShownPrompt? = if peels != nil {
-            await shell.promptShown(home: home)
+        let named = await shell.zshrc(home: home)
+        let text = named.flatMap(ShellFile.text(of:))
+        let peels = ShellFile.read(file)?.prompt?.value
+        // Peel's line reads no file that is not there, so zsh could not say whether it gets to the line.
+        if file.isMissing { ShellFile.write(ShellFile.Choices(), to: file) }
+        let window: ShellSessions.NewWindow? = if named != nil {
+            await shell.newWindow(askedAbout: file, andItsPrompt: peels != nil, home: home)
         } else {
             nil
         }
+        let startupFile = window?.startupFile ?? named
         let byTheText = startupFile == nil ? await shell.zshrcByTheText(home: home) : nil
         guard !Task.isCancelled, forgotten == answersForgotten else { return }
-        let promptAskedAbout = shownPrompt == nil ? nil : peels
         zshAnswer = startupFile.map {
-            ZshAnswer(shell: shell, startupFile: $0, shownPrompt: shownPrompt, promptAskedAbout: promptAskedAbout)
+            ZshAnswer(
+                shell: shell, startupFile: $0, text: $0 == named ? text : ShellFile.text(of: $0),
+                readsPeelsFile: window?.readsTheFile,
+                shownPrompt: window?.prompt, promptAskedAbout: window?.prompt == nil ? nil : peels
+            )
         }
-        zshDidNotAnswer = startupFile == nil
+        unsaid = if window?.readsTheFile == nil {
+            .whetherItReadsPeelsFile
+        } else {
+            peels != nil && window?.prompt == nil ? .whichPromptItShows : nil
+        }
         show(shell, startupFile: startupFile ?? byTheText, answer: zshAnswer, known: known)
     }
 
     func forgetZshAnswer() {
         zshAnswer = nil
-        zshDidNotAnswer = false
+        unsaid = nil
         answersForgotten += 1
     }
 
     private func show(_ shell: ShellSessions?, startupFile: URL?, answer: ZshAnswer?, known: Set<String>?) {
-        let isSourced = startupFile.map { ShellFile.isSourced(file, from: $0, home: home) } ?? false
+        let isWritten = startupFile.map { ShellFile.isSourced(file, from: $0, home: home) } ?? false
+        let isStillAsAsked = startupFile.map { ShellFile.text(of: $0) == answer?.text } ?? false
+        let line: PeelsLine = switch isStillAsAsked ? answer?.readsPeelsFile : nil {
+        case true?: .read
+        case false?: isWritten ? .passedBy : .missing
+        case nil: isWritten ? .written : .missing
+        }
         // Read after zsh answered, which takes as long as the person's startup files: a switch can change it meanwhile.
         let choices = ShellFile.read(file)
         var isZsh = false
@@ -122,11 +148,10 @@ final class ShellLibrary {
         state = State(
             shell: shell,
             startupFile: startupFile,
-            isZshsAnswer: answer != nil,
             zshrcNotKnown: isZsh && startupFile == nil,
             choices: choices,
             whyUnreadable: choices == nil ? ShellFile.whyUnreadable(file) : nil,
-            isSourced: isSourced,
+            line: line,
             setsItsOwnPrompt: startupFile.map { ShellFile.setsItsOwnPrompt(after: file, in: $0, home: home) } ?? false,
             codeRunAfterPeels: startupFile.flatMap { ShellFile.codeRunAfter(file, in: $0, home: home) },
             shownPrompt: answer?.shownPrompt,

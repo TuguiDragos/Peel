@@ -551,8 +551,7 @@ struct MarksKeepTheirPixelTests {
             return Ends(view: AnyView(view), width: 560, words: Columns(0, 60), after: 440, inAWindow: true)
         case .askZsh:
             let state = ShellLibrary.State(
-                startupFile: folder.appending(path: ".zshrc"), isZshsAnswer: true, isSourced: true,
-                setsItsOwnPrompt: false
+                startupFile: folder.appending(path: ".zshrc"), line: .read, setsItsOwnPrompt: false
             )
             let view = ShellLineRow(state: state).environment(ShellLibrary(folder: folder, home: folder))
             return Ends(view: AnyView(view), width: 520, words: Columns(30, 150), after: 400, inAWindow: true)

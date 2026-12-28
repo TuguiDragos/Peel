@@ -139,16 +139,27 @@ public enum ShellSessions: Sendable, Equatable {
         public let setBeforeEachCommandBy: [String]
     }
 
-    public func promptShown(home: URL = .homeDirectory) async -> ShownPrompt? {
-        await promptShown(home: home, zdotdir: Self.sessionZDOTDIR)
+    /// What zsh says in a new window, once its startup files have run.
+    public struct NewWindow: Equatable, Sendable {
+        public var startupFile: URL?
+        /// Whether it read the file asked about, nil when it does not say.
+        public var readsTheFile: Bool?
+        public var prompt: ShownPrompt?
     }
 
-    /// Asks the login shell, as Terminal starts it, for its prompt once every startup file and `precmd` hook has
-    /// run, read between marks so the files' output is skipped. Nil when it isn't zsh or doesn't answer in time.
-    func promptShown(
-        home: URL, zdotdir: String?, asking responsibility: Subprocess.Responsibility? = .system
-    ) async -> ShownPrompt? {
-        guard case .zsh = self else { return nil }
+    public func newWindow(
+        askedAbout file: URL, andItsPrompt asksForThePrompt: Bool, home: URL = .homeDirectory
+    ) async -> NewWindow {
+        await newWindow(askedAbout: file, andItsPrompt: asksForThePrompt, home: home, zdotdir: Self.sessionZDOTDIR)
+    }
+
+    /// Asks the login shell, as Terminal starts it, once every startup file and, for its prompt, every `precmd` hook
+    /// has run. zsh names each file it reads (`man zshoptions`, SOURCE_TRACE), and `/dev/null` last when it named all.
+    func newWindow(
+        askedAbout file: URL, andItsPrompt asksForThePrompt: Bool, home: URL, zdotdir: String?,
+        asking responsibility: Subprocess.Responsibility? = .system
+    ) async -> NewWindow {
+        guard case .zsh = self else { return NewWindow() }
         var environment = [
             "HOME": home.pathAsHOME,
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
@@ -161,27 +172,53 @@ public enum ShellSessions: Sendable, Equatable {
         let script = """
             setopt no_rcs
             typeset -g peel_was="$PROMPT"; typeset -ga peel_by=()
-            for peel_f in $precmd_functions; do
-                "$peel_f" 2>/dev/null
-                if [[ "$PROMPT" != "$peel_was" ]]; then peel_by+=("$peel_f"); peel_was="$PROMPT"; fi
-            done
-            if (( $+functions[precmd] )); then
-                precmd 2>/dev/null
-                if [[ "$PROMPT" != "$peel_was" ]]; then peel_by+=(precmd); fi
-            fi
+            \(asksForThePrompt ? Self.hooksBeforeThePrompt : "")
+            source /dev/null
             print -rn -- $'\\0Peel\\0'"$PROMPT"; for peel_f in $peel_by; do print -rn -- $'\\0'"$peel_f"; done
             print -rn -- $'\\0End\\0'
             """
         let answer = await Subprocess.runOnItsOwn(
-            "/bin/zsh", ["-l", "-i", "-c", script], environment: environment, timeout: 10, asking: responsibility
+            "/bin/zsh", ["-l", "-i", "-o", "sourcetrace", "-c", script], environment: environment, timeout: 10,
+            asking: responsibility
         )
-        guard case .success(let output) = answer, output.status == 0 else { return nil }
-        let fields = output.standardOutput.split(separator: 0, omittingEmptySubsequences: false)
+        guard case .success(let output) = answer else { return NewWindow() }
+        let shown = output.status == 0 ? Self.shownPrompt(in: output.standardOutput) : nil
+        let read = Self.filesRead(in: output.errorText)
+        let place = PathPattern.canonicalWithoutOpening(file)
+        let isRead = read.contains { PathPattern.canonicalWithoutOpening(URL(filePath: $0)) == place }
+        return NewWindow(
+            startupFile: read.first { $0.hasSuffix("/.zshrc") }.map { URL(filePath: $0, directoryHint: .notDirectory) },
+            readsTheFile: isRead ? true : shown != nil && read.last == "/dev/null" ? false : nil,
+            prompt: asksForThePrompt ? shown : nil
+        )
+    }
+
+    private static let hooksBeforeThePrompt = """
+        for peel_f in $precmd_functions; do
+            "$peel_f" 2>/dev/null
+            if [[ "$PROMPT" != "$peel_was" ]]; then peel_by+=("$peel_f"); peel_was="$PROMPT"; fi
+        done
+        if (( $+functions[precmd] )); then
+            precmd 2>/dev/null
+            if [[ "$PROMPT" != "$peel_was" ]]; then peel_by+=(precmd); fi
+        fi
+        """
+
+    /// Read between marks, so the output of the startup files is skipped.
+    private static func shownPrompt(in output: Data) -> ShownPrompt? {
+        let fields = output.split(separator: 0, omittingEmptySubsequences: false)
         guard let end = fields.lastIndex(of: Data("End".utf8)), let start = fields[..<end].lastIndex(of: Data("Peel".utf8)),
               start + 1 < end
         else { return nil }
         let texts = fields[(start + 1)..<end].map { String(decoding: $0, as: UTF8.self) }
         return ShownPrompt(prompt: texts[0], setBeforeEachCommandBy: Array(texts.dropFirst()))
+    }
+
+    /// In the form zsh gives a line of the trace unless a startup file sets `PS4`.
+    private static func filesRead(in trace: String) -> [String] {
+        trace.split(separator: "\n").compactMap { line in
+            line.firstMatch(of: /\+(\/.*):\d+> <sourcetrace>$/).map { String($0.1) }
+        }
     }
 
     public var name: String {
