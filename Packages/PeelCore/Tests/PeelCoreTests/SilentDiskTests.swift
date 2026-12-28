@@ -150,12 +150,13 @@ struct SilentDiskTests {
         let asks = /\.excludes(?:\((?!bundleIdentifier:)|\))|\(excluding:|isTooBroad\((?!byName:)|requiresPrivilegesTo/
         let root = LineLengthTests.repository.path(percentEncoded: false)
         let plans: Set = ["Peel/Model/RemovalPlan.swift", "Peel/Model/ResetPlan.swift"]
-        let found = try LineLengthTests.swiftFiles().compactMap { file -> String? in
+        let asking = try LineLengthTests.swiftFiles().compactMap { file -> String? in
             let name = String(file.path(percentEncoded: false).dropFirst(root.count))
-            guard name.hasPrefix("Peel/Views/") || plans.contains(name) else { return nil }
+            guard name.hasPrefix("Peel/") else { return nil }
             return try String(contentsOf: file, encoding: .utf8).contains(asks) ? name : nil
         }
-        // The question before Remove Peel asks about the folder of Peel, on the disk of the home folder.
-        #expect(found == ["Peel/Views/Settings/SettingsView.swift"])
+        let drawn = asking.filter { $0.hasPrefix("Peel/Views/") || plans.contains($0) }
+        #expect(drawn.isEmpty, "\(drawn)")
+        #expect(!asking.isEmpty, "the models still ask in these words")
     }
 }
