@@ -107,6 +107,9 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for an installed cask that left nothing on this Mac: every app gone from where Homebrew put it, or, for a
     /// cask with no app, every package it installed, as their receipts say. Set by `checkingWhatItInstalled`.
     public private(set) var isMissingWhatItInstalled = false
+    /// True for an installed cask whose uninstall runs a script that is no longer on this Mac, as after the uninstaller
+    /// of its maker. Homebrew stops there, in an upgrade too, unless forced. Set by `checkingWhatItInstalled`.
+    public private(set) var isMissingItsUninstallScript = false
     /// True for an installed cask whose upgrade was stopped once Homebrew had moved its app into the cask's folder,
     /// renamed `<version>.upgrading`: Homebrew puts it back only when the upgrade fails with an error, not when it is
     /// stopped. Set by `checkingWhatItInstalled`.
@@ -136,7 +139,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Whether Upgrade All takes it along when it is out of date: a pinned package is held at its version on purpose,
     /// a cask whose upgrade needs Terminal is upgraded there, and Peel's own updates itself.
     public var joinsUpgradeAll: Bool {
-        isStillUpgraded && !isPinned && !upgradeNeedsTerminal && !isMissingItsApps
+        isStillUpgraded && !isPinned && !upgradeNeedsTerminal && !hasNothingLeft
             && !isStoppedMidUpgrade && !isPeelItself
     }
 
@@ -144,10 +147,14 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         upgradeNeedsAnAdministrator || isInstalledByHand
     }
 
-    /// True for a cask whose apps are all gone from where Homebrew put them. A cask with no app whose receipts are
-    /// gone is still upgraded, and the upgrade writes them again.
+    /// True for a cask whose apps are all gone from where Homebrew put them.
     public var isMissingItsApps: Bool {
         isMissingWhatItInstalled && !(appTargets + suites).isEmpty
+    }
+
+    /// A cask with no app whose receipts alone are gone is still upgraded, and the upgrade writes them again.
+    private var hasNothingLeft: Bool {
+        isMissingItsApps || isMissingWhatItInstalled && isMissingItsUninstallScript
     }
 
     /// Whether this cask installed the package `identifier` names, as its `pkgutil` entries say.
@@ -189,7 +196,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Whether Homebrew offers a newer version that it can install. It upgrades a cask's app where it put it, so it
     /// can't upgrade a cask whose apps are gone.
     public var waitsForAnUpgrade: Bool {
-        isOutdated && isStillUpgraded && !isMissingItsApps && !isStoppedMidUpgrade
+        isOutdated && isStillUpgraded && !hasNothingLeft && !isStoppedMidUpgrade
     }
 
     /// Whether Homebrew still upgrades it: one it has disabled gets no more upgrades, though `outdated` may say it is.
@@ -252,6 +259,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         checked.isMissingWhatItInstalled = caskroomFolder != nil && !checked.isStoppedMidUpgrade && (placed == 0
             ? Self.packagesAreGone(packageIdentifiers, receipts: receipts)
             : missing.count == placed)
+        checked.isMissingItsUninstallScript = caskroomFolder.map(Self.lacksAnUninstallScript) ?? false
         let targets = (appTargets + otherTargets + commandLinks).map { URL(filePath: $0, directoryHint: .notDirectory) }
             .filter { !$0.isOnADiskNotConnected }
         let removesWithSudo = removals.contains(where: \.needsSudo)
@@ -260,6 +268,22 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         checked.uninstallNeedsAnAdministrator = uninstallNeedsAnAdministrator || removesWithSudo
             || targets.contains(where: CaskPermissions.uninstallNeedsSudo)
         return checked
+    }
+
+    /// Homebrew goes by what it wrote in `folder` when it installed the cask, not by the newest definition. A script
+    /// written there without its whole path sits in `folder` itself.
+    private static func lacksAnUninstallScript(in folder: URL) -> Bool {
+        struct Written: Decodable {
+            let uninstall_artifacts: [CaskArtifact]
+        }
+        // Few casks run one, and only their receipts are read whole.
+        guard let data = BoundedRead.data(at: folder.appending(path: ".metadata/INSTALL_RECEIPT.json")),
+              data.range(of: Data("script\"".utf8)) != nil,
+              let written = try? JSONDecoder().decode(Written.self, from: data) else { return false }
+        return written.uninstall_artifacts.flatMap(\.uninstallScripts).filter { $0.hasPrefix("/") }.contains { script in
+            !FileManager.default.fileExists(atPath: script)
+                && !URL(filePath: script, directoryHint: .notDirectory).isOnADiskNotConnected
+        }
     }
 
     /// Whether one of `apps` sits in a `<version>.upgrading` folder inside the cask's folder.
@@ -655,6 +679,8 @@ struct CaskArtifact: Decodable, Sendable {
     let uninstallPatterns: [String]
     let uninstallDeletes: [String]
     let uninstallLoginItems: [String]
+    /// The scripts an uninstall runs, and an upgrade too, each by its path.
+    let uninstallScripts: [String]
     let leftoverPatterns: [String]
     let emptyFolderPatterns: [String]
     /// Bundle identifiers the cask tells macOS to quit. The surest sign a cask really is a given app.
@@ -696,6 +722,11 @@ struct CaskArtifact: Decodable, Sendable {
         }
         uninstallDeletes = (raw["uninstall"]?.dictionaries ?? []).flatMap { $0["delete"]?.strings ?? [] }
         uninstallLoginItems = (raw["uninstall"]?.dictionaries ?? []).flatMap { $0["login_item"]?.strings ?? [] }
+        uninstallScripts = (raw["uninstall"]?.dictionaries ?? []).flatMap { stanza in
+            [stanza["early_script"], stanza["script"]].compactMap(\.self).flatMap { script in
+                script.strings + script.dictionaries.flatMap { $0["executable"]?.strings ?? [] }
+            }
+        }
 
         var patterns: [String] = []
         var emptyFolders: [String] = []
@@ -1429,9 +1460,7 @@ public enum Homebrew {
         _ package: HomebrewPackage,
         onOutput: @escaping @Sendable (Data) -> Void
     ) async throws(CommandFailure) -> String {
-        let arguments = Self.arguments(
-            ["upgrade", package.kind.option], naming: [package.name]
-        )
+        let arguments = Self.arguments(upgradeWords(for: package), naming: [package.name])
         return try await execute(
             arguments, autoUpdate: true, timeout: nil, inWritingOrder: true, onOutput: onOutput,
             changesApps: package.kind.changesApps, caskOptions: caskOptions(of: package)
@@ -1465,20 +1494,18 @@ public enum Homebrew {
         var output = ""
         var didFail = false
         var wasStopped = false
-        var calls: [(kind: HomebrewPackage.Kind, options: String?, names: [String])] = []
+        var calls: [(kind: HomebrewPackage.Kind, words: [String], options: String?, names: [String])] = []
         for package in packages.filter({ $0.kind == .formula }) + packages.filter({ $0.kind == .cask }) {
-            let options = caskOptions(of: package)
-            if let call = calls.firstIndex(where: { $0.kind == package.kind && $0.options == options }) {
+            let options = caskOptions(of: package), words = upgradeWords(for: package)
+            if let call = calls.firstIndex(where: { $0.words == words && $0.options == options }) {
                 calls[call].names.append(package.name)
             } else {
-                calls.append((package.kind, options, [package.name]))
+                calls.append((package.kind, words, options, [package.name]))
             }
         }
-        for (kind, options, names) in calls where !wasStopped {
+        for (kind, words, options, names) in calls where !wasStopped {
             do {
-                let attempt = try await execute(
-                    arguments(["upgrade", kind.option], naming: names), kind, options
-                )
+                let attempt = try await execute(arguments(words, naming: names), kind, options)
                 output += attempt.output
                 didFail = didFail || attempt.status != 0
             } catch {
@@ -1682,12 +1709,14 @@ public enum Homebrew {
 
     /// Homebrew never upgrades a cask installed by hand, while a reinstall gets its new installer.
     public static func upgradeWords(for package: HomebrewPackage) -> [String] {
-        [package.isInstalledByHand ? "reinstall" : "upgrade", package.kind.option]
+        guard !package.isInstalledByHand else { return ["reinstall", package.kind.option] }
+        return ["upgrade", package.kind.option] + (package.isMissingItsUninstallScript ? ["--force"] : [])
     }
 
     /// `brew uninstall` deletes one version of a formula; with `--force` all of them, a pinned one too.
     public static func uninstallWords(for package: HomebrewPackage) -> [String] {
-        ["uninstall", package.kind.option] + (package.hasOlderVersions && !package.isPinned ? ["--force"] : [])
+        let isForced = package.hasOlderVersions && !package.isPinned || package.isMissingItsUninstallScript
+        return ["uninstall", package.kind.option] + (isForced ? ["--force"] : [])
     }
 
     @concurrent

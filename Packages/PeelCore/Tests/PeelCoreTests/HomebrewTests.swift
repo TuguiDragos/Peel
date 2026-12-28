@@ -581,6 +581,27 @@ struct HomebrewTests {
         ])
     }
 
+    @Test func onlyACaskWhoseUninstallScriptIsGoneIsUpgradedByForce() async throws {
+        let directory = try TemporaryDirectory()
+        let brew = try directory.file("brew", contents: Data("#!/bin/sh\necho \"$*\"\n".utf8))
+        try directory.setPermissions(0o755, of: "brew")
+        let caskroom = directory.url.appending(path: "Caskroom", directoryHint: .isDirectory)
+        try directory.file(
+            "Caskroom/tide/.metadata/INSTALL_RECEIPT.json",
+            contents: Data(#"{"uninstall_artifacts": [{"uninstall": [{"script": "/org.example.gone/uninstall"}]}]}"#.utf8)
+        )
+        let casks = ["reef", "tide", "wave"].map {
+            HomebrewPackage(name: $0, kind: .cask, installedVersion: "1.0").kept(inCaskroom: caskroom)
+                .checkingWhatItInstalled()
+        }
+
+        let all = try await Homebrew.$standIn.withValue(brew) { try await Homebrew.upgrade(casks) { _ in } }
+        let one = try await Homebrew.$standIn.withValue(brew) { try await Homebrew.upgrade(casks[1]) { _ in } }
+
+        #expect(all == "upgrade --cask -- reef wave\nupgrade --cask --force -- tide\n")
+        #expect(one == "upgrade --cask --force -- tide\n")
+    }
+
     @Test func aCaskInstalledByHandIsNeverUpgradedFromPeel() throws {
         let json = """
             {"formulae": [], "casks": [

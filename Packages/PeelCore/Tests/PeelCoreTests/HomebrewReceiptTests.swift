@@ -73,6 +73,45 @@ struct HomebrewReceiptTests {
         #expect(package.installs(package: "ORG.example.pkg") && !app.installs(package: "org.example.pkg"))
     }
 
+    @Test func aCaskWhoseUninstallScriptIsGoneIsForcedPastItWhileSomethingOfItIsLeft() throws {
+        let directory = try TemporaryDirectory()
+        let caskroom = try directory.directory("Caskroom")
+        let script = try directory.file("Tide/uninstall.sh", bytes: 8).path(percentEncoded: false)
+        try directory.file("receipts/org.example.tide.plist", bytes: 8)
+        func cask(running steps: String?, receipts: String = "receipts") throws -> HomebrewPackage {
+            let name = "tide-\(UUID().uuidString)"
+            if let steps {
+                let written = #"{"uninstall_artifacts": [{"uninstall": [{"quit": "org.example.tide", \#(steps)}]}]}"#
+                try directory.file("Caskroom/\(name)/.metadata/INSTALL_RECEIPT.json", contents: Data(written.utf8))
+            }
+            return HomebrewPackage(
+                name: name, kind: .cask, installedVersion: "1.0", latestVersion: "2.0", isOutdated: true,
+                packageIdentifiers: ["org.example.tide"]
+            ).kept(inCaskroom: caskroom).checkingWhatItInstalled(receipts: directory.url.appending(path: receipts))
+        }
+
+        for gone in [
+            #""script": "\#(script).gone""#, #""script": {"executable": "\#(script).gone", "sudo": true}"#,
+            #""early_script": {"executable": "\#(script).gone"}, "script": "\#(script)""#,
+        ] {
+            let left = try cask(running: gone)
+            #expect(left.isMissingItsUninstallScript && left.waitsForAnUpgrade && left.joinsUpgradeAll)
+            #expect(Homebrew.upgradeWords(for: left) == ["upgrade", "--cask", "--force"])
+            #expect(Homebrew.uninstallWords(for: left) == ["uninstall", "--cask", "--force"])
+            let empty = try cask(running: gone, receipts: "none")
+            #expect(empty.isMissingWhatItInstalled && !empty.waitsForAnUpgrade && !empty.joinsUpgradeAll)
+        }
+        for there in [
+            #""script": "\#(script)""#, #""script": "Uninstall.app/Contents/MacOS/Uninstall""#,
+            #""script": "/Volumes/org.example.none/uninstall.sh""#, #""pkgutil": "org.example.tide""#, nil,
+        ] {
+            let cask = try cask(running: there)
+            #expect(!cask.isMissingItsUninstallScript && cask.waitsForAnUpgrade, "\(there ?? "nothing written")")
+            #expect(Homebrew.upgradeWords(for: cask) == ["upgrade", "--cask"])
+            #expect(Homebrew.uninstallWords(for: cask) == ["uninstall", "--cask"])
+        }
+    }
+
     @Test func aCaskIsMissingItsAppsOnlyWhenEveryOneIsGone() throws {
         let installed = try Installed()
         let app = try installed.app("Example", identifier: "org.example.app")

@@ -917,6 +917,11 @@ Every change is below, in detail.
 - A cask that you install by hand, such as Little Snitch 4, gives the command that gets its new installer and says what
   to do with it. Homebrew refuses to upgrade such a cask, yet Peel offered Upgrade, or a command that never worked, and
   took it along in Upgrade All.
+- A cask whose uninstall runs a script that is no longer on the Mac, as after the uninstaller of its maker, can be
+  uninstalled and upgraded again. Homebrew stopped there with the same error each time. Peel now adds `--force`, which
+  has Homebrew go on without the script, and the page says why, and what can stay behind. When macOS has no receipt for
+  its packages either, the cask goes to Not Found on This Mac, instead of waiting for an upgrade that would install it
+  again.
 - When `sudo` stops Homebrew on an account that is not an administrator, Peel says that the command works from an
   account that is one. Before, it said to run the command in Terminal, where `sudo` refuses that account too.
 - A cask whose app updates itself, which Homebrew counts as outdated by the version in its bundle, shows that version

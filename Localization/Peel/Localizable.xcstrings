@@ -89933,6 +89933,7 @@
         }
       }
     },
+    "Homebrew runs that script when it uninstalls or upgrades this cask, and stops when it is not there. Peel adds --force to the command, so Homebrew goes on without it. What only that script removes then stays on this Mac." : {},
     "Homebrew sends its makers analytics whenever Peel runs it." : {
       "localizations" : {
         "cs" : {
@@ -119666,6 +119667,7 @@
         }
       }
     },
+    "Its uninstall script is gone" : {},
     "Its uninstaller is on the disk image the app came on." : {
       "localizations" : {
         "cs" : {

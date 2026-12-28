@@ -472,6 +472,9 @@ download. Each of the 3 also uninstalls the formulae nothing needs anymore, and 
   beside it what Homebrew deletes for good.
 - **A cask that you install by hand.** Homebrew does not upgrade a cask that comes as an installer you open yourself.
   The page gives the command that gets the new installer, which you then open.
+- **A cask whose uninstall script is gone,** as after the uninstaller of its maker. Homebrew runs that script at an
+  uninstall and at an upgrade, and stops when it is not there. Peel adds `--force` to both, so Homebrew goes on without
+  it. What only that script removes then stays on the Mac.
 - **Apps quit first.** Homebrew replaces or deletes the app of a cask even while it runs. So Peel asks the app to
   quit first, and opens it again after an upgrade. The question before Uninstall names any other program that runs from
   the package, for you to quit.

@@ -906,6 +906,10 @@ For each app, `UpdateChecker` asks one of these:
   is read, and again at every round. The same goes for what Homebrew knows about an app whose own source last had no
   answer (`statusWithoutAsking`). An update Homebrew no longer reports is forgotten then, and Peel reads Homebrew
   again once Homebrew has checked since.
+- **For an uninstall and an upgrade.** Homebrew goes by what it wrote when it installed the cask, not by the newest
+  definition, so Peel reads there whether the script both run is still on the Mac
+  (`HomebrewPackage.isMissingItsUninstallScript`). When it is not, the two commands take `--force`
+  (`Homebrew.uninstallWords(for:)`, `Homebrew.upgradeWords(for:)`).
 
 #### When Peel asks
 

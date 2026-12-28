@@ -54,6 +54,8 @@ struct HomebrewDetailView: View {
 
     static let appGoneNote: LocalizedStringResource = "Its app is no longer where Homebrew put it, so Homebrew cannot upgrade it. Forget Cask moves its Homebrew receipt to the Trash, so Homebrew stops listing it, and History can put it back."
 
+    static let scriptGoneNote: LocalizedStringResource = "Homebrew runs that script when it uninstalls or upgrades this cask, and stops when it is not there. Peel adds --force to the command, so Homebrew goes on without it. What only that script removes then stays on this Mac."
+
     static let peelUpdatesItself: LocalizedStringResource = "Peel updates itself, so it is not upgraded from here: Homebrew would have to quit Peel first."
 
     var body: some View {
@@ -149,6 +151,12 @@ struct HomebrewDetailView: View {
                 Notice(
                     title: Text("The app is already gone"),
                     detail: Text(Self.appGoneNote),
+                    kind: .note
+                ) {}
+            } else if package.isMissingItsUninstallScript {
+                Notice(
+                    title: Text("Its uninstall script is gone"),
+                    detail: Text(Self.scriptGoneNote),
                     kind: .note
                 ) {}
             }
