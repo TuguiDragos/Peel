@@ -14,6 +14,12 @@ enum RowLine {
 }
 
 extension View {
+    /// Says how tall the shortest row of a list, and of its skeleton, is. A list takes every row for that tall until it
+    /// measures it, so with the 24 points of macOS it builds twice the rows it shows.
+    func rowsAtLeast(_ height: CGFloat) -> some View {
+        environment(\.defaultMinListRowHeight, height)
+    }
+
     /// The rows a `ForEach` lists in a tool's list: the room History's rows have, two points above and below, and the
     /// faint line between them, which History leaves out. Set on the `ForEach`, never inside a row: a row that sets its
     /// own separator makes `List` build every row as soon as it appears.

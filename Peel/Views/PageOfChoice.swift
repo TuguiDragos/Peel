@@ -1,16 +1,24 @@
 import AppKit
 import SwiftUI
 
-/// The page of what is chosen beside it, built once the chosen row has lit up, so a click is answered at once however
-/// long the page takes. Of several choices made before then, only the page of the last one is built.
+/// The page of what is chosen beside it, built once the chosen row has lit up, so a click is answered at once. Of rows
+/// chosen close together, and of those a held arrow key passes, only the last one gets its page.
 struct PageOfChoice<Choice: Hashable, Page: View>: View {
     private let choice: () -> Choice
+    private let pause: () -> Duration?
     /// The choice whose page shows.
     @State private var shown: Choice
     @State private var pages: Pages<Choice, Page>
 
-    init(_ choice: @autoclosure @escaping () -> Choice, @ViewBuilder page: @escaping (Choice) -> Page) {
+    init(
+        _ choice: @autoclosure @escaping () -> Choice,
+        pause: @escaping () -> Duration? = {
+            HeldKey.pause(after: NSApp.currentEvent, repeatingEvery: NSEvent.keyRepeatInterval)
+        },
+        @ViewBuilder page: @escaping (Choice) -> Page
+    ) {
         self.choice = choice
+        self.pause = pause
         _shown = State(initialValue: choice())
         _pages = State(initialValue: Pages(page: page))
     }
@@ -23,10 +31,20 @@ struct PageOfChoice<Choice: Hashable, Page: View>: View {
             }
             .task(id: chosen) {
                 guard chosen != shown else { return }
+                let pause = pause()
                 await MainLoopPass.ends()
+                if let pause { try? await Task.sleep(for: pause) }
                 guard !Task.isCancelled else { return }
                 shown = chosen
             }
+    }
+}
+
+enum HeldKey {
+    /// How long a page waits to see whether the key that sent `event` repeats again. Nil for anything else, and for a
+    /// key slow enough that each page is built before the next repeat.
+    static func pause(after event: NSEvent?, repeatingEvery interval: TimeInterval) -> Duration? {
+        event?.isRepeatedKey == true && interval < 0.2 ? .seconds(interval * 1.5) : nil
     }
 }
 

@@ -101,6 +101,7 @@ struct AppList: View {
         } skeleton: {
             AppListSkeleton()
         }
+        .rowsAtLeast(48)
         .remembersSkeletonShape(of: .applications) { library.hasLoaded && !library.isLoading ? skeletonShape : nil }
         .navigationTitle(Text(Tool.applications.title))
         .announcesScan(

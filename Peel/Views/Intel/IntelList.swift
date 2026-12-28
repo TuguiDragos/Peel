@@ -91,6 +91,7 @@ struct IntelList: View {
         } skeleton: {
             IntelSkeleton()
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .intel) {
             IntelSkeleton.shape(of: intel.scan?.findings).map {
                 $0 + [intel.findings.isEmpty || unreadParts == nil ? [] : [unreadActions.kind]]

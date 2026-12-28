@@ -56,7 +56,7 @@ whole suite without building the app.
   and the App Shortcuts (`PeelShortcuts`).
 - `Peel/Views/ContentView.swift`: the main window, its sidebar, and how a page is chosen. `ToolList.swift` and
   `ToolPage.swift`, beside it, hold the list of each tool and the page of what is chosen there, which is built once the
-  chosen row has lit up (`PageOfChoice`).
+  chosen row has lit up, and for none of the rows a held arrow key passes (`PageOfChoice`).
 - `Packages/PeelCore/Sources/PeelCore/Removal/Uninstallation.swift`: what an uninstall offers, and what it selects for
   the person.
 - `Packages/PeelCore/Sources/PeelCore/Leftovers/LeftoverScanner.swift` and `LeftoverMatcher.swift`: where leftovers

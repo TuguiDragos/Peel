@@ -95,6 +95,7 @@ struct SpaceList: View {
         } skeleton: {
             SpaceSkeleton()
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: strip) } }
         .columnSearch(
             text: $searchText, prompt: "Search Space",

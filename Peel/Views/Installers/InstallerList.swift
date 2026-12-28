@@ -101,6 +101,7 @@ struct InstallerList: View {
                 }
             }
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .installers) {
             installers.scan.map { _ in
                 [installers.sections.map { kind in

@@ -78,6 +78,7 @@ struct PluginList: View {
         } skeleton: {
             PluginSkeleton()
         }
+        .rowsAtLeast(40)
         .remembersSkeletonShape(of: .plugins) {
             plugins.plugins.map {
                 PluginSkeleton.shape(

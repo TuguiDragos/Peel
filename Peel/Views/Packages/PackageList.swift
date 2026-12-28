@@ -89,6 +89,7 @@ struct PackageList: View {
         } skeleton: {
             PackageSkeleton()
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .packages) {
             packages.receipts.map { PackageSkeleton.shape(of: $0, canUseHelper: helper.canAct) }
         }

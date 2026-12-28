@@ -40,6 +40,7 @@ struct DeveloperList: View {
                 .listRows()
             }
         }
+        .rowsAtLeast(44)
         // A row with no figure is a tool whose caches are kept elsewhere.
         .remembersSkeletonShape(of: .developer) {
             developer.environments.map { [$0.prefix(SkeletonShapes.most).map { $0.locations.isEmpty ? 0 : 1 }] }

@@ -12,6 +12,7 @@ struct PageOfChoiceTests {
     final class Beside {
         var choice = "first"
         var words = "as found"
+        @ObservationIgnored var pause: Duration?
     }
 
     private final class Built {
@@ -57,7 +58,7 @@ struct PageOfChoiceTests {
         let built: Built
 
         var body: some View {
-            PageOfChoice(beside.choice) { choice in
+            PageOfChoice(beside.choice, pause: { beside.pause }) { choice in
                 Page(choice: choice, words: beside.words, built: built)
             }
         }
@@ -83,6 +84,39 @@ struct PageOfChoiceTests {
 
         try await until("the page of the last choice is built") { shown.built.pages.last == "third, as found" }
         #expect(!shown.built.pages.contains("second, as found"))
+    }
+
+    @Test func aRowThatAHeldKeyPassesGetsNoPage() async throws {
+        let shown = Shown()
+        shown.beside.pause = .seconds(3_600)
+
+        for choice in ["second", "third"] {
+            shown.beside.choice = choice
+            shown.window.layoutIfNeeded()
+            for _ in 0..<3 { await MainLoopPass.ends() }
+        }
+        #expect(shown.built.pages == ["first, as found"])
+
+        shown.beside.pause = .milliseconds(1)
+        shown.beside.choice = "fourth"
+        shown.window.layoutIfNeeded()
+        try await until("the row the key stops at gets its page") { shown.built.pages.last == "fourth, as found" }
+        #expect(shown.built.pages == ["first, as found", "fourth, as found"])
+    }
+
+    @Test func onlyAKeyHeldAtAQuickPaceMakesAPageWait() throws {
+        func down(isRepeated: Bool) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                characters: "", charactersIgnoringModifiers: "", isARepeat: isRepeated, keyCode: 125
+            ))
+        }
+        let held = try down(isRepeated: true)
+
+        #expect(try #require(HeldKey.pause(after: held, repeatingEvery: 0.09)) > .seconds(0.09))
+        #expect(HeldKey.pause(after: held, repeatingEvery: 1.8) == nil)
+        #expect(try HeldKey.pause(after: down(isRepeated: false), repeatingEvery: 0.09) == nil)
+        #expect(HeldKey.pause(after: nil, repeatingEvery: 0.09) == nil)
     }
 
     @Test func whatThePageReadsShowsAtOnceWhileTheChoiceStays() {

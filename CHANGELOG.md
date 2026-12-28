@@ -1259,7 +1259,9 @@ Every change is below, in detail.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.
   Peel shows the name in its Info.plist, or the name of its file.
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
-  so a click or an arrow key seemed to do nothing for a moment.
+  so a click or an arrow key seemed to do nothing for a moment. While you hold an arrow key, the list scrolls evenly,
+  and only the row you stop at gets its page.
+- A tool with a long list, such as Applications, opens a little sooner. Its list built twice the rows it shows.
 - A list of apps or files no longer holds the window still while macOS draws its icons. macOS draws an icon once for
   each size, display, and icon style, so the window stood still the first time a list opened, on a new display, and
   after the icon style changed.

@@ -128,6 +128,7 @@ struct HistoryList: View {
         } skeleton: {
             HistorySkeleton()
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .history) {
             history.hasLoaded
                 ? SkeletonShapes.counted(

@@ -67,6 +67,7 @@ struct ExtensionList: View {
                 .listRows()
             }
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .extensions) {
             extensions.extensions.map { items in
                 Self.shape(of: items) + [extensions.unanswered.isEmpty || items.isEmpty ? [] : [0]]

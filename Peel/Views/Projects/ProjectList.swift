@@ -87,6 +87,7 @@ struct ProjectList: View {
                 .listRows()
             }
         }
+        .rowsAtLeast(44)
         .remembersSkeletonShape(of: .projects) {
             projects.groups.map { [$0.prefix(SkeletonShapes.most).map(Self.skeletonKind)] + skeletonNotices }
         }
