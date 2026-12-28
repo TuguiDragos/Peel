@@ -162,6 +162,39 @@ struct TerminalLibrariesTests {
         #expect(library.state?.line == .read)
     }
 
+    @Test func aLineWhoseFilePeelCannotMakeOrReadIsNotSaidToBePassedBy() async throws {
+        let home = try madeUpHome()
+        let support = home.appending(path: "Library/Application Support", directoryHint: .isDirectory)
+        func allow(_ permissions: Int, on url: URL) throws {
+            let path = url.path(percentEncoded: false)
+            try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+        }
+        defer {
+            try? allow(0o755, on: support)
+            try? FileManager.default.removeItem(at: home)
+        }
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: support.appending(path: "Peel"), home: home, terminal: terminal)
+        try (library.line + "\n").write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+
+        try allow(0o555, on: support)
+        await library.askZsh()
+        #expect(library.state?.line == .written)
+        #expect(library.whyRefused != nil && library.unsaid == nil)
+
+        try allow(0o755, on: support)
+        await library.askZsh()
+        #expect(library.state?.line == .read)
+        #expect(library.whyRefused == nil)
+
+        try allow(0, on: library.file)
+        await library.askZsh()
+        #expect(library.state?.line == .written)
+        #expect(library.state?.whyUnreadable != nil && library.unsaid == nil)
+    }
+
     /// A startup file that goes on to tmux leaves zsh with no one to answer which prompt it shows.
     @Test func anAskZshThatLearnsNoPromptSaysSo() async throws {
         let home = try madeUpHome()

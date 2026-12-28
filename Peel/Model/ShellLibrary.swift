@@ -102,8 +102,9 @@ final class ShellLibrary {
         let named = await shell.zshrc(home: home)
         let text = named.flatMap(ShellFile.text(of:))
         let peels = ShellFile.read(file)?.prompt?.value
-        // Peel's line reads no file that is not there, so zsh could not say whether it gets to the line.
-        if file.isMissing { ShellFile.write(ShellFile.Choices(), to: file) }
+        // Peel's line reads only a file zsh can read, so without one zsh could not say whether it gets to the line.
+        if file.isMissing { whyRefused = ShellFile.write(ShellFile.Choices(), to: file) }
+        let zshCanReadPeelsFile = FileManager.default.isReadableFile(atPath: file.path(percentEncoded: false))
         let window: ShellSessions.NewWindow? = if named != nil {
             await shell.newWindow(askedAbout: file, andItsPrompt: peels != nil, home: home)
         } else {
@@ -115,11 +116,13 @@ final class ShellLibrary {
         zshAnswer = startupFile.map {
             ZshAnswer(
                 shell: shell, startupFile: $0, text: $0 == named ? text : ShellFile.text(of: $0),
-                readsPeelsFile: window?.readsTheFile,
+                readsPeelsFile: zshCanReadPeelsFile ? window?.readsTheFile : nil,
                 shownPrompt: window?.prompt, promptAskedAbout: window?.prompt == nil ? nil : peels
             )
         }
-        unsaid = if window?.readsTheFile == nil {
+        unsaid = if !zshCanReadPeelsFile {
+            nil
+        } else if window?.readsTheFile == nil {
             .whetherItReadsPeelsFile
         } else {
             peels != nil && window?.prompt == nil ? .whichPromptItShows : nil
