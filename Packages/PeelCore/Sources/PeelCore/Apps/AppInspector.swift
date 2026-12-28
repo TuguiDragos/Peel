@@ -250,7 +250,8 @@ public enum AppInspector {
         let architectures = executable.flatMap(MachOHeader.architectures(ofExecutableAt:)) ?? []
         let asksForIntelFirst = (info["LSArchitecturePriority"] as? [String])?.first == "x86_64"
         let vsCodeProduct = ProductFolders.vsCodeProduct(of: url)
-        let loaderVersion = ObsidianLoader.loaderVersion(ofAppAt: url)
+        let version = statedVersion(in: info)
+        let loader = AppLoader.ofApp(at: url)
 
         return InstalledApp(
             url: url,
@@ -259,9 +260,9 @@ public enum AppInspector {
             bundleIdentifier: bundleIdentifier,
             name: displayName(of: url, identifier: bundleIdentifier),
             bundleName: info["CFBundleName"] as? String,
-            version: statedVersion(in: info),
-            runningVersion: loaderVersion.flatMap { ObsidianLoader.runningVersion(loader: $0, home: home) },
-            loaderVersion: loaderVersion,
+            version: version,
+            runningVersion: loader?.runningVersion(of: bundleIdentifier, installed: version, home: home),
+            loader: loader,
             buildVersion: stated(info["CFBundleVersion"]),
             teamIdentifier: signing.teamIdentifier,
             developer: signing.developer,
@@ -310,7 +311,7 @@ public enum AppInspector {
     /// The version `app` runs for the account at `home` when it updated itself outside its bundle, asked again from
     /// what the listing knows of its loader, so nothing in the bundle is opened.
     static func runningVersion(of app: InstalledApp, home: URL) -> String? {
-        app.loaderVersion.flatMap { ObsidianLoader.runningVersion(loader: $0, home: home) }
+        app.loader?.runningVersion(of: app.bundleIdentifier, installed: app.version, home: home)
     }
 
     private static func iPhoneAndiPadListing(metadataAt url: URL) -> AppStoreListing {

@@ -3,22 +3,29 @@ import Foundation
 @testable import PeelCore
 import Testing
 
-/// An app that updates itself outside its bundle, as Obsidian does, changes nothing in the folders of apps.
+/// An app that updates itself outside its bundle, as Obsidian and Discord do, changes nothing in the folders of apps.
 @Suite(.serialized) struct AppsThatUpdateThemselvesTests {
-    /// A library over a made-up home and a chosen folder that holds one app with Obsidian's loader, at 1.15.0.
+    enum Loader: CaseIterable {
+        case obsidian
+        case discord
+    }
+
+    /// A library over a made-up home and a chosen folder that holds one app with such a loader, at 1.15.0.
     private struct MadeUp {
+        let loader: Loader
         let folder: URL
         let home: URL
         let chosen: URL
         let defaults: MadeUpDefaults
         let library: AppLibrary
 
-        init() throws {
+        init(loader: Loader = .obsidian) throws {
+            self.loader = loader
             folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
             home = folder.appending(path: "home", directoryHint: .isDirectory)
             chosen = folder.appending(path: "Chosen", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-            try Self.install("Jotter", identifier: "org.example.jotter", loaderVersion: "1.15.0", in: chosen)
+            try Self.install("Jotter", identifier: "org.example.jotter", loader: loader, at: "1.15.0", in: chosen)
             defaults = try MadeUpDefaults()
             defaults.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
             library = AppLibrary(
@@ -42,25 +49,41 @@ import Testing
 
         /// What the loader finds once the app has downloaded `version` for itself.
         func download(_ version: String) throws {
-            let data = home.appending(path: "Library/Application Support/obsidian", directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try Data().write(to: data.appending(path: "obsidian-\(version).asar"))
+            let support = home.appending(path: "Library/Application Support", directoryHint: .isDirectory)
+            let file = switch loader {
+            case .obsidian: support.appending(path: "obsidian/obsidian-\(version).asar")
+            case .discord: support.appending(path: "discord/app-\(version)/Discord.app/Contents/MacOS/Discord")
+            }
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try Data().write(to: file)
+            chmod(file.path(percentEncoded: false), 0o755)
         }
 
-        static func install(_ name: String, identifier: String, loaderVersion: String?, in folder: URL) throws {
+        static func install(
+            _ name: String, identifier: String, loader: Loader?, at version: String, in folder: URL
+        ) throws {
             let contents = folder.appending(path: "\(name).app/Contents", directoryHint: .isDirectory)
             let resources = contents.appending(path: "Resources", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
             let info: [String: Any] = [
                 "CFBundleIdentifier": identifier, "CFBundleName": name, "CFBundlePackageType": "APPL",
-                "CFBundleShortVersionString": loaderVersion ?? "1.0", "CFBundleVersion": "100",
+                "CFBundleShortVersionString": version, "CFBundleVersion": "100",
             ]
             try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
                 .write(to: contents.appending(path: "Info.plist"))
-            guard let loaderVersion else { return }
-            let package = try JSONSerialization.data(withJSONObject: ["name": "obsidian", "version": loaderVersion])
-            try archive(holding: package, named: "package.json").write(to: resources.appending(path: "app.asar"))
-            try Data().write(to: resources.appending(path: "obsidian.asar"))
+            switch loader {
+            case .obsidian?:
+                let package = try JSONSerialization.data(withJSONObject: ["name": "obsidian", "version": version])
+                try archive(holding: package, named: "package.json").write(to: resources.appending(path: "app.asar"))
+                try Data().write(to: resources.appending(path: "obsidian.asar"))
+            case .discord?:
+                try Data("channel = \"stable\"\nexecutable = \"Discord\"\n".utf8)
+                    .write(to: resources.appending(path: "launcher.conf"))
+            case nil:
+                break
+            }
         }
 
         /// An archive laid out as `asar` writes one: the index's size, the index as JSON, then the file.
@@ -100,8 +123,9 @@ import Testing
         #expect(ToolPage.page(of: app(opened: .now)) == page)
     }
 
-    @Test(.untilItIsAHang) func anAppThatUpdatedItselfIsSeenWhenPeelComesForward() async throws {
-        let madeUp = try MadeUp()
+    @Test(.untilItIsAHang, arguments: Loader.allCases)
+    func anAppThatUpdatedItselfIsSeenWhenPeelComesForward(loader: Loader) async throws {
+        let madeUp = try MadeUp(loader: loader)
         defer { madeUp.forget() }
         await madeUp.library.load()
         let listed = try #require(madeUp.jotter)
@@ -110,7 +134,10 @@ import Testing
         try madeUp.download("1.15.1")
         await madeUp.library.refreshUnlessRecent()
 
-        #expect(madeUp.jotter?.runningVersion == "1.15.1")
+        let updated = try #require(madeUp.jotter)
+        #expect(updated.runningVersion == "1.15.1")
+        let note = try #require(updated.loader).note(running: "1.15.1", installed: "1.15.0").key
+        #expect(note.hasSuffix("only opens that one.") == (loader == .discord), "\(note)")
     }
 
     @Test(.untilItIsAHang) func aRecentReadingIsEnoughWhileNoAppUpdatedItself() async throws {
@@ -119,7 +146,7 @@ import Testing
         await madeUp.library.load()
         try #require(madeUp.jotter != nil)
 
-        try MadeUp.install("Later", identifier: "org.example.later", loaderVersion: nil, in: madeUp.chosen)
+        try MadeUp.install("Later", identifier: "org.example.later", loader: nil, at: "1.0", in: madeUp.chosen)
         await madeUp.library.refreshUnlessRecent()
 
         #expect(!madeUp.library.apps.contains { $0.bundleIdentifier == "org.example.later" })

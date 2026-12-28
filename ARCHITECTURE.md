@@ -932,12 +932,14 @@ For each app, `UpdateChecker` asks one of these:
 
 #### An app that updates itself outside its bundle
 
-- Such an app, Obsidian for example, is compared at the version it runs (`InstalledApp.versionItRuns`, which
-  `ObsidianLoader` reads the way the Obsidian loader picks it).
+- Such an app, Obsidian or Discord for example, is compared at the version it runs (`InstalledApp.versionItRuns`). What
+  picks that version is its `AppLoader`: `ObsidianLoader` and `DiscordLauncher` follow the rules each app follows.
 - Nothing in the app folders changes then, so the folder watch never reports it. Peel asks each time it comes forward
   and before each round, and reads the apps again when one runs another version
   (`AppLibrary.readAgainIfAnAppUpdatedItself`).
 - The page of an app is made anew for another build of it, the version it runs included (`InstalledApp.Build`).
+- On macOS 27 only an app with Full Disk Access can list the data folder of Discord. Without it, the versions there come
+  from the copies Launch Services knows.
 
 </details>
 

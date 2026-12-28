@@ -113370,6 +113370,16 @@
         }
       }
     },
+    "It runs version %@, which it downloaded itself. The copy you installed, version %@, only opens that one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It runs version %1$@, which it downloaded itself. The copy you installed, version %2$@, only opens that one."
+          }
+        }
+      }
+    },
     "It sent Peel on to %@, which isn’t https, so Peel didn’t follow." : {
       "localizations" : {
         "cs" : {

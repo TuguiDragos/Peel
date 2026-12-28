@@ -83,11 +83,11 @@ struct AppHeader<Actions: View>: View {
                 if app.isFromAppStore, showsUpdates {
                     Badge(title: Text("App Store"), systemImage: "bag")
                 }
-                if let running = app.runningVersion, let installed = app.version {
+                if let loader = app.loader, let running = app.runningVersion, let installed = app.version {
                     NoteBadge(
                         title: Text("Updated itself"), systemImage: "arrow.down.circle",
                         name: String(localized: "Updated itself"),
-                        detail: Text("It runs version \(running), which it downloaded itself. The copy you installed is version \(installed), and the app says when it needs a newer one.")
+                        detail: Text(loader.note(running: running, installed: installed))
                     )
                 }
                 if app.isIntelOnly {
@@ -127,5 +127,14 @@ struct AppHeader<Actions: View>: View {
             }
         }
         .motion(.step, .movement, value: hasWaitingUpdate)
+    }
+}
+
+extension AppLoader {
+    func note(running: String, installed: String) -> LocalizedStringResource {
+        switch self {
+        case .obsidian: "It runs version \(running), which it downloaded itself. The copy you installed is version \(installed), and the app says when it needs a newer one."
+        case .discord: "It runs version \(running), which it downloaded itself. The copy you installed, version \(installed), only opens that one."
+        }
     }
 }

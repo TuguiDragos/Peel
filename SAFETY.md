@@ -1010,8 +1010,8 @@ The rest is here.
   app itself. It counts an update only when its version is written with as many numbers as the version of the app and
   they are higher. Two products can give their app one file name, so a cask that names nothing else of its app does not
   answer.
-- **An app that updates itself without changing the copy you installed,** as Obsidian does, is compared at the version
-  it runs, and its page says so.
+- **An app that updates itself without changing the copy you installed,** as Obsidian and Discord do, is compared at the
+  version it runs, and its page says so.
 - **What Homebrew says counts for a day** after it last checked for new versions, the time Homebrew itself waits
   before it checks again. Past that, the page of an app only Homebrew can answer for says that Peel cannot check, and
   how to make Homebrew check again.

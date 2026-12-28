@@ -666,6 +666,9 @@ Every change is below, in detail.
 - An app Homebrew did not install no longer takes the version and the page of another product whose app has the same
   name. Quiet, the Markdown editor, was said to have an update of Quiet, the messenger. A cask that names nothing of its
   app but the file no longer answers. When nothing else can, the page of the app says that Peel cannot check it.
+- Discord, whose app in the Applications folder only opens the one it keeps up to date in your Library, shows the
+  version it runs, so it no longer waits under Updates Available for a version it already has. The same goes for Discord
+  PTB and Discord Canary.
 - Moving two copies of an app together no longer resets the privacy permissions they share when one of the
   copies stays, such as a locked one. Copies that go together are reset once.
 - On a Mac too busy to read the apps that come with macOS in time, Peel went on with only some of them until it
