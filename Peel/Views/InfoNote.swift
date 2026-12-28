@@ -26,6 +26,7 @@ struct InfoNote: View {
     var opening: Binding<Bool>?
     /// The font of the text beside it, when that is not the font around both (`beside(_:)`).
     private var besideFont: Font?
+    private var symbolFont = Font.callout.weight(.semibold)
     private var isPlacedByItsRow = false
 
     @State private var isOpenHere = false
@@ -91,6 +92,12 @@ struct InfoNote: View {
         return note
     }
 
+    func drawn(in font: Font) -> InfoNote {
+        var note = self
+        note.symbolFont = font
+        return note
+    }
+
     private var isMarked: Bool {
         caution != nil
     }
@@ -111,7 +118,7 @@ struct InfoNote: View {
     private var button: some View {
         Button { isOpen.wrappedValue = true } label: {
             Image(systemName: mark)
-                .font(.callout.weight(.semibold))
+                .font(symbolFont)
                 .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
                 .drawnInSkeleton(cornerRadius: .infinity)
                 .padding(4)

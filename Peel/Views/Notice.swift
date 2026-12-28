@@ -21,7 +21,7 @@ struct Notice<Actions: View>: View {
     /// The other titles it takes as what it says becomes known. It keeps the room for the longest, so nothing around it
     /// moves then.
     var otherTitles: [Text] = []
-    /// What more there is to know, in the circled i beside the title. Nil when there is nothing to add.
+    /// What more there is to know, in the circled i. Nil when there is nothing to add.
     let detail: Text?
     var kind = Kind.problem
     /// A symbol to use instead of the default, such as the one a list row shows for the same fact.
@@ -109,11 +109,21 @@ struct Notice<Actions: View>: View {
                 .font(titleFont)
                 .foregroundStyle(titleColor)
                 .barInSkeleton(titleFont)
-            if let detail {
-                InfoNote(about: title, detail: detail, link: link?.url, linkTitle: link?.title, isAlbum: isAlbum)
-                    .beside(titleFont)
+            if let detail, !opensFromItsMark {
+                more(detail).beside(titleFont)
             }
         }
+        // VoiceOver reads the title before the button that opens the rest of it.
+        .accessibilitySortPriority(opensFromItsMark ? 1 : 0)
+    }
+
+    private func more(_ detail: Text) -> InfoNote {
+        InfoNote(about: title, detail: detail, link: link?.url, linkTitle: link?.title, isAlbum: isAlbum)
+    }
+
+    /// A plain note's own mark is an i, so what more it has to say opens from there and not from a second one.
+    private var opensFromItsMark: Bool {
+        kind == .note && detail != nil && systemImage == nil && !isAlbum
     }
 
     /// In a grouped form the section draws the notice's box, so the notice draws none of its own.
@@ -172,6 +182,9 @@ struct Notice<Actions: View>: View {
                 on: isQuiet ? Album.slot : Album.redFill
             )
             .accessibilityRepresentation { Image(systemName: kindSymbol) }
+        } else if opensFromItsMark, let detail {
+            more(detail).drawn(in: .system(size: 16)).placedByItsRow()
+                .frame(width: 18)
         } else {
             pageMark(systemImage ?? kindSymbol, size: 16, tint: tint)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }

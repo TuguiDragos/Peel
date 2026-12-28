@@ -107,6 +107,19 @@ struct NoticeLayoutTests {
         #expect(note.label == Text("More Info"))
     }
 
+    @Test(arguments: [Notice<EmptyView>.Kind.note, .caution, .problem], [true, false])
+    func aPlainNoteHasOneCircledIWhichOpensWhatMoreThereIs(kind: Notice<EmptyView>.Kind, hasMore: Bool) {
+        let more = hasMore ? Text(verbatim: "Why") : nil
+        let notice = Notice(title: Text(verbatim: "Nothing is listed"), detail: more, kind: kind) { EmptyView() }
+
+        let heard = VoiceOverHears(in: notice, size: CGSize(width: 400, height: 60))
+
+        let mark = kind == .note ? "Info" : "Warning"
+        #expect(heard.buttons == (hasMore ? ["More Info"] : []))
+        #expect(heard.inOrder == (kind == .note && hasMore ? [] : [mark])
+            + ["Nothing is listed"] + (hasMore ? ["More Info"] : []))
+    }
+
     @Test func aStepThatWrapsBesideALongButtonLeavesItInTheMiddle() async throws {
         let frames = Frames()
         let view = Notice(

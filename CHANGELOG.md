@@ -1259,6 +1259,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- A note with more to say has one circled i, at its start, and a click on it opens the rest. It had two, and the first
+  did nothing.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.

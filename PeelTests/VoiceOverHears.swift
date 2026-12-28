@@ -7,6 +7,9 @@ struct VoiceOverHears {
     let values: [String]
     /// The words of a tooltip are heard as a hint.
     let hints: [String]
+    let buttons: [String]
+    /// What each element is called, or says, in the order they are read.
+    let inOrder: [String]
     let dimmedButtons: [String]
 
     init(in view: some View, size: CGSize) {
@@ -25,10 +28,16 @@ struct VoiceOverHears {
         let elements = Self.elements(under: host)
         values = elements.compactMap { $0.value(forKey: "accessibilityValue") as? String }
         hints = elements.compactMap { $0.value(forKey: "accessibilityHelp") as? String }
-        dimmedButtons = elements.filter { element in
-            element.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.button.rawValue
-                && element.value(forKey: "accessibilityEnabled") as? Bool == false
-        }.compactMap { $0.value(forKey: "accessibilityLabel") as? String }
+        inOrder = elements.compactMap {
+            [$0.value(forKey: "accessibilityLabel"), $0.value(forKey: "accessibilityValue")]
+                .compactMap { $0 as? String }.first { !$0.isEmpty }
+        }
+        let found = elements.filter {
+            $0.value(forKey: "accessibilityRole") as? String == NSAccessibility.Role.button.rawValue
+        }
+        buttons = found.compactMap { $0.value(forKey: "accessibilityLabel") as? String }
+        dimmedButtons = found.filter { $0.value(forKey: "accessibilityEnabled") as? Bool == false }
+            .compactMap { $0.value(forKey: "accessibilityLabel") as? String }
     }
 
     private static func elements(under element: NSObject) -> [NSObject] {
