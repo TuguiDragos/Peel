@@ -122,22 +122,17 @@ public final class RowCheckbox: NSControl {
         needsLayout = true
     }
 
-    /// A copy of `layer` and of those in it, or nil when one of them draws with more than a color or a shape.
+    /// A copy of `layer` and of those in it, or nil when one of them draws with anything a copy leaves out.
     static func copy(of layer: CALayer) -> CALayer? {
-        let sublayers = layer.sublayers ?? []
-        guard layer.contents == nil, layer.mask == nil, layer.filters?.isEmpty != false,
-              layer.compositingFilter == nil, layer.shadowOpacity == 0, layer.borderWidth == 0 else { return nil }
-        let copy: CALayer
-        if type(of: layer) == CAShapeLayer.self, let shape = layer as? CAShapeLayer, shape.strokeColor == nil {
-            let own = CAShapeLayer()
-            own.path = shape.path
-            own.fillColor = shape.fillColor
-            copy = own
-        } else if type(of: layer) == CALayer.self || !sublayers.isEmpty {
-            copy = CALayer()
-        } else {
-            return nil
-        }
+        let allCorners: CACornerMask = [
+            .layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner,
+        ]
+        guard let copy = emptyLayer(like: layer), layer.contents == nil, layer.mask == nil,
+              layer.filters?.isEmpty != false, layer.backgroundFilters?.isEmpty != false,
+              layer.compositingFilter == nil, layer.shadowOpacity == 0, layer.borderWidth == 0,
+              layer.maskedCorners == allCorners, layer.zPosition == 0, layer.bounds.origin == .zero,
+              CATransform3DIsIdentity(layer.transform), CATransform3DIsIdentity(layer.sublayerTransform)
+        else { return nil }
         copy.frame = layer.frame
         copy.isGeometryFlipped = layer.isGeometryFlipped
         copy.isHidden = layer.isHidden
@@ -147,11 +142,28 @@ public final class RowCheckbox: NSControl {
         copy.cornerRadius = layer.cornerRadius
         copy.cornerCurve = layer.cornerCurve
         copy.contentsScale = layer.contentsScale
-        for sublayer in sublayers {
+        for sublayer in layer.sublayers ?? [] {
             guard let own = Self.copy(of: sublayer) else { return nil }
             copy.addSublayer(own)
         }
         return copy
+    }
+
+    /// Nil for a layer that draws in a way of its own, as a gradient does, or that may: one of AppKit's own kinds that
+    /// holds no other layer.
+    private static func emptyLayer(like layer: CALayer) -> CALayer? {
+        var kind: AnyClass = type(of: layer)
+        if kind == CALayer.self { return CALayer() }
+        if kind == CAShapeLayer.self, let shape = layer as? CAShapeLayer, shape.strokeColor == nil {
+            let own = CAShapeLayer()
+            own.path = shape.path
+            own.fillColor = shape.fillColor
+            own.fillRule = shape.fillRule
+            return own
+        }
+        let coreAnimation = Bundle(for: CALayer.self)
+        while Bundle(for: kind) != coreAnimation, let parent = class_getSuperclass(kind) { kind = parent }
+        return kind == CALayer.self && layer.sublayers?.isEmpty == false ? CALayer() : nil
     }
 
     public override func viewDidMoveToWindow() {

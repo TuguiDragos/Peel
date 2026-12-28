@@ -146,16 +146,39 @@ final class RowCheckboxTests {
         [fill, shape].forEach(around.addSublayer)
         #expect(RowCheckbox.copy(of: around)?.sublayers?.map { "\(type(of: $0))" } == ["CALayer", "CAShapeLayer"])
 
-        let (pictured, shadowed, stroked) = (CALayer(), CALayer(), CAShapeLayer())
-        pictured.contents = NSImage(size: NSSize(width: 1, height: 1))
-        shadowed.shadowOpacity = 0.5
-        stroked.strokeColor = .black
-        for other in [CAGradientLayer(), pictured, shadowed, stroked] {
+        func with<Kind: CALayer>(_ layer: Kind, _ change: (Kind) -> Void) -> CALayer {
+            change(layer)
+            return layer
+        }
+        let turned = CATransform3DMakeRotation(1, 0, 0, 1)
+        let others: [(String, CALayer)] = [
+            ("a picture", with(CALayer()) { $0.contents = NSImage(size: NSSize(width: 1, height: 1)) }),
+            ("a shadow", with(CALayer()) { $0.shadowOpacity = 0.5 }),
+            ("a border", with(CALayer()) { $0.borderWidth = 1 }),
+            ("a mask", with(CALayer()) { $0.mask = CALayer() }),
+            ("a filter", with(CALayer()) { $0.filters = [Self.blur] }),
+            ("a filter behind", with(CALayer()) { $0.backgroundFilters = [Self.blur] }),
+            ("a blend", with(CALayer()) { $0.compositingFilter = Self.blur }),
+            ("a turn", with(CALayer()) { $0.transform = turned }),
+            ("a turn of what is in it", with(CALayer()) { $0.sublayerTransform = turned }),
+            ("a scroll", with(CALayer()) { $0.bounds.origin.x = 1 }),
+            ("a depth", with(CALayer()) { $0.zPosition = 1 }),
+            ("two round corners", with(CALayer()) { $0.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner] }),
+            ("a stroke", with(CAShapeLayer()) { $0.strokeColor = .black }),
+            ("a gradient", CAGradientLayer()), ("words", CATextLayer()), ("repeated layers", CAReplicatorLayer()),
+        ]
+        for (what, other) in others {
             fill.addSublayer(other)
-            #expect(RowCheckbox.copy(of: around) == nil)
+            #expect(RowCheckbox.copy(of: around) == nil, "\(what) alone")
+            other.addSublayer(CALayer())
+            #expect(RowCheckbox.copy(of: around) == nil, "\(what) around another layer")
             other.removeFromSuperlayer()
         }
+        shape.fillRule = .evenOdd
+        #expect((RowCheckbox.copy(of: shape) as? CAShapeLayer)?.fillRule == .evenOdd)
     }
+
+    private static var blur: Any { CIFilter(name: "CIGaussianBlur") as Any }
 
     @Test(arguments: [
         (NotificationCenter.default, NSColor.systemColorsDidChangeNotification),
