@@ -22,8 +22,8 @@ struct HomebrewFindingRow: View {
                 ForEach(Array(details.enumerated()), id: \.offset) { _, line in
                     HomebrewFindingLine(line: line)
                 }
-                if let remedy {
-                    Text(verbatim: remedy)
+                if let remedy = finding.remedy {
+                    Text(verbatim: Self.remedy(remedy))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, 1)
@@ -52,21 +52,42 @@ struct HomebrewFindingRow: View {
 
     private static let summaryFont = Font.callout.weight(.medium)
 
-    private var lines: [String] {
-        finding.text
-            .split(separator: "\n", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+    private var summary: String { Self.summaryAndDetails(of: finding.text).first ?? finding.text }
+
+    private var details: ArraySlice<String> { Self.summaryAndDetails(of: finding.text).dropFirst() }
+
+    /// The first sentence, then what follows it, a paragraph or a line set in each.
+    static func summaryAndDetails(of text: String) -> [String] {
+        let lines = lines(of: text).map(\.text)
+        guard let first = lines.first, let sentence = first.firstMatch(of: #/^(.+?[.!?])\s+(?=[^a-z])/#) else {
+            return lines
+        }
+        return [String(sentence.1), String(first[sentence.range.upperBound...])] + lines.dropFirst()
     }
-
-    private var summary: String { lines.first ?? finding.text }
-
-    private var details: [String] { Array(lines.dropFirst()) }
 
     /// Homebrew's advice without the backticks it puts around commands. The commands have rows of their own
     /// below, so the marks would only be clutter.
-    private var remedy: String? {
-        finding.remedy?.replacingOccurrences(of: "`", with: "")
+    static func remedy(_ text: String) -> String {
+        lines(of: text).map { $0.isSetIn ? "  " + $0.text : $0.text }.joined(separator: "\n")
+            .replacingOccurrences(of: "`", with: "")
+    }
+
+    /// Homebrew breaks its lines for Terminal. One at the margin goes on with the one above it, and one set in, such as
+    /// a file, a command, or an address, stands on its own.
+    private static func lines(of text: String) -> [(text: String, isSetIn: Bool)] {
+        var lines: [(text: String, isSetIn: Bool)] = []
+        var goesOn = false
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let words = line.trimmingCharacters(in: .whitespaces)
+            let isSetIn = line.first?.isWhitespace == true
+            if goesOn, !isSetIn, !words.isEmpty {
+                lines[lines.count - 1].text += " " + words
+            } else if !words.isEmpty {
+                lines.append((words, isSetIn))
+            }
+            goesOn = !words.isEmpty && !isSetIn
+        }
+        return lines
     }
 }
 

@@ -11,6 +11,45 @@ struct HomebrewFindingRowTests {
 
     private static let line = "Command-line tools using this file may accept forged TLS certificates:"
 
+    /// The texts are Homebrew's own (`diagnostic.rb` in 7.0.22), broken as it breaks them.
+    @Test func aSentenceHomebrewBrokeForTerminalIsWholeAgain() {
+        #expect(HomebrewFindingRow.summaryAndDetails(of: """
+            You have unlinked kegs in your Cellar.
+            Leaving kegs unlinked can lead to build trouble and cause formulae that depend on
+            those kegs to fail to run properly once built.
+
+            """) == [
+                "You have unlinked kegs in your Cellar.",
+                "Leaving kegs unlinked can lead to build trouble and cause formulae that depend on those kegs to fail to run properly once built.",
+            ])
+        #expect(HomebrewFindingRow.summaryAndDetails(of: """
+            Files in /usr/local/lib may affect Homebrew builds. If a build fails,
+            check which software installed these files before moving or removing them.
+
+            Unexpected dylibs:
+              /usr/local/lib/libone.dylib
+              /usr/local/lib/libtwo.dylib
+
+            """) == [
+                "Files in /usr/local/lib may affect Homebrew builds.",
+                "If a build fails, check which software installed these files before moving or removing them.",
+                "Unexpected dylibs:", "/usr/local/lib/libone.dylib", "/usr/local/lib/libtwo.dylib",
+            ])
+        #expect(HomebrewFindingRow.summaryAndDetails(of: "Homebrew's \"bin\" was not found in your PATH.\n")
+            == ["Homebrew's \"bin\" was not found in your PATH."])
+        #expect(HomebrewFindingRow.remedy("""
+            Run `brew doctor` afterwards and after system updates, which can restore
+            the roots.
+            For details and software update plans, see:
+              https://example.org/advisory
+
+            """) == """
+            Run brew doctor afterwards and after system updates, which can restore the roots. \
+            For details and software update plans, see:
+              https://example.org/advisory
+            """)
+    }
+
     @Test func aLineOfHomebrewsTextUnderItsSummaryIsShownWhole() async throws {
         let frame = Frame()
         let list = List {
