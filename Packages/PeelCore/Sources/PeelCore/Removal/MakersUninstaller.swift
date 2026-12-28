@@ -291,7 +291,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         .init(
             "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick",
             .thenHomebrew(casks: ["tunnelblick", "tunnelblick@beta"], .inTheAppOtherwise(.fromTheMakersPage)),
-            "https://tunnelblick.net/cUninstall.html"
+            "https://tunnelblick.net/cUninstall.html",
+            deleting: ["/Library/Application Support/Tunnelblick", "~/Library/Application Support/Tunnelblick"]
         ),
         // OpenSC's package puts `opensc-uninstall` in /usr/local/bin, where its own uninstaller looks for it. OpenSC
         // Notify comes with no identifier, and the script removes it from both places it names. The script leaves the
@@ -382,7 +383,8 @@ public struct MakersUninstaller: Sendable, Hashable {
                 ],
                 .thenHomebrew(cask: "herd", .script("Contents/Resources/uninstall", runner: "bash"))
             ),
-            "https://herd.laravel.com/docs/macos/troubleshooting/uninstalling"
+            "https://herd.laravel.com/docs/macos/troubleshooting/uninstalling",
+            deleting: ["~/Library/Application Support/Herd"]
         ),
         .init(
             "Z6C22PNU8R", ["com.cleverfiles.diskdrill"], "CleverFiles",
@@ -1132,10 +1134,6 @@ public struct MakersUninstaller: Sendable, Hashable {
             }
             return isTheMakers(uninstaller) ? .uninstaller(uninstaller) : .notTrusted
         }
-        func place(_ path: String) -> URL {
-            guard path.hasPrefix("~/") else { return URL(filePath: path, directoryHint: .isDirectory) }
-            return home.appending(path: String(path.dropFirst(2)), directoryHint: .isDirectory)
-        }
         func homebrew(among casks: [String]) -> (brew: String, cask: String)? {
             for cask in casks {
                 if let brew = brewThatMayHaveInstalled(cask) { return (brew, cask) }
@@ -1143,7 +1141,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             return nil
         }
         let chosen: (step: Step, page: String)
-        var deletesForGood = product.deleting
+        var deletesForGood = deleted(by: product, home: home, isOnTheMac: isOnTheMac)
         var removedByHomebrew = false
         switch product.step {
         case .onlyWhile(let paths, let step, let others):
@@ -1167,7 +1165,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         case .script(let path, let runner, let arguments, _):
             chosen = (run(path, with: runner, arguments: arguments), product.page)
         case .uninstaller(let path, let other, let otherwise, _):
-            chosen = (open(first: ([path] + [other].compactMap(\.self)).map(place), otherwise: otherwise), product.page)
+            let places = [path, other].compactMap(\.self).map { place($0, home: home) }
+            chosen = (open(first: places, otherwise: otherwise), product.page)
         case .uninstallerInsideTheApp(let path):
             let inside = app.map { [$0.url.appending(path: path, directoryHint: .isDirectory)] } ?? []
             chosen = (open(first: inside), product.page)
@@ -1236,10 +1235,20 @@ public struct MakersUninstaller: Sendable, Hashable {
     /// What removing the product of the Homebrew cask `token` with Homebrew deletes for good, as far as it is on this
     /// Mac: none of it when Homebrew keeps what the maker's step deletes.
     public static func deletesForGood(
-        ofCask token: String, isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
+        ofCask token: String, home: URL = .homeDirectory,
+        isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
     ) -> [String] {
-        known.filter { $0.step.casks.contains(token) && !$0.step.homebrewKeepsWhatItDeletes }.flatMap(\.deleting)
-            .filter(isOnTheMac)
+        known.filter { $0.step.casks.contains(token) && !$0.step.homebrewKeepsWhatItDeletes }
+            .flatMap { deleted(by: $0, home: home, isOnTheMac: isOnTheMac) }
+    }
+
+    private static func deleted(by product: Product, home: URL, isOnTheMac: (String) -> Bool) -> [String] {
+        product.deleting.map { PathPattern.comparablePath(of: place($0, home: home)) }.filter(isOnTheMac)
+    }
+
+    private static func place(_ path: String, home: URL) -> URL {
+        guard path.hasPrefix("~/") else { return URL(filePath: path, directoryHint: .isDirectory) }
+        return home.appending(path: String(path.dropFirst(2)), directoryHint: .isDirectory)
     }
 
     /// The word that runs in Terminal the Homebrew whose Caskroom holds `cask` (`Homebrew.wordForTerminal`). One that

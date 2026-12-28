@@ -331,8 +331,8 @@ Node.js was given to run.
   so they can choose it again once the app is gone (`ChangedSetting`: Time Machine backing up manually, for
   TimeMachineEditor). That setting is said wherever the step is.
 - **What the step deletes for good.** The step carries what removing the product deletes for good, with whatever the
-  person keeps there, as its maker warns (`deletesForGood`: everything in `/nix`, for Flox). That is said before the
-  step. On the Homebrew page of its cask, it is said beside the Homebrew command
+  person keeps there, as its maker warns and as far as it is on the Mac (`deletesForGood`: everything in `/nix`, for
+  Flox). That is said before the step. On the Homebrew page of its cask, it is said beside the Homebrew command
   (`MakersUninstaller.deletesForGood(ofCask:)`). When Homebrew keeps what the step deletes
   (`Documented.homebrewKeepsWhatItDeletes`), as it keeps the Enclave settings and private keys, no page says it beside
   the Homebrew command.

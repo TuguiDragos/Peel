@@ -1094,6 +1094,27 @@ import Testing
         #expect(MakersUninstaller.deletesForGood(ofCask: "osquery", isOnTheMac: { _ in true }).isEmpty)
     }
 
+    @Test(arguments: [
+        ("de.beyondco.herd", "8Z259RPWAC", ["/Users/me/Library/Application Support/Herd"]),
+        (
+            "net.tunnelblick.tunnelblick", "Z2SG5H3HC8",
+            ["/Library/Application Support/Tunnelblick", "/Users/me/Library/Application Support/Tunnelblick"]
+        ),
+        ("uk.co.canimaansoftware.ClamXAV", "75FD6A6E5A", ["/Library/Application Support/ClamXAV"]),
+    ])
+    func saysWhatAStepDeletesForGoodAsFarAsItIsOnTheMac(identifier: String, team: String, places: [String]) {
+        func deleted(without missing: [String] = []) -> [String]? {
+            MakersUninstaller.of(
+                agent(identifier, team: team), home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+                isOnTheMac: { !missing.contains($0) }, brewThatMayHaveInstalled: { _ in nil }
+            )?.deletesForGood
+        }
+
+        #expect(deleted() == places)
+        #expect(deleted(without: [places[0]]) == Array(places.dropFirst()))
+        #expect(deleted(without: places) == [])
+    }
+
     @Test func leavesAnkaToItsScriptAndItsAgentToPeel() {
         let anka = agent("com.veertu.anka", team: "TT9FAWP6V4", at: "/Applications/Anka.app")
         let script = MakersUninstaller.Step.command(

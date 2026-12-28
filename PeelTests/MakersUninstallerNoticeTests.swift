@@ -80,6 +80,9 @@ struct MakersUninstallerNoticeTests {
         made.deletesForGood = ["/Library/Application Support/Example"]
         let warning = MakersUninstallerNotice.warning(of: made).map { String(localized: $0) }
         #expect(warning?.contains("/Library/Application\u{00A0}Support/Example") == true)
+        made.deletesForGood = [URL.homeDirectory.appending(path: "Library/Example").path(percentEncoded: false)]
+        let inTheHome = MakersUninstallerNotice.warning(of: made).map { String(localized: $0) }
+        #expect(inTheHome?.contains(" ~/Library/Example ") == true)
     }
 
     /// Voice Control finds a button by the words it shows, so its fuller name for VoiceOver begins with them.

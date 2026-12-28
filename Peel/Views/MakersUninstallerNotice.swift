@@ -82,7 +82,8 @@ struct MakersUninstallerNotice: View {
     /// What the step deletes for good, as its maker warns, said under the title before its command.
     static func warning(of uninstaller: MakersUninstaller) -> LocalizedStringResource? {
         guard !uninstaller.deletesForGood.isEmpty else { return nil }
-        let places = uninstaller.deletesForGood.map(\.keptWhole).formatted(.list(type: .and))
+        let places = uninstaller.deletesForGood.map { URL(filePath: $0).abbreviatedPath.keptWhole }
+            .formatted(.list(type: .and))
         return "This step deletes everything in \(places) for good, so back up what you keep there first."
     }
 

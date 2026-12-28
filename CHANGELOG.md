@@ -76,8 +76,9 @@ Every change is below, in detail.
   maker, the page names the command where the steps of Homebrew leave something behind, as for Adobe Creative Cloud.
   That command has `--force` where the step removes a script that Homebrew runs, as for Karabiner-Elements, since
   Homebrew stops when the script is gone.
-- Where the step of a maker deletes for good what the app keeps, its page says so first: the uninstaller of ClamXAV
-  deletes its support folder with the files ClamXAV holds in quarantine.
+- Where the step of a maker deletes for good what the app keeps, its page says so first and names the folder. The
+  uninstaller of ClamXAV deletes the files it holds in quarantine, that of Laravel Herd the databases of its services,
+  and that of Tunnelblick your VPN configurations.
 - Wherever Peel gives the step for TimeMachineEditor, it also says that Time Machine, if you set it to back up
   manually as the app asks, backs up only when you ask once the app is gone, and where to choose a backup frequency
   again.

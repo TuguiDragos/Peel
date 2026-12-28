@@ -847,8 +847,9 @@ uninstaller of its own is listed, and nothing of it can be selected. Moved from 
 it keeps in the system and the settings that manage it. The apps are named below.
 
 - **Its page** names the uninstaller of the maker, or opens the app whose own command removes it, and links to the
-  instructions of the maker. When that uninstaller deletes for good what the app keeps, the page says so first: the
-  uninstaller of ClamXAV deletes its support folder with the files ClamXAV holds in quarantine.
+  instructions of the maker. When that uninstaller deletes for good what the app keeps, the page says so first and
+  names the folder. The uninstaller of ClamXAV deletes the files it holds in quarantine, that of Laravel Herd the
+  databases of its services, and that of Tunnelblick your VPN configurations.
 - **A copy Homebrew may have installed.** Where Homebrew removes all that the step of the maker removes, as for Oracle
   VirtualBox, the page names `brew uninstall --cask` in place of that step. Where Homebrew would leave something
   behind, as for Adobe Creative Cloud, it names that command after the step of the maker, to take the app off the list

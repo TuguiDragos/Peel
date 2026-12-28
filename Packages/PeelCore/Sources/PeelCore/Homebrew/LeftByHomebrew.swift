@@ -25,8 +25,8 @@ public struct LeftByHomebrew: Sendable, Equatable {
         }
         left.deletedForGood = package.deletesForGood(home: environment.homeDirectory, root: environment.rootDirectory)
         if package.kind == .cask {
-            left.deletedForGood.places += MakersUninstaller.deletesForGood(ofCask: package.fullName)
-                .map { URL(filePath: $0) }
+            left.deletedForGood.places += MakersUninstaller
+                .deletesForGood(ofCask: package.fullName, home: environment.homeDirectory).map { URL(filePath: $0) }
         }
         return left
     }
