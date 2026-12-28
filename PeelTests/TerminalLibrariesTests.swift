@@ -1,6 +1,7 @@
 import Foundation
 @testable import Peel
 @testable import PeelCore
+import SwiftUI
 import Testing
 
 private final class FakeTerminalSettings: TerminalSettingsStoring {
@@ -193,6 +194,43 @@ struct TerminalLibrariesTests {
         await library.askZsh()
         #expect(library.state?.line == .written)
         #expect(library.state?.whyUnreadable != nil && library.unsaid == nil)
+    }
+
+    @Test func theShellTabAsksForAnAskZshOnlyWhileOneCanTell() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
+        try (library.line + "\n").write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+        func asksForIt(whileZshIsSilent: Bool = false) throws -> Bool {
+            var state = try #require(library.state)
+            if whileZshIsSilent { state.known = nil }
+            let row = ShellLineRow(state: state).environment(library)
+            let heard = VoiceOverHears(in: row, size: CGSize(width: 700, height: 200))
+            #expect(state.line == .written && heard.buttons.contains("Ask zsh"))
+            #expect(!heard.values.contains { $0.hasPrefix("Run this once in Terminal") }, "the line is there already")
+            return heard.values.contains(String(localized: "Ask zsh to make sure that it reads the line."))
+        }
+
+        await library.refresh()
+        #expect(try asksForIt())
+        #expect(try !asksForIt(whileZshIsSilent: true), "Peel asks a zsh that does not start by itself")
+
+        let leaves = home.appending(path: ".zprofile")
+        try "exit 3\n".write(to: leaves, atomically: true, encoding: .utf8)
+        await library.askZsh()
+        #expect(try !asksForIt(), "it was just asked, and the page says that it did not answer")
+
+        try FileManager.default.removeItem(at: leaves)
+        library.forgetZshAnswer()
+        library.set(.autoCD, to: true)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0], ofItemAtPath: library.file.path(percentEncoded: false)
+        )
+        await library.refresh()
+        #expect(try !asksForIt(), "zsh cannot read the file either")
     }
 
     /// A startup file that goes on to tmux leaves zsh with no one to answer which prompt it shows.

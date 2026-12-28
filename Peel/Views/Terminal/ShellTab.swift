@@ -103,23 +103,18 @@ struct ShellLineRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let startupFile = state.startupFile {
-                if let detail = detail(startupFile: startupFile) {
-                    HStack(spacing: 5) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            settingsTitle(startupFile: startupFile)
-                            detail
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 8)
-                        AskZshButton()
-                    }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                let detail = detail(startupFile: startupFile)
+                HStack(alignment: detail == nil ? .firstTextBaseline : .center, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
                         settingsTitle(startupFile: startupFile)
-                        Spacer(minLength: 8)
-                        AskZshButton()
+                        detail?
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
+                    Spacer(minLength: 8)
+                    AskZshButton()
+                }
+                if state.line == .missing {
                     CopyableLines(
                         caption: Text("Run this once in Terminal to add Peel’s line to \(startupFile.abbreviatedPath). New windows then read the settings below."),
                         lines: [ShellFile.command(adding: shell.line, to: startupFile, home: .homeDirectory)]
@@ -153,11 +148,17 @@ struct ShellLineRow: View {
         .padding(.vertical, 4)
     }
 
+    /// The footer under this row then gives the reason.
+    private var saysWhyZshCouldNotTell: Bool {
+        shell.whyRefused != nil || state.whyUnreadable != nil || state.known == nil
+            || shell.unsaid == .whetherItReadsPeelsFile
+    }
+
     private func detail(startupFile: URL) -> Text? {
         switch state.line {
         case .missing: nil
         case .read: Text("From \(startupFile.abbreviatedPath), as zsh says")
-        case .written: Text("Ask zsh to make sure that it reads the line.")
+        case .written: saysWhyZshCouldNotTell ? nil : Text("Ask zsh to make sure that it reads the line.")
         case .passedBy: Text("The line for Peel is in \(startupFile.abbreviatedPath), but zsh never gets to it. Move it out of functions and conditions, and above any return.")
         }
     }
