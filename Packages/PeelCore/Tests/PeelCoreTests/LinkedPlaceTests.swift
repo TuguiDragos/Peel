@@ -82,6 +82,17 @@ struct LinkedPlaceTests {
         #expect(!LinkedPlace(nas, home: home).isOnASilentDisk)
     }
 
+    @Test func aLinkOnADiskThatDoesNotAnswerIsNamedWithoutBeingRead() throws {
+        let directory = try TemporaryDirectory()
+        let link = try directory.directory("nas").appending(path: "var")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: directory.url)
+        let place = { LinkedPlace(link, home: directory.url.appending(path: "home")) }
+
+        let silent = UnansweringDisk.mounted(at: [directory.url.appending(path: "nas")], place)
+        #expect(silent.isOnASilentDisk && silent.target == nil)
+        #expect(place().target != nil)
+    }
+
     @Test func namesWhereALinkLeadsWhenNothingIsThere() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

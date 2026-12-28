@@ -53,10 +53,7 @@ struct InventoryCommand: AsyncParsableCommand {
     private static func brewfile() async throws -> String {
         let why: String?
         if !(await Homebrew.hasLocalDefinitions()) {
-            why = noDefinitions(
-                isInstalled: Homebrew.executableURL != nil, brew: Homebrew.wordForTerminal,
-                unrunnable: HomebrewChoice().unrunnable(), refused: Homebrew.refusedInAUsualPlace()
-            )
+            why = noDefinitions(await Homebrew.brewToRun() ?? Homebrew.brewAtOnce())
         } else if let installation = await Homebrew.installation() {
             do {
                 let unread = try await Homebrew.installedPackages().filter(\.isUnread)
@@ -77,6 +74,7 @@ struct InventoryCommand: AsyncParsableCommand {
     /// list goes on without it and says why.
     private static func casks() async -> [HomebrewPackage] {
         let why: String?
+        let brew = await Homebrew.brewToRun() ?? Homebrew.brewAtOnce()
         if await Homebrew.hasLocalDefinitions() {
             do {
                 return try await Homebrew.installedPackages()
@@ -84,13 +82,9 @@ struct InventoryCommand: AsyncParsableCommand {
                 why = error.output
             }
         } else {
-            why = noDefinitions(
-                isInstalled: Homebrew.executableURL != nil, brew: Homebrew.wordForTerminal,
-                unrunnable: HomebrewChoice().unrunnable(), refused: Homebrew.refusedInAUsualPlace()
-            )
+            why = noDefinitions(brew)
         }
-        let isThere = HomebrewChoice().reading() != .nothingChosen || Homebrew.refusedInAUsualPlace() != nil
-        if let note = homebrewNote(isInstalled: Homebrew.executableURL != nil || isThere, why: why) {
+        if let note = homebrewNote(isInstalled: brew.executable != nil || brew.isNotRun, why: why) {
             Output.note(note)
         }
         return []
@@ -107,25 +101,25 @@ struct InventoryCommand: AsyncParsableCommand {
     /// Why Homebrew was not asked: without its local copy of the definitions it would download them. The copy is
     /// missing because Homebrew isn't installed, or because it never fetched one.
     static func noDefinitions(
-        isInstalled: Bool, brew: String, unrunnable: HomebrewChoice.Unrunnable? = nil,
-        refused: HomebrewChoice.Unrunnable? = nil
+        _ brew: Homebrew.BrewToRun, inTerminal word: String = Homebrew.wordForTerminal
     ) -> String {
-        if let unrunnable {
+        if let unrunnable = brew.unrunnableChoice {
             guard let brew = unrunnable.brew else {
                 return "Peel can't read which brew is chosen in its Settings, so it runs none."
             }
             return "Peel runs only the brew chosen in its Settings, \(brew.path(percentEncoded: false)), and that one can't be run."
         }
-        if let refused, let brew = refused.brew {
+        if let refused = brew.refused, let brew = refused.brew {
             let owner = switch refused.refusal {
             case .ownedByAnotherAccount(let owner?): "the account \(Output.plain(owner)) owns it"
             case .ownedByAnotherAccount(nil): "another account owns it"
+            case .diskDidNotAnswer: "its disk did not answer"
             default: "anyone on this Mac can change it"
             }
             return "Peel doesn't run the brew in \(brew.path(percentEncoded: false)): \(owner)."
         }
-        return isInstalled
-            ? "Homebrew has no list of packages on this Mac. Run `\(brew) update` first." : "Homebrew isn't installed."
+        return brew.executable == nil
+            ? "Homebrew isn't installed." : "Homebrew has no list of packages on this Mac. Run `\(word) update` first."
     }
 }
 

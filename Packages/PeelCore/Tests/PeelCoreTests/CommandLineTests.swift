@@ -10,19 +10,20 @@ struct CommandLineTests {
     /// definitions on this Mac. Telling someone without Homebrew to run `brew update` names a command they
     /// can't run.
     @Test func saysWhyHomebrewHasNoListInTheWayThatFits() {
-        #expect(InventoryCommand.noDefinitions(isInstalled: false, brew: "brew") == "Homebrew isn't installed.")
-        #expect(InventoryCommand.noDefinitions(isInstalled: true, brew: "brew") == "Homebrew has no list of packages on this Mac. Run `brew update` first.")
-        #expect(InventoryCommand.noDefinitions(isInstalled: true, brew: "/opt/brew/bin/brew").hasSuffix("Run `/opt/brew/bin/brew update` first."))
+        #expect(InventoryCommand.noDefinitions(Homebrew.BrewToRun()) == "Homebrew isn't installed.")
+        let runs = Homebrew.BrewToRun(executable: URL(filePath: "/opt/brew/bin/brew"))
+        #expect(InventoryCommand.noDefinitions(runs, inTerminal: "brew") == "Homebrew has no list of packages on this Mac. Run `brew update` first.")
+        #expect(InventoryCommand.noDefinitions(runs, inTerminal: "/opt/brew/bin/brew").hasSuffix("Run `/opt/brew/bin/brew update` first."))
         let chosen = HomebrewChoice.Unrunnable(brew: URL(filePath: "/opt/brew/bin/brew"), refusal: .notAProgram)
-        #expect(InventoryCommand.noDefinitions(isInstalled: false, brew: "brew", unrunnable: chosen) == "Peel runs only the brew chosen in its Settings, /opt/brew/bin/brew, and that one can't be run.")
+        #expect(InventoryCommand.noDefinitions(Homebrew.BrewToRun(unrunnableChoice: chosen)) == "Peel runs only the brew chosen in its Settings, /opt/brew/bin/brew, and that one can't be run.")
         let theirs = HomebrewChoice.Unrunnable(
             brew: URL(filePath: "/opt/homebrew/bin/brew"), refusal: .ownedByAnotherAccount(owner: "admin")
         )
-        #expect(InventoryCommand.noDefinitions(isInstalled: false, brew: "brew", refused: theirs) == "Peel doesn't run the brew in /opt/homebrew/bin/brew: the account admin owns it.")
+        #expect(InventoryCommand.noDefinitions(Homebrew.BrewToRun(refused: theirs)) == "Peel doesn't run the brew in /opt/homebrew/bin/brew: the account admin owns it.")
         let unnamed = HomebrewChoice.Unrunnable(
             brew: URL(filePath: "/opt/homebrew/bin/brew"), refusal: .ownedByAnotherAccount(owner: nil)
         )
-        #expect(InventoryCommand.noDefinitions(isInstalled: false, brew: "brew", refused: unnamed) == "Peel doesn't run the brew in /opt/homebrew/bin/brew: another account owns it.")
+        #expect(InventoryCommand.noDefinitions(Homebrew.BrewToRun(refused: unnamed)) == "Peel doesn't run the brew in /opt/homebrew/bin/brew: another account owns it.")
     }
 
     /// A list of apps says nothing of Homebrew on a Mac without it, and says why when Homebrew is there and did

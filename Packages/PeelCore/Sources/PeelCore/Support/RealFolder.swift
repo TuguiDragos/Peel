@@ -28,9 +28,15 @@ extension URL {
     }
 
     func leadsToASilentDisk() async -> Bool {
-        guard let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self)) else { return false }
+        guard let disk = networkDisk else { return false }
         return await SlowRead.answer(about: disk.path) {} == nil
     }
+
+    /// The same for whoever cannot wait on a task.
+    var leadsToASilentDiskNow: Bool { networkDisk.map(SlowRead.isSilentNow) == true }
+
+    /// Told without asking the disk.
+    var networkDisk: MountTable.Mount? { OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self)) }
 
     /// True for a link whose destination isn't there, as on a disk that isn't connected.
     var isALinkThatLeadsNowhere: Bool {

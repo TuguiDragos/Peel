@@ -15,6 +15,18 @@ struct TerminalToolTests {
         }
     }
 
+    @Test func looksForNoToolOnADiskThatDoesNotAnswer() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("nas/brew/opt/fzf")
+        let prefix = directory.url.appending(path: "nas/brew")
+
+        let silent = await UnansweringDisk.mounted(at: [directory.url.appending(path: "nas")]) {
+            await TerminalTool.installed(in: prefix)
+        }
+        #expect(silent.isEmpty)
+        #expect(await TerminalTool.installed(in: prefix) == [.fzf])
+    }
+
     @Test func everyLineForZshrcIsZshThatParses() async throws {
         for tool in TerminalTool.allCases {
             for setup in tool.setup(prefix: Self.prefix) where setup.place != .terminal {

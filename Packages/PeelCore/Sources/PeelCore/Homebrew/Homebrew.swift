@@ -909,14 +909,60 @@ public enum Homebrew {
     /// `PATH`, so `which brew` would find nothing. Taking the prefix from the environment would let anything that
     /// can set `HOMEBREW_PREFIX` choose which program Peel runs.
     public static var executableURL: URL? {
-        standIn ?? executable(choosing: HomebrewChoice())
+        standIn ?? brew(HomebrewChoice().reading()).executable
     }
 
-    static func executable(choosing choice: HomebrewChoice, usualPlaces: [URL] = Homebrew.usualPlaces) -> URL? {
-        switch choice.reading() {
-        case .nothingChosen: executable(chosen: nil, usualPlaces: usualPlaces)
-        case .chosen(let brew): executable(chosen: brew, usualPlaces: usualPlaces)
-        case .unreadable: nil
+    /// Which `brew` Peel runs, or why it runs none.
+    public struct BrewToRun: Sendable, Equatable {
+        public var executable: URL?
+        /// The `brew` chosen in Settings when it can't be run, in which case Peel runs none.
+        public var unrunnableChoice: HomebrewChoice.Unrunnable?
+        /// A `brew` where Homebrew installs itself that another account owns or anyone can change.
+        public var refused: HomebrewChoice.Unrunnable?
+
+        /// Whether a Homebrew is on this Mac that Peel doesn't run, so nothing is known of what it installed.
+        public var isNotRun: Bool { unrunnableChoice != nil || refused != nil }
+    }
+
+    /// Holds no thread of whoever asks while a network disk does not answer. Nil only for a task canceled meanwhile.
+    public static func brewToRun() async -> BrewToRun? {
+        if let standIn { return BrewToRun(executable: standIn) }
+        let reading = HomebrewChoice().reading()
+        let brews = switch reading {
+        case .nothingChosen: usualPlaces
+        case .chosen(let brew): [brew]
+        case .unreadable: [URL]()
+        }
+        var refusals: [URL: HomebrewChoice.Refusal] = [:]
+        for brew in brews { refusals[brew] = await HomebrewChoice.awaitedRefusal(of: brew) }
+        return Task.isCancelled ? nil : brew(reading) { refusals[$0] }
+    }
+
+    /// For whoever can't wait: a `brew` on a network disk counts as one that runs, since asking may take forever.
+    public static func brewAtOnce() -> BrewToRun {
+        if let standIn { return BrewToRun(executable: standIn) }
+        return brew(HomebrewChoice().reading()) { $0.networkDisk == nil ? HomebrewChoice.refusal(of: $0) : nil }
+    }
+
+    /// A `brew` in a usual place runs by the rule a chosen one does: this account's or root's, and nobody else can
+    /// change it, since its code runs as this account whenever Peel asks Homebrew something.
+    static func brew(
+        _ choice: HomebrewChoice.Reading, usualPlaces: [URL] = Homebrew.usualPlaces,
+        refusal: (URL) -> HomebrewChoice.Refusal? = { HomebrewChoice.refusal(of: $0) }
+    ) -> BrewToRun {
+        switch choice {
+        case .unreadable:
+            return BrewToRun(unrunnableChoice: HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable))
+        case .chosen(let brew):
+            guard let why = refusal(brew) else { return BrewToRun(executable: brew) }
+            return BrewToRun(unrunnableChoice: HomebrewChoice.Unrunnable(brew: brew, refusal: why))
+        case .nothingChosen:
+            let looked = usualPlaces.map { (brew: $0, why: refusal($0)) }
+            if let runs = looked.first(where: { $0.why == nil }) { return BrewToRun(executable: runs.brew) }
+            // A place with no `brew` in it is no Homebrew.
+            return BrewToRun(refused: looked.first { $0.why != .notAProgram }.flatMap { brew, why in
+                why.map { HomebrewChoice.Unrunnable(brew: brew, refusal: $0) }
+            })
         }
     }
 
@@ -931,7 +977,8 @@ public enum Homebrew {
     /// Whether Peel leaves Homebrew's upgrades and uninstalls to Terminal: they would run with Peel's App Management,
     /// and any program of the account can write which `brew` was chosen in Settings.
     public static var leavesChangesToTerminal: Bool {
-        leavesChangesToTerminal(running: executableURL)
+        // The choice says so without its disk being asked, since Peel runs no other `brew` in its place.
+        standIn == nil && leavesChangesToTerminal(running: HomebrewChoice().load())
     }
 
     static func leavesChangesToTerminal(running executable: URL?) -> Bool {
@@ -969,13 +1016,6 @@ public enum Homebrew {
         let isTheOnlyOne = places.contains(path)
             && !places.contains { $0 != path && FileManager.default.isExecutableFile(atPath: $0) }
         return isTheOnlyOne ? "brew" : path.wordForTheShell
-    }
-
-    /// A `brew` in a usual place runs by the rule a chosen one does: this account's or root's, and nobody else can
-    /// change it, since its code runs as this account whenever Peel asks Homebrew something.
-    static func executable(chosen: URL?, usualPlaces: [URL] = Homebrew.usualPlaces, user: uid_t = getuid()) -> URL? {
-        if let chosen { return HomebrewChoice.refusal(of: chosen, user: user) == nil ? chosen : nil }
-        return usualPlaces.first { HomebrewChoice.refusal(of: $0, user: user) == nil }
     }
 
     /// The `brew` whose Caskroom holds the folder of the cask `token`, the chosen one before the usual ones.
@@ -1023,26 +1063,8 @@ public enum Homebrew {
     private static func prefixes(chosen: URL?, root: URL) -> [URL] {
         let prefix = { (brew: URL) in brew.deletingLastPathComponent().deletingLastPathComponent() }
         if let standIn { return [prefix(standIn)] }
-        return [chosen.map(prefix)].compactMap(\.self)
+        return [chosen.map(prefix)].compactMap(\.self).filter { !$0.leadsToASilentDiskNow }
             + usualPrefixes.map { root.appending(path: $0, directoryHint: .isDirectory) }
-    }
-
-    /// The `brew` in a usual place that Peel won't run, and why, when none was chosen and none there can run.
-    public static func refusedInAUsualPlace() -> HomebrewChoice.Unrunnable? {
-        refusedInAUsualPlace(chosen: HomebrewChoice().load(), usualPlaces: usualPlaces)
-    }
-
-    static func refusedInAUsualPlace(
-        chosen: URL?, usualPlaces: [URL], user: uid_t = getuid()
-    ) -> HomebrewChoice.Unrunnable? {
-        guard chosen == nil, executable(chosen: nil, usualPlaces: usualPlaces, user: user) == nil else { return nil }
-        return usualPlaces.lazy.compactMap { brew in
-            guard let refusal = HomebrewChoice.refusal(of: brew, user: user) else { return nil }
-            return switch refusal {
-            case .ownedByAnotherAccount, .writableByEveryone: HomebrewChoice.Unrunnable(brew: brew, refusal: refusal)
-            case .notBrew, .notAProgram, .unreadable: nil
-            }
-        }.first
     }
 
     /// What `brew.sh` has answered on its own, without Ruby, each answer a `bin/brew` of its own. A reading of Homebrew
@@ -1166,6 +1188,11 @@ public enum Homebrew {
         return isThere && !isFolder.boolValue ? file : nil
     }
 
+    @concurrent
+    public static func settingsPlaces(prefix: URL?) async -> (unreadFile: URL?, folders: [URL]) {
+        prefix.map { (unreadSettingsFile(prefix: $0), settingsFolders(prefix: $0)) } ?? (nil, [])
+    }
+
     static let systemSettingsFile = URL(filePath: "/etc/homebrew/brew.env")
 
     /// The `brew.env` files `bin/brew` reads when Peel runs it, with the person's in the folder it names for Peel.
@@ -1274,11 +1301,15 @@ public enum Homebrew {
         home: URL, system: URL, asking ask: (_ arguments: [String]) async -> String?
     ) async -> Date? {
         guard let repository = await ask(["--repository"]).flatMap(folder(answering:)) else { return nil }
-        guard let cache = await ask(["--cache"]).flatMap(folder(answering:)),
-              let prefix = await ask(["--prefix"]).flatMap(folder(answering:))
-        else { return lastUpdateCheck(inRepository: repository) }
-        let files = settingsFiles(system: system, prefix: prefix, home: home)
-        return lastUpdateCheck(inRepository: repository, cache: cache, readsTheTaps: readsTheTaps(settingsIn: files))
+        let cache = await ask(["--cache"]).flatMap(folder(answering:))
+        let prefix = await ask(["--prefix"]).flatMap(folder(answering:))
+        return await SlowRead.answer(onTheDiskOf: repository) {
+            guard let cache, let prefix else { return lastUpdateCheck(inRepository: repository) }
+            let files = settingsFiles(system: system, prefix: prefix, home: home)
+            return lastUpdateCheck(
+                inRepository: repository, cache: cache, readsTheTaps: readsTheTaps(settingsIn: files)
+            )
+        } ?? nil
     }
 
     static func lastUpdateCheck(inRepository repository: URL, cache: URL, readsTheTaps: Bool) -> Date? {
@@ -1312,7 +1343,8 @@ public enum Homebrew {
     /// where there is one Peel won't run or the Cellar can't be asked or listed: then they aren't known.
     @concurrent
     public static func installedFormulae(asking answers: Answers = Answers()) async -> Set<String>? {
-        guard executableURL != nil else { return refusedInAUsualPlace() == nil ? [] : nil }
+        guard let brew = await brewToRun() else { return nil }
+        guard brew.executable != nil else { return brew.refused == nil ? [] : nil }
         guard let cellar = await cellar(asking: answers) else { return nil }
         return formulae(inCellar: cellar)
     }

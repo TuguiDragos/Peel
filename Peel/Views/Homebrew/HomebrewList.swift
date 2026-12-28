@@ -142,8 +142,8 @@ struct HomebrewList: View {
         .announcesScan(
             homebrew.isScanning,
             found: homebrew.summary,
-            couldNotLook: homebrew.unrunnableChoice != nil ? "Peel Can’t Run the `brew` You Chose"
-                : homebrew.refusedBrew != nil ? "Peel Doesn’t Run This Homebrew"
+            couldNotLook: homebrew.brew.unrunnableChoice != nil ? "Peel Can’t Run the `brew` You Chose"
+                : homebrew.brew.refused != nil ? "Peel Doesn’t Run This Homebrew"
                 : !homebrew.isInstalled ? "Homebrew Isn’t Installed"
                 : !homebrew.needsDefinitions ? nil
                 : homebrew.whyItCantChange(isAdministrator: helper.isAdministrator)?.title ?? "Homebrew Has to Update First",
@@ -721,7 +721,7 @@ struct HomebrewList: View {
 
     @ViewBuilder
     private func placeholder(_ shown: [HomebrewPackage]) -> some View {
-        if let chosen = homebrew.unrunnableChoice {
+        if let chosen = homebrew.brew.unrunnableChoice {
             ContentUnavailableView {
                 Label("Peel Can’t Run the `brew` You Chose", systemImage: "mug")
             } description: {
@@ -734,7 +734,7 @@ struct HomebrewList: View {
             } actions: {
                 Button("Open Peel Settings") { SettingsPane.general.open(with: openSettings) }
             }
-        } else if let refused = homebrew.refusedBrew {
+        } else if let refused = homebrew.brew.refused {
             ContentUnavailableView {
                 Label("Peel Doesn’t Run This Homebrew", systemImage: "mug")
             } description: {

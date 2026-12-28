@@ -26,6 +26,7 @@ final class HomebrewLibrary {
     @ObservationIgnored private let readExclusions: () -> Exclusions
     @ObservationIgnored private let deletions: HomebrewDeletionLog
     @ObservationIgnored private let appManagementKept: (_ app: String) -> Void
+    @ObservationIgnored private let lookingForBrew: () async -> Homebrew.BrewToRun?
     private let updateChecks: UpdateChecks
 
     init(
@@ -34,9 +35,11 @@ final class HomebrewLibrary {
         exclusions: @escaping () -> Exclusions = { ExclusionsStore.shared.exclusions },
         deletions: HomebrewDeletionLog = HomebrewDeletionLog(),
         defaults: UserDefaults = PeelPreferences.store,
-        appManagementKept: @escaping (_ app: String) -> Void = { _ in }
+        appManagementKept: @escaping (_ app: String) -> Void = { _ in },
+        lookingForBrew: @escaping () async -> Homebrew.BrewToRun? = Homebrew.brewToRun
     ) {
         self.appManagementKept = appManagementKept
+        self.lookingForBrew = lookingForBrew
         self.appsOfCask = appsOfCask
         self.ownProgram = ownProgram
         readExclusions = exclusions
@@ -124,14 +127,10 @@ final class HomebrewLibrary {
         }
     }
 
-    /// The `brew` Peel runs, checked again on every refresh, so Homebrew installed while Peel is open is found
-    /// without a relaunch.
-    private(set) var executable = Homebrew.executableURL
-    var isInstalled: Bool { executable != nil }
-    /// The `brew` chosen in Settings when it can no longer be run, in which case Peel runs none.
-    private(set) var unrunnableChoice = HomebrewChoice().unrunnable()
-    /// A `brew` where Homebrew installs itself that another account owns or anyone can change, which Peel doesn't run.
-    private(set) var refusedBrew = Homebrew.refusedInAUsualPlace()
+    /// Looked for again on every refresh, so Homebrew installed while Peel is open is found without a relaunch.
+    private(set) var brew = Homebrew.brewAtOnce()
+    @ObservationIgnored private var looksForBrew = OverlappingChecks()
+    var isInstalled: Bool { brew.executable != nil }
     /// How the last reading failed, which is not the same as nothing being installed.
     private(set) var couldNotRead: Homebrew.CommandFailure?
     private(set) var packages: [HomebrewPackage]?
@@ -184,12 +183,8 @@ final class HomebrewLibrary {
     }
 
     var knowsItsOwnApps: Bool {
-        Self.knowsItsOwnApps(isInstalled: isInstalled, hasAnswered: hasAnswered, isNotRun: isNotRun)
+        Self.knowsItsOwnApps(isInstalled: isInstalled, hasAnswered: hasAnswered, isNotRun: brew.isNotRun)
     }
-
-    /// Whether a Homebrew is on this Mac that Peel doesn't run: the `brew` chosen in Settings can't be run, or one
-    /// where Homebrew installs itself is refused. Peel then knows nothing of what that Homebrew installed.
-    var isNotRun: Bool { unrunnableChoice != nil || refusedBrew != nil }
 
     /// Whether Homebrew's packages say of every app whether Homebrew installed it: with no Homebrew, or once it
     /// answered, and never while there is one Peel doesn't run.
@@ -440,17 +435,24 @@ final class HomebrewLibrary {
         return (packages ?? []).count { $0.kind == kind }
     }
 
-    /// Reads again whether Homebrew is installed, which the sidebar's default for the Homebrew page follows.
-    func checkInstalled() {
-        executable = Homebrew.executableURL
-        unrunnableChoice = HomebrewChoice().unrunnable()
-        refusedBrew = Homebrew.refusedInAUsualPlace()
+    /// Looks again for the `brew` Peel runs, which the sidebar's default for the Homebrew page follows, and reads the
+    /// packages once one runs that did not.
+    func checkInstalled() async {
+        let ran = isInstalled
+        await lookForBrew()
+        if isInstalled, !ran { await refresh() }
+    }
+
+    private func lookForBrew() async {
+        let look = looksForBrew.start()
+        guard let found = await lookingForBrew(), looksForBrew.mayShow(look), found != brew else { return }
+        brew = found
     }
 
     /// Whether the sidebar shows the Homebrew page by default: also while Peel won't run the `brew` it found, so the
     /// page can say why.
     var isOnThisMac: Bool {
-        isInstalled || isNotRun
+        isInstalled || brew.isNotRun
     }
 
     /// When Homebrew last checked for new versions, from the folders the last reading asked about, so looking starts
@@ -475,21 +477,20 @@ final class HomebrewLibrary {
         // What Homebrew says in the middle of a change is only halfway, and the change's own end reads it again: an
         // upgrade takes the old app away and names its folder `<version>.upgrading` while it unpacks the new one.
         guard !isChangingHomebrew else { return }
-        executable = Homebrew.executableURL
-        unrunnableChoice = HomebrewChoice().unrunnable()
-        refusedBrew = Homebrew.refusedInAUsualPlace()
-        guard isInstalled else {
-            forgetHomebrew()
-            return
-        }
+        if !isInstalled { await lookForBrew() }
+        guard isInstalled else { return forgetHomebrew() }
         let answers = Homebrew.Answers()
         self.answers = answers
-        guard let (checked, reading) = await scanRun.run({
+        let answer = await scanRun.run { () -> (Date?, Reading?, SettingsPlaces)? in
+            await self.lookForBrew()
+            guard self.isInstalled else { return nil }
             let checked = await Homebrew.lastUpdateCheck(asking: answers)
-            return (checked, await self.read(includingReclaimable: includingReclaimable, asking: answers))
-        }),
-              isInstalled
-        else { return }
+            let reading = await self.read(includingReclaimable: includingReclaimable, asking: answers)
+            let found = reading.map { $0.installation } ?? self.installation
+            return (checked, reading, await Homebrew.settingsPlaces(prefix: found?.prefix))
+        }
+        guard let answer else { return }
+        guard isInstalled, let (checked, reading, places) = answer else { return forgetHomebrew() }
         if includingReclaimable { askedWhatCleanUpDeletes = true }
         let checkedBefore = checkedForUpdates
         checkedForUpdates = checked
@@ -497,7 +498,7 @@ final class HomebrewLibrary {
             needsDefinitions = true
             hasAnswered = false
             packages = packages ?? []
-            describeTheBrewItRuns(installation)
+            describeTheBrewItRuns(places)
             return
         }
         // A failed reading is shown on the page, not stored in `result`, which would open a sheet the next time
@@ -517,7 +518,7 @@ final class HomebrewLibrary {
             couldNotRead = error
         }
         self.installation = found
-        describeTheBrewItRuns(found)
+        describeTheBrewItRuns(places)
         // Keeps the last figure when this reading brought none and the packages are the same: one that was right a
         // moment ago beats none.
         if let preview {
@@ -546,15 +547,16 @@ final class HomebrewLibrary {
     }
 
     /// What Peel says of the `brew` it runs, which holds whether or not its packages could be read.
-    private func describeTheBrewItRuns(_ installation: HomebrewInstallation?) {
+    private func describeTheBrewItRuns(_ places: SettingsPlaces) {
         leavesChangesToTerminal = Homebrew.leavesChangesToTerminal
-        wordForTerminal = Homebrew.wordForTerminal
-        unreadSettingsFile = installation.flatMap { Homebrew.unreadSettingsFile(prefix: $0.prefix) }
-        settingsFolders = installation.map { Homebrew.settingsFolders(prefix: $0.prefix) } ?? []
+        wordForTerminal = Homebrew.wordForTerminal(running: brew.executable)
+        (unreadSettingsFile, settingsFolders) = places
     }
 
     /// Reads the `brew` the person just chose, keeping nothing the other one said, as when Homebrew leaves the Mac.
     func readAnotherBrew() async {
+        looksForBrew.changeEnds()
+        brew = Homebrew.brewAtOnce()
         forgetHomebrew()
         await refresh(includingReclaimable: true)
         // A reading loads the known casks again only when Homebrew's last check moved, and one that never checked has
@@ -581,13 +583,14 @@ final class HomebrewLibrary {
         }
     }
 
+    private typealias Reading = (
+        installation: HomebrewInstallation?, packages: Result<[HomebrewPackage], Homebrew.CommandFailure>,
+        preview: Homebrew.CleanupPreview?, overrides: Homebrew.Overrides?
+    )
+    private typealias SettingsPlaces = (unreadFile: URL?, folders: [URL])
+
     /// Nil while Homebrew has no local definitions to read, as when `brew update` has never run.
-    private func read(
-        includingReclaimable: Bool, asking answers: Homebrew.Answers
-    ) async -> (
-        HomebrewInstallation?, Result<[HomebrewPackage], Homebrew.CommandFailure>, Homebrew.CleanupPreview?,
-        Homebrew.Overrides?
-    )? {
+    private func read(includingReclaimable: Bool, asking answers: Homebrew.Answers) async -> Reading? {
         // The installation is read first: whose Homebrew this is needs no definitions, and it says how to read the
         // figures that follow.
         let found = await Homebrew.installation(asking: answers)

@@ -274661,6 +274661,7 @@
         }
       }
     },
+    "The disk that holds the Homebrew you chose did not answer, so Peel cannot tell whether that one installed this copy. Connect that disk again or use the usual places, under Homebrew above." : {},
     "The disk there did not answer." : {
       "localizations" : {
         "cs" : {

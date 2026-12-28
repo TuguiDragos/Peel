@@ -27,13 +27,14 @@ struct SelfUninstallHoldTests {
         #expect(hold(isAdministrator: false) == .helperGoesFirst)
         #expect(hold(helper: .notRegistered, isAdministrator: false) == nil)
         #expect(hold(way: nil) == .notLookedYet)
-        #expect(hold(way: .notKnown) == .homebrewNotKnown)
+        #expect(hold(way: .notKnown(.diskDidNotAnswer)) == .homebrewNotKnown(.diskDidNotAnswer))
         #expect(hold(appsAreRead: false) == .appsNotRead)
     }
 
     @Test func whatNothingElseCanEndIsSaidFirst() {
         let all = hold(
-            everyMove: .historyUnreadable, block: .excluded, helper: nil, way: .notKnown, appsAreRead: false
+            everyMove: .historyUnreadable, block: .excluded, helper: nil, way: .notKnown(.unreadable),
+            appsAreRead: false
         )
         #expect(all == .everyMove(.historyUnreadable))
         #expect(hold(block: .excluded, helper: nil, appsAreRead: false) == .block(.excluded))

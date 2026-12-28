@@ -279,7 +279,7 @@ struct PeelApp: App {
             Task { await history.checkReadability() }
             stats.reload()
             Task { await history.readAgainIfInUse() }
-            homebrew.checkInstalled()
+            Task { await homebrew.checkInstalled() }
             Task { await followHomebrewsChecks() }
             // Home's checks run again whatever page is showing: permissions change in System Settings, and the
             // badge on Home in the sidebar shows a missing one. They read the helper's status again too.

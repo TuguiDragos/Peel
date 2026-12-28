@@ -491,7 +491,7 @@ struct TerminalLibrariesTests {
         #expect(!library.wasRefused)
     }
 
-    @Test func aToolIsInstalledThoughPeelWontRunTheBrewThatInstalledIt() throws {
+    @Test func aToolIsInstalledThoughPeelWontRunTheBrewThatInstalledIt() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }
         let prefix = home.appending(path: "homebrew", directoryHint: .isDirectory)
@@ -504,10 +504,10 @@ struct TerminalLibrariesTests {
             brew: prefix.appending(path: "bin/brew"), refusal: .ownedByAnotherAccount(owner: nil)
         )
 
-        #expect(TerminalToolLibrary.installed(prefix: nil, refused: refused, unrunnable: nil).contains(tool))
-        #expect(TerminalToolLibrary.installed(prefix: nil, refused: nil, unrunnable: refused).contains(tool))
-        #expect(TerminalToolLibrary.installed(prefix: prefix, refused: nil, unrunnable: nil).contains(tool))
-        #expect(TerminalToolLibrary.installed(prefix: nil, refused: nil, unrunnable: nil).isEmpty)
+        #expect(await TerminalToolLibrary.installed(for: .init(refused: refused)).contains(tool))
+        #expect(await TerminalToolLibrary.installed(for: .init(unrunnable: refused)).contains(tool))
+        #expect(await TerminalToolLibrary.installed(for: .init(prefix: prefix)).contains(tool))
+        #expect(await TerminalToolLibrary.installed(for: .init()).isEmpty)
     }
 
     @Test func aToolsLinesNameTheFolderOfTheBrewPeelWontRun() {
@@ -517,7 +517,7 @@ struct TerminalLibrariesTests {
         let running = URL(filePath: "/org.example/other/", directoryHint: .isDirectory)
         typealias Brew = HomebrewChoice.Unrunnable
         func folder(_ prefix: URL?, _ refused: Brew?, _ unrunnable: Brew?) -> String? {
-            TerminalToolLibrary.State(prefix: prefix, installed: [], unrunnable: unrunnable, refused: refused)
+            TerminalToolLibrary.State(prefix: prefix, unrunnable: unrunnable, refused: refused)
                 .folder?.path(percentEncoded: false)
         }
 

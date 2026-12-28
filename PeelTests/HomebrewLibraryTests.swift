@@ -2,6 +2,7 @@ import Foundation
 import Observation
 @testable import Peel
 @testable import PeelCore
+import Synchronization
 import Testing
 
 @Suite(.serialized) struct HomebrewLibraryTests {
@@ -208,6 +209,61 @@ import Testing
         let homebrew = HomebrewLibrary(exclusions: { Exclusions(paths: [URL(filePath: "/Applications/Kept.app")]) })
 
         #expect(homebrew.forgettable([kept, gone]).map(\.name) == ["gone"])
+    }
+
+    @Test func aBrewOnASilentDiskIsNotAskedAtTheStartAndIsReadOnceItsDiskAnswers() async throws {
+        let brew = try StandInBrew()
+        defer { brew.goAway() }
+        let choice = brew.folder.appending(path: "homebrew.json")
+        try JSONEncoder().encode(brew.url.path(percentEncoded: false)).write(to: choice)
+        let disk = MountTable.Mount(
+            place: ("/private" + brew.folder.path(percentEncoded: false)).split(separator: "/").map(String.init),
+            isTheAutomounters: false, isOnTheNetwork: true
+        )
+        let isSilent = Mutex(true)
+
+        await HomebrewChoice.$standIn.withValue(choice) {
+            await MountTable.$alsoMounted.withValue([disk]) {
+                await SlowRead.$isSilent.withValue({ $0 == disk.path && isSilent.withLock { $0 } }) {
+                    let homebrew = HomebrewLibrary()
+                    #expect(homebrew.isInstalled && !homebrew.brew.isNotRun)
+
+                    await homebrew.refresh()
+                    #expect(homebrew.brew.unrunnableChoice?.refusal == .diskDidNotAnswer)
+                    #expect(homebrew.packages == nil && homebrew.isOnThisMac)
+
+                    isSilent.withLock { $0 = false }
+                    await homebrew.checkInstalled()
+                    #expect(homebrew.brew.executable == brew.url)
+                    #expect(homebrew.hasAnswered && homebrew.leavesChangesToTerminal)
+                }
+            }
+        }
+    }
+
+    @Test(.untilItIsAHang) func aLookThatOutlastsAnotherChoiceDoesNotBringTheOldBrewBack() async throws {
+        let brew = try StandInBrew()
+        defer { brew.goAway() }
+        let old = Homebrew.BrewToRun(executable: URL(filePath: "/org.example/old/bin/brew"))
+        let new = Homebrew.BrewToRun(executable: brew.url)
+        let (asked, ask) = AsyncStream<CheckedContinuation<Homebrew.BrewToRun?, Never>>.makeStream()
+        let homebrew = HomebrewLibrary(lookingForBrew: { await withCheckedContinuation { ask.yield($0) } })
+
+        await Homebrew.$standIn.withValue(brew.url) {
+            var looks = asked.makeAsyncIterator()
+            let before = Task { await homebrew.checkInstalled() }
+            let first = await looks.next()
+            let after = Task { await homebrew.readAnotherBrew() }
+            let second = await looks.next()
+
+            first?.resume(returning: old)
+            await before.value
+            #expect(homebrew.brew == new)
+
+            second?.resume(returning: new)
+            await after.value
+            #expect(homebrew.brew == new && homebrew.hasAnswered)
+        }
     }
 
     @Test func aBrewThatDoesNotAnswerIsAReadingThatFailed() async throws {

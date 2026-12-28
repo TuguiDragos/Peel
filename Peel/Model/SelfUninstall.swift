@@ -75,24 +75,28 @@ final class SelfUninstall {
         /// With the command of the Homebrew that installed this copy, which goes on listing it otherwise.
         case homebrew(command: String, takesThePeelCommand: Bool)
         case removePeel
-        /// The `brew` chosen in Settings can't be read, so a Homebrew Peel doesn't know may have installed this copy.
-        case notKnown
+        /// Peel can't look into the Homebrew chosen in Settings, which may have installed this copy.
+        case notKnown(HomebrewChoice.Refusal)
     }
 
     /// Reads who installed this copy from the disk, so no `brew` is run or waited for.
     @concurrent
     nonisolated static func wayOfThisCopy() async -> Way {
-        way(
-            origin: Homebrew.origin(of: Bundle.main.bundleURL),
-            isChoiceUnreadable: HomebrewChoice().reading() == .unreadable
-        )
+        let choice = await Homebrew.brewToRun()?.unrunnableChoice
+        return way(origin: Homebrew.origin(of: Bundle.main.bundleURL), unrunnable: choice?.refusal)
     }
 
     nonisolated static func way(
-        origin: Homebrew.Origin?, isChoiceUnreadable: Bool = false,
+        origin: Homebrew.Origin?, unrunnable: HomebrewChoice.Refusal? = nil,
         inTerminal word: (URL) -> String = Homebrew.wordForTerminal(running:)
     ) -> Way {
-        guard let origin else { return isChoiceUnreadable ? .notKnown : .removePeel }
+        guard let origin else {
+            return switch unrunnable {
+            case .unreadable?: .notKnown(.unreadable)
+            case .diskDidNotAnswer?: .notKnown(.diskDidNotAnswer)
+            default: .removePeel
+            }
+        }
         let link = origin.brew.deletingLastPathComponent().appending(path: "peel")
         return .homebrew(
             command: "\(word(origin.brew)) uninstall --zap --cask \(Homebrew.lastWord(naming: origin.token))",
@@ -110,7 +114,7 @@ final class SelfUninstall {
         }
         let way = await findingTheWay()
         let onlyAnAdministratorMovesTheTool = await Self.onlyAnAdministratorMovesTheTool()
-        guard looks.mayShow(look) else { return }
+        guard !Task.isCancelled, looks.mayShow(look) else { return }
         if blockAhead != block { blockAhead = block }
         if self.way != way { self.way = way }
         if self.onlyAnAdministratorMovesTheTool != onlyAnAdministratorMovesTheTool {
@@ -127,7 +131,7 @@ final class SelfUninstall {
         case helperNotKnown
         case helperChanging
         case helperGoesFirst
-        case homebrewNotKnown
+        case homebrewNotKnown(HomebrewChoice.Refusal)
         /// Until the apps are read, a file Peel shares with one of them would look like Peel's alone.
         case appsNotRead
     }
@@ -142,7 +146,7 @@ final class SelfUninstall {
         guard let status else { return .helperNotKnown }
         if isChangingTheHelper { return .helperChanging }
         if waitsForAnAdministrator(isAdministrator: isAdministrator, status: status) { return .helperGoesFirst }
-        if way == .notKnown { return .homebrewNotKnown }
+        if case .notKnown(let why) = way { return .homebrewNotKnown(why) }
         return appsAreRead ? nil : .appsNotRead
     }
 

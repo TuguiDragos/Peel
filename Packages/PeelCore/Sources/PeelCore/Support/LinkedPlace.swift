@@ -25,12 +25,13 @@ public struct LinkedPlace: Sendable, Hashable {
         self.url = url
         spelled = names[0].dropFirst(names[1].count).reduce(spelledLink) { $0.appending(path: $1) }
         self.link = URL(filePath: PathPattern.comparablePath(of: spelledLink), directoryHint: .notDirectory)
-        target = (try? FileManager.default.destinationOfSymbolicLink(atPath: PathPattern.comparablePath(of: link)))
-            .map { said in
-                said.hasPrefix("/")
-                    ? URL(filePath: said, directoryHint: .notDirectory)
-                    : link.deletingLastPathComponent().appending(path: said, directoryHint: .notDirectory).standardized
-            }
+        let said = isOnASilentDisk
+            ? nil : try? FileManager.default.destinationOfSymbolicLink(atPath: PathPattern.comparablePath(of: link))
+        target = said.map { said in
+            said.hasPrefix("/")
+                ? URL(filePath: said, directoryHint: .notDirectory)
+                : link.deletingLastPathComponent().appending(path: said, directoryHint: .notDirectory).standardized
+        }
     }
 
     static func places(among urls: [URL], home: URL) async -> [URL] {

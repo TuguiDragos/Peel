@@ -35,9 +35,11 @@ enum HomebrewData {
         return notes
     }
 
-    /// What `prefix/var` holds but the services' logs and Homebrew's own folder.
+    /// What `prefix/var` holds but the services' logs and Homebrew's own folder, or `prefix/var` itself while its disk
+    /// does not answer, for the scan to name it as not searched.
     static func folders(in prefix: URL) -> [URL] {
         let folder = prefix.appending(path: "var", directoryHint: .isDirectory)
+        guard !folder.leadsToASilentDiskNow else { return [folder] }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
         return names.filter { !["log", "homebrew"].contains($0) && !ProtectedData.isLeftByFinder($0) }.sorted()
             .map { folder.appending(path: $0) }

@@ -6,7 +6,7 @@ import PeelCore
 final class TerminalToolLibrary {
     struct State: Equatable {
         var prefix: URL?
-        var installed: Set<TerminalTool>
+        var installed: Set<TerminalTool> = []
         var unrunnable: HomebrewChoice.Unrunnable?
         var refused: HomebrewChoice.Unrunnable?
         /// The word that runs the Homebrew Peel runs in Terminal, for the commands the page gives.
@@ -37,14 +37,15 @@ final class TerminalToolLibrary {
     private var askingHomebrew: Task<Void, Never>?
 
     func refresh() async {
-        let executable = Homebrew.executableURL
-        let prefix = executable?.deletingLastPathComponent().deletingLastPathComponent()
-        let unrunnable = HomebrewChoice().unrunnable()
-        let refused = Homebrew.refusedInAUsualPlace()
-        state = State(
-            prefix: prefix, installed: Self.installed(prefix: prefix, refused: refused, unrunnable: unrunnable),
-            unrunnable: unrunnable, refused: refused, brew: Homebrew.wordForTerminal(running: executable)
+        guard let brew = await Homebrew.brewToRun() else { return }
+        let prefix = brew.executable?.deletingLastPathComponent().deletingLastPathComponent()
+        var found = State(
+            prefix: prefix, unrunnable: brew.unrunnableChoice, refused: brew.refused,
+            brew: Homebrew.wordForTerminal(running: brew.executable)
         )
+        found.installed = await Self.installed(for: found)
+        guard !Task.isCancelled else { return }
+        state = found
         guard let prefix else { return }
         if case .notAsked = asked {
             asked = .asking
@@ -56,12 +57,9 @@ final class TerminalToolLibrary {
         await askingHomebrew?.value
     }
 
-    static func installed(
-        prefix: URL?, refused: HomebrewChoice.Unrunnable?, unrunnable: HomebrewChoice.Unrunnable?
-    ) -> Set<TerminalTool> {
-        let state = State(prefix: prefix, installed: [], unrunnable: unrunnable, refused: refused)
+    static func installed(for state: State) async -> Set<TerminalTool> {
         guard let folder = state.folder else { return [] }
-        return Set(TerminalTool.allCases.filter { $0.isInstalled(prefix: folder) })
+        return await TerminalTool.installed(in: folder)
     }
 
     func availability(of tool: TerminalTool) -> TerminalTool.Availability? {

@@ -89,7 +89,7 @@ struct ToolSettings: Sendable {
     private static func homebrewCaches(home: URL, root: URL) -> [URL] {
         let chosen = HomebrewChoice(url: HomebrewChoice.url(inHome: home)).load()
             .map { $0.deletingLastPathComponent().deletingLastPathComponent() }
-        let prefixes = [chosen].compactMap(\.self)
+        let prefixes = [chosen].compactMap(\.self).filter { !$0.leadsToASilentDiskNow }
             + Homebrew.usualPrefixes.map { root.appending(path: $0, directoryHint: .isDirectory) }
         let ownFolders = [".homebrew", ".config/homebrew"].map { home.appending(path: $0, directoryHint: .isDirectory) }
         let system = root.appending(path: "etc/homebrew/brew.env")

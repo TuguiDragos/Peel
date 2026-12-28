@@ -29,6 +29,7 @@ struct SettingsTextTests {
         #expect(GeneralSettingsView.cannotOfferLeftovers.key == "So Peel cannot offer to remove what an app left behind.")
         #expect(GeneralSettingsView.cannotWarnDiskFull.key == "So Peel cannot warn you when the disk is almost full.")
         #expect(GeneralSettingsView.homebrewNotKnown.key == "Peel cannot read which Homebrew you chose, so it cannot tell whether that one installed this copy. Choose it again or use the usual places, under Homebrew above.")
+        #expect(GeneralSettingsView.homebrewsDiskDidNotAnswer.key == "The disk that holds the Homebrew you chose did not answer, so Peel cannot tell whether that one installed this copy. Connect that disk again or use the usual places, under Homebrew above.")
         #expect(GeneralSettingsView.readingTheExclusions.key == "Reading your exclusions…")
         #expect(GeneralSettingsView.readingTheApps.key == "Reading your apps…")
         #expect(GeneralSettingsView.waitingForTheHelper.key == "Waiting for the helper…")

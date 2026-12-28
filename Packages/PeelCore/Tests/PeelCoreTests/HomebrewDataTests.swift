@@ -107,6 +107,25 @@ import Testing
         #expect(HomebrewData.prefixes(home: home, root: root).map(\.lastPathComponent) == ["local", "homebrew"])
     }
 
+    @Test func namesTheFolderOfAHomebrewWhoseDiskDoesNotAnswerRatherThanLookInside() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("nas/brew/var/postgres/base")
+        let choice = HomebrewChoice(url: HomebrewChoice.url(inHome: home))
+        #expect(choice.save(directory.url.appending(path: "nas/brew/bin/brew")) == nil)
+        let scan = {
+            await SpaceInventory.scan(
+                home: home, root: directory.url.appending(path: "root"), minimumSize: 0, measure: LeftoverScanner.walk,
+                simctlRuntimeHelp: { nil }
+            )
+        }
+
+        let silent = await UnansweringDisk.mounted(at: [directory.url.appending(path: "nas")], scan)
+        #expect(silent.keptElsewhere.filter(\.isOnASilentDisk).map(\.url.lastPathComponent) == ["var"])
+        let data = await scan().items.first { $0.id == "homebrew-data" }
+        #expect(data?.urls.map(\.lastPathComponent) == ["postgres"])
+    }
+
     @Test func notesEachHomebrewsFoldersByItsOwnFormulas() throws {
         let directory = try TemporaryDirectory()
         try directory.file("one/var/mysql/ibdata1")

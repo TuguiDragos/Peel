@@ -76,6 +76,12 @@ enum SlowRead {
         return await answer.wait(budget, runningOut: { noteSilence(of: place) })
     }
 
+    /// The same about what is at `url`, read at once on a disk of the Mac's own, which never falls silent.
+    static func answer<T: Sendable>(onTheDiskOf url: URL, _ read: @escaping @Sendable () -> T) async -> T? {
+        guard url.networkDisk != nil else { return read() }
+        return await answer(about: PathPattern.comparablePath(of: url), read)
+    }
+
     /// For whoever cannot wait on a task: it holds its thread for `budget` at most.
     static func answersNow<T: Sendable>(
         about places: [String], within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable (String) -> T

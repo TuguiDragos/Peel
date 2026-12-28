@@ -52,9 +52,11 @@ struct SelfUninstallWayTests {
         ))
     }
 
-    @Test func aCopyNoHomebrewInstalledIsRemovedWithRemovePeelOnceTheChoiceOfOneCanBeRead() {
+    @Test func aCopyNoHomebrewInstalledIsRemovedWithRemovePeelOnceTheChosenOneCanBeLookedInto() {
         #expect(SelfUninstall.way(origin: nil) == .removePeel)
-        #expect(SelfUninstall.way(origin: nil, isChoiceUnreadable: true) == .notKnown)
+        #expect(SelfUninstall.way(origin: nil, unrunnable: .notAProgram) == .removePeel)
+        #expect(SelfUninstall.way(origin: nil, unrunnable: .unreadable) == .notKnown(.unreadable))
+        #expect(SelfUninstall.way(origin: nil, unrunnable: .diskDidNotAnswer) == .notKnown(.diskDidNotAnswer))
     }
 
     @Test func theButtonWaitsInSilenceForTheFirstLookAndThenGivesWayToTheCommand() async throws {

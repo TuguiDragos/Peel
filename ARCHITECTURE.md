@@ -549,7 +549,8 @@ uninstall can happen without its question, once the person turned that question 
 - **The window asks no disk but the ones of macOS and of the home** (`OwnDisks`), and those only for the icon of a file
   that no scan drew ahead. Any other can be a network disk whose server is gone. What a row shows of a file there is
   read on a thread of that disk, with a time limit, and the icon of its kind stands until it comes. That icon is held
-  as pixels (`IconPixels`), since macOS reads one again for each size it draws.
+  as pixels (`IconPixels`), since macOS reads one again for each size it draws. A `brew` chosen on such a disk counts as
+  one that runs (`Homebrew.brewAtOnce`) until its disk answers, or does not in time (`Homebrew.brewToRun`).
 - **What cannot be read is unknown, never empty or 0:** a size that could not be measured, a list a tool did not
   give, an answer that did not come, and whether an item is still in the Trash when macOS will not let Peel look
   (`TrashedItem.standing`). Each is kept as not known, shown as such, never selected for the person, and never

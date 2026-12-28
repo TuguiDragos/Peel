@@ -257,6 +257,7 @@ struct GeneralSettingsView: View {
     static let readingTheApps: LocalizedStringResource = "Reading your apps…"
     static let waitingForTheHelper: LocalizedStringResource = "Waiting for the helper…"
     static let homebrewNotKnown: LocalizedStringResource = "Peel cannot read which Homebrew you chose, so it cannot tell whether that one installed this copy. Choose it again or use the usual places, under Homebrew above."
+    static let homebrewsDiskDidNotAnswer: LocalizedStringResource = "The disk that holds the Homebrew you chose did not answer, so Peel cannot tell whether that one installed this copy. Connect that disk again or use the usual places, under Homebrew above."
 
     static func linkBreaksIfPeelMoves(_ path: String) -> LocalizedStringResource {
         "The link points at Peel where it is now, \(path), so it breaks if Peel moves."
@@ -770,14 +771,11 @@ extension GeneralSettingsView {
     /// What this page and the exclusions can change of the answer Remove Peel goes by.
     private struct WhatKeepsPeel: Equatable {
         let exclusions: Int
-        let brew: URL?
-        let choice: HomebrewChoice.Unrunnable?
+        let brew: Homebrew.BrewToRun
     }
 
     private var whatKeepsPeel: WhatKeepsPeel {
-        WhatKeepsPeel(
-            exclusions: exclusions.revision, brew: homebrew.executable, choice: homebrew.unrunnableChoice
-        )
+        WhatKeepsPeel(exclusions: exclusions.revision, brew: homebrew.brew)
     }
 
     private var isConfirmingSelfRemoval: Binding<Bool> {
@@ -832,7 +830,8 @@ extension GeneralSettingsView {
         case .helperNotKnown: SelfUninstall.helperNotKnownYet
         case .helperChanging: String(localized: Self.waitingForTheHelper)
         case .helperGoesFirst: SelfUninstall.helperGoesFirst
-        case .homebrewNotKnown: String(localized: Self.homebrewNotKnown)
+        case .homebrewNotKnown(let why):
+            String(localized: why == .diskDidNotAnswer ? Self.homebrewsDiskDidNotAnswer : Self.homebrewNotKnown)
         case .appsNotRead: String(localized: Self.readingTheApps)
         case .notLookedYet: String(localized: "Checking…")
         }

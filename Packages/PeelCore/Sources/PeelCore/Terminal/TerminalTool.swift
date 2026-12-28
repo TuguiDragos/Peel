@@ -127,6 +127,11 @@ public enum TerminalTool: CaseIterable, Sendable {
         }
     }
 
+    /// The tools installed in the Homebrew at `prefix`, none when its disk does not answer.
+    public static func installed(in prefix: URL) async -> Set<TerminalTool> {
+        await SlowRead.answer(onTheDiskOf: prefix) { Set(allCases.filter { $0.isInstalled(prefix: prefix) }) } ?? []
+    }
+
     public func isInstalled(prefix: URL) -> Bool {
         formulae.allSatisfy {
             FileManager.default.fileExists(atPath: prefix.appending(path: "opt/\($0)").path(percentEncoded: false))

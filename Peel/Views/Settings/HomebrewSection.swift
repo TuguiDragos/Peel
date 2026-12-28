@@ -15,10 +15,10 @@ struct HomebrewSection: View {
     @State private var whyNotSaved: FileProblem?
 
     var body: some View {
-        let unrunnable = homebrew.unrunnableChoice
-        let refused = homebrew.refusedBrew
+        let unrunnable = homebrew.brew.unrunnableChoice
+        let refused = homebrew.brew.refused
         let isUnreadable = unrunnable?.refusal == .unreadable
-        let brew = unrunnable?.brew ?? refused?.brew ?? homebrew.executable
+        let brew = unrunnable?.brew ?? refused?.brew ?? homebrew.brew.executable
         Section {
             LabeledContent {
                 HStack(spacing: 8) {
@@ -59,11 +59,10 @@ struct HomebrewSection: View {
             titled("Homebrew", Self.note)
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.item]) { result in
-            guard let url = (try? result.get()).map(HomebrewChoice.asChosen) else { return }
-            if let why = HomebrewChoice.refusal(of: url) {
-                refusal = why
-            } else {
-                confirming = url
+            guard let file = try? result.get() else { return }
+            Task {
+                let (brew, why) = await HomebrewChoice.judged(file)
+                (confirming, refusal) = (why == nil ? brew : nil, why)
             }
         }
         .fileDialogDefaultDirectory(URL(filePath: "/opt", directoryHint: .isDirectory))
@@ -95,8 +94,7 @@ struct HomebrewSection: View {
     private func use(_ brew: URL?) {
         whyNotSaved = HomebrewChoice().save(brew)
         choice = HomebrewChoice().load()
-        homebrew.checkInstalled()
-        Task { await homebrew.readAnotherBrew() }
+        Task.immediate { await homebrew.readAnotherBrew() }
     }
 }
 
@@ -108,6 +106,7 @@ extension HomebrewChoice.Refusal {
         case .notAProgram: "It isn’t a program Peel can run."
         case .ownedByAnotherAccount: "Another account owns this `brew`"
         case .writableByEveryone: "Anyone on this Mac can change it, so Peel won’t run it."
+        case .diskDidNotAnswer: "Its disk didn’t answer in time."
         case .unreadable: "Peel cannot read which `brew` you chose"
         }
     }
@@ -120,7 +119,7 @@ extension HomebrewChoice.Refusal {
         case .ownedByAnotherAccount(nil):
             "That account could change what Peel runs, so Peel runs only a `brew` that your account or the system owns."
         case .unreadable: "It runs none until you choose it again or use the usual places."
-        case .notBrew, .notAProgram, .writableByEveryone: nil
+        case .notBrew, .notAProgram, .writableByEveryone, .diskDidNotAnswer: nil
         }
     }
 

@@ -1,4 +1,4 @@
-public import Darwin
+import Darwin
 public import Foundation
 import PeelPrivileged
 
@@ -13,6 +13,7 @@ public struct HomebrewChoice: Sendable {
         /// Another account, `owner` by its short name when it has one, could change what it runs.
         case ownedByAnotherAccount(owner: String?)
         case writableByEveryone
+        case diskDidNotAnswer
         /// The file that says which `brew` was chosen is there and can't be read.
         case unreadable
     }
@@ -35,8 +36,11 @@ public struct HomebrewChoice: Sendable {
         self.url = url
     }
 
+    /// Where a test keeps a choice of its own, in place of this Mac's.
+    @TaskLocal static var standIn: URL?
+
     public static var defaultURL: URL {
-        url(inHome: .homeDirectory)
+        standIn ?? url(inHome: .homeDirectory)
     }
 
     static func url(inHome home: URL) -> URL {
@@ -61,14 +65,6 @@ public struct HomebrewChoice: Sendable {
         if case .chosen(let brew) = reading() { brew } else { nil }
     }
 
-    public func unrunnable() -> Unrunnable? {
-        switch reading() {
-        case .nothingChosen: nil
-        case .unreadable: Unrunnable(brew: nil, refusal: .unreadable)
-        case .chosen(let brew): Self.refusal(of: brew).map { Unrunnable(brew: brew, refusal: $0) }
-        }
-    }
-
     /// Keeps `brew` as the one to run, or forgets the choice when it is nil, and answers why it couldn't be saved, or
     /// nil once it is.
     @discardableResult
@@ -84,13 +80,16 @@ public struct HomebrewChoice: Sendable {
         }
     }
 
-    /// What was chosen when a file panel hands back `brew`. A panel shows the file a link leads to, so when a usual
-    /// place is a link to that very file, as `/usr/local/bin/brew` is to `/usr/local/Homebrew/bin/brew` on an Intel
-    /// Mac, the usual place was chosen.
-    public static func asChosen(_ brew: URL) -> URL {
-        asChosen(brew, usualPlaces: Homebrew.usualPlaces)
+    /// The `brew` the person chose in a file panel that hands back `file`, and why it can't be the one Peel runs.
+    public static func judged(_ file: URL) async -> (brew: URL, refusal: Refusal?) {
+        await SlowRead.answer(onTheDiskOf: file) {
+            let brew = asChosen(file, usualPlaces: Homebrew.usualPlaces)
+            return (brew, refusal(of: brew))
+        } ?? (file, .diskDidNotAnswer)
     }
 
+    /// A panel shows the file a link leads to, so when a usual place is a link to that very file, as
+    /// `/usr/local/bin/brew` is to `/usr/local/Homebrew/bin/brew` on an Intel Mac, the usual place was chosen.
     static func asChosen(_ brew: URL, usualPlaces: [URL]) -> URL {
         let file = brew.resolvingSymlinksInPath().path(percentEncoded: false)
         return usualPlaces.first { place in
@@ -98,9 +97,15 @@ public struct HomebrewChoice: Sendable {
         } ?? brew
     }
 
+    /// `refusal(of:)` for whoever must not wait for a network disk that fell silent.
+    static func awaitedRefusal(of brew: URL) async -> Refusal? {
+        await SlowRead.answer(onTheDiskOf: brew) { refusal(of: brew) } ?? .diskDidNotAnswer
+    }
+
     /// Why `brew` cannot be the one Peel runs, or nil. A link is followed, since the file it leads to is what runs.
-    public static func refusal(of brew: URL, user: uid_t = getuid()) -> Refusal? {
+    static func refusal(of brew: URL, user: uid_t = getuid()) -> Refusal? {
         guard brew.lastPathComponent == "brew" else { return .notBrew }
+        guard !brew.leadsToASilentDiskNow else { return .diskDidNotAnswer }
         let path = brew.path(percentEncoded: false)
         var info = stat()
         guard stat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, access(path, X_OK) == 0 else {

@@ -209,6 +209,18 @@ struct ToolSettingsTests {
         #expect(caches().isEmpty, "a value taken as written names no place")
     }
 
+    @Test func readsNoSettingsOfAHomebrewWhoseDiskDoesNotAnswer() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("nas/brew/etc/homebrew/brew.env", contents: Data("HOMEBREW_CACHE=/on/the/server\n".utf8))
+        let choice = HomebrewChoice(url: HomebrewChoice.url(inHome: home))
+        #expect(choice.save(directory.url.appending(path: "nas/brew/bin/brew")) == nil)
+        let caches = { ToolSettings(home: home, root: directory.url).homebrewCaches.map { Self.path($0) } }
+
+        #expect(UnansweringDisk.mounted(at: [directory.url.appending(path: "nas")], caches).isEmpty)
+        #expect(caches() == ["/on/the/server"])
+    }
+
     @Test func findsHomebrewsCacheInTheSettingsFolderItsOwnFilesName() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
