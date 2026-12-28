@@ -12,7 +12,8 @@ enum Busy {
     static let origin = ContinuousClock.now
 }
 
-/// Passes `content` whether the busy state shows, following `isBusy` on the `Busy` timing.
+/// Passes `content` whether the busy state shows, following `isBusy` on the `Busy` timing. `content` always draws
+/// something: SwiftUI runs no task of a view that draws nothing, so the timing would never start.
 struct BusyShown<Content: View>: View {
     let isBusy: Bool
     @ViewBuilder let content: (Bool) -> Content
@@ -28,6 +29,25 @@ struct BusyShown<Content: View>: View {
                     timeline.advance(to: ContinuousClock.now - Busy.origin)
                 }
             }
+    }
+}
+
+/// A small spinner right before `control` while `isBusy` holds, on the `Busy` timing.
+struct SpinnerBefore<Control: View>: View {
+    let isBusy: Bool
+    var spacing: CGFloat = 8
+    @ViewBuilder let control: Control
+
+    var body: some View {
+        BusyShown(isBusy: isBusy) { isShown in
+            HStack(spacing: spacing) {
+                if isShown {
+                    ProgressView().controlSize(.small).transition(.opacity)
+                }
+                control
+            }
+            .motion(.step, .movement, value: isShown)
+        }
     }
 }
 

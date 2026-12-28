@@ -528,18 +528,14 @@ struct HomebrewList: View {
                 SectionHeaderLine {
                     heading("Updates Available", Self.updatesNote)
                 } actions: {
-                    BusyShown(isBusy: homebrew.commandHomebrewRuns == .upgradeAll) { isShown in
-                        if isShown {
-                            ProgressView().controlSize(.small).transition(.opacity)
+                    SpinnerBefore(isBusy: homebrew.commandHomebrewRuns == .upgradeAll) {
+                        Button { upgradeAll?.perform() } label: {
+                            Text("Upgrade All")
+                                .minimumTarget()
                         }
-                    }
-                    .motion(.step, .movement, value: homebrew.commandHomebrewRuns == .upgradeAll)
-                    Button { upgradeAll?.perform() } label: {
-                        Text("Upgrade All")
-                            .minimumTarget()
-                    }
                         .buttonStyle(.borderless)
                         .disabled(upgradeAll?.isEnabled != true)
+                    }
                 }
             }
         }
@@ -567,19 +563,15 @@ struct HomebrewList: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } actions: {
-                    BusyShown(isBusy: !homebrew.casksBeingForgotten.isEmpty) { isShown in
-                        if isShown {
-                            ProgressView().controlSize(.small).transition(.opacity)
+                    SpinnerBefore(isBusy: !homebrew.casksBeingForgotten.isEmpty) {
+                        Button { forgetAll?.perform() } label: {
+                            Text("Forget All")
+                                .minimumTarget()
                         }
-                    }
-                    .motion(.step, .movement, value: homebrew.casksBeingForgotten.isEmpty)
-                    Button { forgetAll?.perform() } label: {
-                        Text("Forget All")
-                            .minimumTarget()
-                    }
                         .buttonStyle(.borderless)
                         .disabled(forgetAll?.isEnabled != true)
                         .help(Text(verbatim: history.holdingReason?.explanation ?? ""))
+                    }
                 }
             }
         }
@@ -1056,15 +1048,11 @@ private struct UpkeepRow<Trailing: View>: View {
                 InfoNote(name: String(localized: upkeep.title), detail: detail)
             }
             Spacer(minLength: 8)
-            BusyShown(isBusy: isRunning) { isShown in
-                if isShown {
-                    ProgressView().controlSize(.small).transition(.opacity)
-                }
+            SpinnerBefore(isBusy: isRunning, spacing: 6) {
+                trailing
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
-            .motion(.step, .movement, value: isRunning)
-            trailing
-                .buttonStyle(.bordered)
-                .controlSize(.small)
         }
         .padding(.vertical, 1)
     }

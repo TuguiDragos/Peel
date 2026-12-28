@@ -910,6 +910,8 @@ Every change is below, in detail.
 - While Homebrew has to update first, the lists under that note keep the packages that wait for an update, are
   deprecated or disabled, or are not found on this Mac. They were left out without a word.
 - With nothing installed, the page says so in words, without two counts of 0 above them.
+- While Homebrew runs a command, a small spinner stands beside the button you pressed, such as Check, Clean Up, or
+  Upgrade All, and beside Move to Trash on the page of a plug-in. It never showed, so nothing said what was running.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

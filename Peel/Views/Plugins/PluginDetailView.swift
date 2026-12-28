@@ -97,19 +97,15 @@ struct PluginDetailView: View {
             }
 
             PageActions {
-                BusyShown(isBusy: plugins.isRemoving) { isShown in
-                    if isShown {
-                        ProgressView()
-                            .controlSize(.small)
+                SpinnerBefore(isBusy: plugins.isRemoving) {
+                    Button("Move to Trash") {
+                        isConfirmingRemoval = true
                     }
+                    .buttonStyle(keptAtRest: .borderedProminent)
+                    .disabled(isLocked || plugin.whyItStays != nil || plugins.isRemoving || !history.mayMove)
+                    // Off from the start of a scan, it dims only once the page does.
+                    .rests(while: plugins.isScanning)
                 }
-                Button("Move to Trash") {
-                    isConfirmingRemoval = true
-                }
-                .buttonStyle(keptAtRest: .borderedProminent)
-                .disabled(isLocked || plugin.whyItStays != nil || plugins.isRemoving || !history.mayMove)
-                // Off from the start of a scan, it dims only once the page does.
-                .rests(while: plugins.isScanning)
             }
         }
         .groupedForm()
