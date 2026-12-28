@@ -72,7 +72,7 @@ struct HomebrewChoiceTests {
 
         #expect(choice.load()?.path(percentEncoded: false) == brew.path(percentEncoded: false))
         let unrunnable = HomebrewChoice.Unrunnable(brew: brew, refusal: .notAProgram)
-        #expect(Homebrew.brew(choice.reading()) == Homebrew.BrewToRun(unrunnableChoice: unrunnable))
+        #expect(Homebrew.brew(choice.reading()) == Homebrew.BrewToRun(isChosen: true, unrunnableChoice: unrunnable))
     }
 
     @Test func saysThatTheDiskOfTheChosenBrewDidNotAnswerRatherThanWaitForIt() async throws {
@@ -85,8 +85,9 @@ struct HomebrewChoiceTests {
 
         await HomebrewChoice.$standIn.withValue(file) {
             await UnansweringDisk.mounted(at: [nas]) {
-                #expect(Homebrew.brewAtOnce() == Homebrew.BrewToRun(executable: brew), "its disk is not asked")
-                #expect(await Homebrew.brewToRun() == Homebrew.BrewToRun(unrunnableChoice: silent))
+                let runs = Homebrew.BrewToRun(executable: brew, isChosen: true)
+                #expect(Homebrew.brewAtOnce() == runs, "its disk is not asked")
+                #expect(await Homebrew.brewToRun() == Homebrew.BrewToRun(isChosen: true, unrunnableChoice: silent))
                 let canceled = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
                     return await Homebrew.brewToRun()
@@ -97,7 +98,7 @@ struct HomebrewChoiceTests {
                 #expect(Homebrew.brew(.nothingChosen, usualPlaces: [brew]) == Homebrew.BrewToRun(refused: silent))
             }
             await UnansweringDisk.mounted(at: [nas], while: { false }) {
-                #expect(await Homebrew.brewToRun() == Homebrew.BrewToRun(executable: brew))
+                #expect(await Homebrew.brewToRun() == Homebrew.BrewToRun(executable: brew, isChosen: true))
             }
         }
     }
@@ -150,7 +151,8 @@ struct HomebrewChoiceTests {
         #expect(choice.load() == nil)
         let unread = HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable)
         #expect(
-            Homebrew.brew(choice.reading(), usualPlaces: [usual]) == Homebrew.BrewToRun(unrunnableChoice: unread)
+            Homebrew.brew(choice.reading(), usualPlaces: [usual])
+                == Homebrew.BrewToRun(isChosen: true, unrunnableChoice: unread)
         )
         #expect(Homebrew.brew(holding: "another-app", chosen: choice.load(), root: directory.url) == nil)
 
@@ -186,7 +188,7 @@ struct HomebrewChoiceTests {
         )
         #expect(
             Homebrew.brew(.chosen(brew), usualPlaces: [missing, brew], refusal: anothers)
-                == Homebrew.BrewToRun(unrunnableChoice: refused)
+                == Homebrew.BrewToRun(isChosen: true, unrunnableChoice: refused)
         )
     }
 
@@ -276,7 +278,7 @@ struct HomebrewChoiceTests {
         let prefix = directory.url.appending(path: "opt/brew").path(percentEncoded: false)
         let standard = URL(filePath: "/opt/homebrew/bin/brew")
 
-        #expect(Homebrew.brew(.chosen(brew)) == Homebrew.BrewToRun(executable: brew))
+        #expect(Homebrew.brew(.chosen(brew)) == Homebrew.BrewToRun(executable: brew, isChosen: true))
         let path = try #require(Homebrew.environment(autoUpdate: false, executable: brew)["PATH"])
         #expect(path.hasPrefix("\(prefix)/bin:\(prefix)/sbin:"))
         let usual = Homebrew.environment(autoUpdate: false)["PATH"]

@@ -8,7 +8,6 @@ struct HomebrewSection: View {
     static let note: LocalizedStringResource = "Peel runs the `brew` in /opt/homebrew or /usr/local. If your Homebrew is elsewhere, choose its `brew`: Peel and `peel` then run that one, and its upgrades and uninstalls go to Terminal."
 
     @Environment(HomebrewLibrary.self) private var homebrew
-    @State private var choice = HomebrewChoice().load()
     @State private var isChoosing = false
     @State private var confirming: URL?
     @State private var refusal: HomebrewChoice.Refusal?
@@ -29,7 +28,7 @@ struct HomebrewSection: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Button("Choose…") { isChoosing = true }
-                    if choice != nil || isUnreadable {
+                    if homebrew.brew.isChosen {
                         Button("Use the Usual Places") { use(nil) }
                     }
                 }
@@ -93,7 +92,6 @@ struct HomebrewSection: View {
 
     private func use(_ brew: URL?) {
         whyNotSaved = HomebrewChoice().save(brew)
-        choice = HomebrewChoice().load()
         Task.immediate { await homebrew.readAnotherBrew() }
     }
 }

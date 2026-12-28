@@ -915,6 +915,8 @@ public enum Homebrew {
     /// Which `brew` Peel runs, or why it runs none.
     public struct BrewToRun: Sendable, Equatable {
         public var executable: URL?
+        /// Whether Settings names one, also one that can't be run or read.
+        public var isChosen = false
         /// The `brew` chosen in Settings when it can't be run, in which case Peel runs none.
         public var unrunnableChoice: HomebrewChoice.Unrunnable?
         /// A `brew` where Homebrew installs itself that another account owns or anyone can change.
@@ -952,10 +954,11 @@ public enum Homebrew {
     ) -> BrewToRun {
         switch choice {
         case .unreadable:
-            return BrewToRun(unrunnableChoice: HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable))
+            let unread = HomebrewChoice.Unrunnable(brew: nil, refusal: .unreadable)
+            return BrewToRun(isChosen: true, unrunnableChoice: unread)
         case .chosen(let brew):
-            guard let why = refusal(brew) else { return BrewToRun(executable: brew) }
-            return BrewToRun(unrunnableChoice: HomebrewChoice.Unrunnable(brew: brew, refusal: why))
+            guard let why = refusal(brew) else { return BrewToRun(executable: brew, isChosen: true) }
+            return BrewToRun(isChosen: true, unrunnableChoice: HomebrewChoice.Unrunnable(brew: brew, refusal: why))
         case .nothingChosen:
             let looked = usualPlaces.map { (brew: $0, why: refusal($0)) }
             if let runs = looked.first(where: { $0.why == nil }) { return BrewToRun(executable: runs.brew) }
