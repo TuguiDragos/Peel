@@ -529,7 +529,7 @@ Some of what Peel does is not a move to the Trash. Each is here with how it is u
 | A background item is stopped, restarted, run now, unloaded, loaded, disabled, or enabled | The same buttons in Background Items. A disabled item stays disabled after a restart until you enable it |
 | A background job a deleted app left loaded is removed (`launchctl bootout`) | Nothing to bring back: its app, and what the job ran, are gone |
 | The file of an agent in your own `~/Library/LaunchAgents` is edited in Background Items, only when you save | Putting the file as it was back from History, which first moves your edit to the Trash, where History keeps it too |
-| A tweak changes a setting of macOS, and the Dock, Finder, Control Center, or the window manager restarts to read it, which for Finder stops anything it is copying | Turning the tweak off puts back what was there before, or leaves it to macOS. Turn All Off puts back only what Peel changed, and leaves what you set yourself as it is |
+| A tweak changes a setting of macOS, and the Dock, Finder, Control Center, or the window manager restarts to read it, which on macOS 26 stops anything Finder is copying | Turning the tweak off puts back what was there before, what you keep in the Dock included, or leaves it to macOS. Turn All Off puts back only what Peel changed, and leaves what you set yourself as it is |
 | The Terminal page adds the profiles and options of Peel to Terminal, makes `~/.hushlogin`, writes the shell and ssh files of Peel, and changes the settings of Git | Put Back, turning the setting off, or Turn All Off, as [Terminal settings](#terminal-settings) says |
 
 The first 3 happen after a move, and only for what really moved.

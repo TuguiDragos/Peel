@@ -201,7 +201,8 @@ saves, under [Resetting an app](SAFETY.md#resetting-an-app):
 
 - the Tweaks, which also restart the Dock, Finder, Control Center, or Window Manager
 - the settings the Terminal page writes for Terminal, the shell, ssh, and Git
-- the lists of the Dock, when an uninstall takes the icon of an app out
+- the lists of the Dock, when Peel takes out the icon of an app that went, when History puts the icon back, and when
+  Only apps that are running goes off in Tweaks
 - the file of a launch agent of your account, when you edit it in Background Items and save
 - the preference domains Peel forgets with `defaults delete`
 - the copies of the settings of an app that a reset saves and puts back

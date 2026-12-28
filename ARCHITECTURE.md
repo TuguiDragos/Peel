@@ -804,9 +804,10 @@ it back over a file changed behind it (`TweakStore`).
   they come back once the Tweaks page shows, each only into a list that is still empty. What went from a connected disk
   meanwhile stays out, and the icon of an app among it is remembered as an uninstall remembers one, for History.
 - **When a setting takes effect.** Finder, Control Center, and the window manager are restarted with `killall`, and
-  the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. For Finder that ends
-  anything it is copying. The keys AppKit reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes
-  effect after a log out, as the article from Apple says, and the page remembers that for the login session.
+  the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. On macOS 26 that ends
+  anything Finder is copying, while on macOS 27 the copy goes on. The keys AppKit reads take effect when an app is
+  reopened. `DSDontWriteNetworkStores` takes effect after a log out, as the article from Apple says, and the page
+  remembers that for the login session.
 
 </details>
 
