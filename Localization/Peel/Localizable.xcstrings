@@ -217361,8 +217361,6 @@
         }
       }
     },
-    "Peel’s line is in %@" : {},
-    "Peel’s line is in %@, but zsh never gets to it. Move it out of functions and conditions, and above any return." : {},
     "Peel’s own update feed, the release feed of apps that update through GitHub, and wherever GitHub sends the download. Homebrew also updates itself and its taps from here when you ask it to update, upgrade, or repair its taps, and a tap you added from another address from there." : {
       "localizations" : {
         "cs" : {
@@ -258289,7 +258287,7 @@
         }
       }
     },
-    "Starts zsh as Terminal does, running your startup files, to learn whether it reads Peel’s settings and which prompt it shows. Until then Peel reads those files only as text." : {},
+    "Starts zsh as Terminal does, running your startup files, to learn whether it reads the settings of Peel and which prompt it shows. Until then Peel reads those files only as text." : {},
     "Starts zsh as Terminal does, running your startup files, to learn which .zshrc it reads and which prompt it shows. Until then Peel reads those files only as text." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -278376,6 +278374,8 @@
         }
       }
     },
+    "The line for Peel is in %@" : {},
+    "The line for Peel is in %@, but zsh never gets to it. Move it out of functions and conditions, and above any return." : {},
     "The link points at Peel where it is now, %@, so it breaks if Peel moves." : {
       "localizations" : {
         "cs" : {
@@ -365362,7 +365362,7 @@
         }
       }
     },
-    "zsh shows this prompt once it reads Peel’s settings." : {},
+    "zsh shows this prompt once it reads the settings of Peel." : {},
     "“%@” couldn’t be disabled." : {
       "localizations" : {
         "cs" : {

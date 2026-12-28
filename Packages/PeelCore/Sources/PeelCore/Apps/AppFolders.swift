@@ -29,7 +29,7 @@ public struct AppFolders: Sendable {
         }
     }
 
-    /// The saved list, sorted by its paths alone.
+    /// The saved list in two: the folders to look in, and those their paths alone refuse.
     public struct Saved: Sendable, Equatable {
         public let folders: [URL]
         public let leftOut: [LeftOut]
