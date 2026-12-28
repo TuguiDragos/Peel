@@ -582,6 +582,8 @@ Every change is below, in detail.
   seconds, stayed set for a Peel that was in the Trash.
 - Remove Peel asks macOS about the helper again right before Peel moves, and leaves Peel in its place when the helper is
   back, such as when another account installed it meanwhile.
+- When Remove Peel cannot finish and Peel stays, Peel opens at login again if it did before, and says when the link to the
+  `peel` command is already in the Trash. Both were gone without a word.
 - Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
   runs.
 - Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its

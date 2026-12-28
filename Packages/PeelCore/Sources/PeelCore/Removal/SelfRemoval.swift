@@ -16,8 +16,11 @@ public enum SelfRemoval {
         let uninstallHelper: () async -> HelperUninstall
         let pauseWork: () async -> Void
         let resumeWork: () async -> Void
-        /// Unregisters Peel as a login item, answering whether Peel still opens at login, nil when macOS does not say.
+        /// Whether Peel opens at login, nil when macOS does not say.
+        let opensAtLogin: () async -> Bool?
+        /// Unregisters Peel as a login item, answering as `opensAtLogin` does.
         let unregisterLoginItem: () async -> Bool?
+        let registerLoginItem: () async -> Void
         /// Deletes the key History's seal is made with while Peel is in its place, keeping it to put back: nil when
         /// Peel holds no key, else whether the key is out of the keychain.
         let setHistoryKeyAside: () async -> Bool?
@@ -42,17 +45,19 @@ public enum SelfRemoval {
                 uninstallHelper: uninstallHelper,
                 pauseWork: { await work.pause() },
                 resumeWork: { await work.resume() },
+                opensAtLogin: { await SelfRemoval.loginItemStatus().map(SelfRemoval.opensAtLogin) },
                 unregisterLoginItem: {
-                    let lane = LoginItem.changesOfTheMainApp
-                    return await SelfRemoval.unregisterLoginItem {
-                        try await lane.run(within: PrivilegedHelper.changeWait) {
+                    await SelfRemoval.unregisterLoginItem {
+                        try await LoginItem.changesOfTheMainApp.run(within: PrivilegedHelper.changeWait) {
                             SMAppService.mainApp.unregister(completionHandler: $0)
                         }
                     } status: {
-                        guard !lane.isBusy else { return nil }
-                        return await SlowRead.answer(within: PrivilegedHelper.statusWait, while: { false }) { _ in
-                            SMAppService.mainApp.status
-                        }
+                        await SelfRemoval.loginItemStatus()
+                    }
+                },
+                registerLoginItem: {
+                    try? await LoginItem.changesOfTheMainApp.run(within: PrivilegedHelper.changeWait) {
+                        try SMAppService.mainApp.register()
                     }
                 },
                 setHistoryKeyAside: { await HistorySeal.setTheKeyAside() },
@@ -71,7 +76,9 @@ public enum SelfRemoval {
             uninstallHelper: @escaping () async -> HelperUninstall,
             pauseWork: @escaping () async -> Void,
             resumeWork: @escaping () async -> Void,
+            opensAtLogin: @escaping () async -> Bool?,
             unregisterLoginItem: @escaping () async -> Bool?,
+            registerLoginItem: @escaping () async -> Void,
             setHistoryKeyAside: @escaping () async -> Bool? = { nil },
             putHistoryKeyBack: @escaping () async -> Bool = { true },
             forgetHistoryKey: @escaping () async -> Bool = { true }
@@ -85,7 +92,9 @@ public enum SelfRemoval {
             self.uninstallHelper = uninstallHelper
             self.pauseWork = pauseWork
             self.resumeWork = resumeWork
+            self.opensAtLogin = opensAtLogin
             self.unregisterLoginItem = unregisterLoginItem
+            self.registerLoginItem = registerLoginItem
             self.setHistoryKeyAside = setHistoryKeyAside
             self.putHistoryKeyBack = putHistoryKeyBack
             self.forgetHistoryKey = forgetHistoryKey
@@ -110,11 +119,24 @@ public enum SelfRemoval {
         } catch is SlowChange.NotAnswered {
             return nil
         } catch {}
-        return await status().map { [.enabled, .requiresApproval].contains($0) }
+        return await status().map(opensAtLogin)
+    }
+
+    private static func opensAtLogin(_ status: SMAppService.Status) -> Bool {
+        status == .enabled || status == .requiresApproval
+    }
+
+    /// Nil while a change of the login item is on its way, and when macOS does not answer.
+    private static func loginItemStatus() async -> SMAppService.Status? {
+        guard !LoginItem.changesOfTheMainApp.isBusy else { return nil }
+        return await SlowRead.answer(within: PrivilegedHelper.statusWait, while: { false }) { _ in
+            SMAppService.mainApp.status
+        }
     }
 
     public enum Outcome: Equatable {
-        case stayed(Stay)
+        /// `linkIsGone` when the helper had already moved the link to the `peel` command to the Trash.
+        case stayed(Stay, linkIsGone: Bool = false)
         /// Peel's app is in the Trash. `stayed` is what didn't go with it, the helper's ledger included, `opensAtLogin`
         /// nil when macOS did not say, and `keyStays` whether the key of History's seal is still in the keychain.
         case moved(app: TrashedItem, stayed: [TrashFailure], opensAtLogin: Bool?, keyStays: Bool)
@@ -338,12 +360,17 @@ public enum SelfRemoval {
         await steps.pauseWork()
         var ledger = PrivilegedHelper.LedgerMove.none
         var movedLinks = TrashResult()
+        var loginItemIsGone = false
         func stays(_ stay: Stay) async -> Outcome {
+            if loginItemIsGone { await steps.registerLoginItem() }
             await steps.resumeWork()
+            return .stayed(stay, linkIsGone: !movedLinks.trashed.isEmpty)
+        }
+        func staysBeforeTheMove(_ stay: Stay) async -> Outcome {
             if !movedLinks.trashed.isEmpty {
                 await record(TrashResult(trashed: movedLinks.trashed))
             }
-            return .stayed(stay)
+            return await stays(stay)
         }
         if helperWasRegistered {
             (movedLinks, ledger) = await beforeTheHelperGoes(
@@ -360,17 +387,19 @@ public enum SelfRemoval {
             if uninstall != .notAnswered { isRegistered = await steps.helperIsRegistered() }
             guard isRegistered == false else {
                 guard case .answered(let failure) = uninstall, isRegistered == true || failure != nil else {
-                    return await stays(.helperNotKnown(ledger: ledger))
+                    return await staysBeforeTheMove(.helperNotKnown(ledger: ledger))
                 }
-                return await stays(.helperStayed(reason: failure, ledger: ledger))
+                return await staysBeforeTheMove(.helperStayed(reason: failure, ledger: ledger))
             }
         }
+        let openedAtLogin = await steps.opensAtLogin()
         let opensAtLogin = await steps.unregisterLoginItem()
+        loginItemIsGone = openedAtLogin == true && opensAtLogin == false
         // Asked again, since macOS can take seconds with the login item.
         guard let helperIsBack = await steps.helperIsRegistered() else {
-            return await stays(.helperNotKnown(ledger: ledger))
+            return await staysBeforeTheMove(.helperNotKnown(ledger: ledger))
         }
-        if helperIsBack { return await stays(.helperIsBack(ledger: ledger)) }
+        if helperIsBack { return await staysBeforeTheMove(.helperIsBack(ledger: ledger)) }
         let keyIsAside = await steps.setHistoryKeyAside()
         let result = await move(
             urls, app: app, folder: folder, movedFirst: movedLinks.trashed, using: service, recording: record
@@ -380,8 +409,9 @@ public enum SelfRemoval {
         let historyStays = moved == nil || !RemovalHistory.url(in: folder).isMissing
         let keyIsBack = keyIsAside == true && historyStays ? await steps.putHistoryKeyBack() : false
         guard let moved else {
-            await steps.resumeWork()
-            return .stayed(.appStayed(failures: result.failures, ledger: ledger, helperIsGone: helperWasRegistered))
+            return await stays(
+                .appStayed(failures: result.failures, ledger: ledger, helperIsGone: helperWasRegistered)
+            )
         }
         // The helper is gone and Peel is in the Trash, so what the helper didn't take can only be removed by hand.
         let left = movedLinks.failures.map(\.url) + steps.ledgers.filter(\.isRealFolder)

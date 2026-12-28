@@ -615,6 +615,9 @@ struct GeneralSettingsView: View {
                             await history.record(result, tool: .applications, source: "Peel", sizes: [:])
                         }
                     }
+                    // Peel is still here, but what it took of itself before it stayed may be gone.
+                    await readStandings()
+                    await selfUninstall.lookAhead(exclusions: exclusions.exclusions)
                 }
             }
             Button("Cancel", role: .cancel) {}

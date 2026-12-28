@@ -276,8 +276,8 @@ final class SelfUninstall {
             recording: record
         )
         guard case .moved(let moved, let notMoved, let opensAtLogin, let keyStays) = outcome else {
-            if case .stayed(let stay) = outcome {
-                tell(.stayed(Self.failure(for: stay)), words)
+            if case .stayed(let stay, let linkIsGone) = outcome {
+                tell(.stayed(Self.failure(for: stay, linkIsGone: linkIsGone)), words)
             }
             return
         }
@@ -368,7 +368,12 @@ final class SelfUninstall {
         }
     }
 
-    static func failure(for stay: SelfRemoval.Stay) -> String {
+    static func failure(for stay: SelfRemoval.Stay, linkIsGone: Bool = false) -> String {
+        let link = String(localized: "The link to the peel command is in the Trash. Settings > General has the command that makes it again.")
+        return linkIsGone ? "\(reason(for: stay))\n\n\(link)" : reason(for: stay)
+    }
+
+    private static func reason(for stay: SelfRemoval.Stay) -> String {
         func said(_ reason: String, _ ledger: PrivilegedHelper.LedgerMove) -> String {
             ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
         }

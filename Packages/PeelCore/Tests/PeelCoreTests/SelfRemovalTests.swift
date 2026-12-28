@@ -16,6 +16,12 @@ private actor HelperRequests {
     func ask() { questions += 1 }
 }
 
+/// Whether macOS says that Peel opens at login, before Remove Peel unregisters its login item and after it.
+struct LoginItemAnswers: Sendable {
+    var before: Bool?
+    var after: Bool?
+}
+
 private actor StepLog {
     private(set) var steps: [String] = []
     private(set) var recorded: [TrashResult] = []
@@ -25,16 +31,19 @@ private actor StepLog {
     private let macOSSaysAfterwards: Bool
     private let uninstallIsAnswered: Bool
     private let onceTheLoginItemIsGone: Bool?
+    private let loginItem: LoginItemAnswers
 
     init(
         helperIsRegistered: Bool?, helperStays: Bool = false, macOSSaysAfterwards: Bool = true,
-        uninstallIsAnswered: Bool = true, onceTheLoginItemIsGone: Bool? = false
+        uninstallIsAnswered: Bool = true, onceTheLoginItemIsGone: Bool? = false,
+        loginItem: LoginItemAnswers = LoginItemAnswers(before: false, after: false)
     ) {
         self.helperIsRegistered = helperIsRegistered
         self.helperStays = helperStays
         self.macOSSaysAfterwards = macOSSaysAfterwards
         self.uninstallIsAnswered = uninstallIsAnswered
         self.onceTheLoginItemIsGone = onceTheLoginItemIsGone
+        self.loginItem = loginItem
     }
 
     func note(_ step: String) { steps.append(step) }
@@ -45,9 +54,12 @@ private actor StepLog {
         return helperIsRegistered
     }
 
-    func unregisterLoginItem() {
+    func opensAtLogin() -> Bool? { loginItem.before }
+
+    func unregisterLoginItem() -> Bool? {
         steps.append("login item")
         helperIsRegistered = onceTheLoginItemIsGone
+        return loginItem.after
     }
 
     func uninstallHelper() -> SelfRemoval.HelperUninstall {
@@ -115,7 +127,8 @@ struct SelfRemovalTests {
 
     private func service(
         in directory: borrowing TemporaryDirectory,
-        exclusions: Exclusions = .none
+        exclusions: Exclusions = .none,
+        refusingPeel: Bool = false
     ) throws -> TrashService {
         let trash = try directory.directory("Trash")
         let environment = SearchEnvironment(
@@ -123,6 +136,7 @@ struct SelfRemovalTests {
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
         )
         return TrashService(environment: environment, exclusions: exclusions) { url in
+            guard !refusingPeel || url.lastPathComponent != "Peel.app" else { throw POSIXError(.EPERM) }
             let destination = trash.appending(path: UUID().uuidString)
             try FileManager.default.moveItem(at: url, to: destination)
             return destination
@@ -154,7 +168,9 @@ struct SelfRemovalTests {
             uninstallHelper: { await log.uninstallHelper() },
             pauseWork: { await log.note("pause") },
             resumeWork: { await log.note("resume") },
-            unregisterLoginItem: { await log.unregisterLoginItem(); return false },
+            opensAtLogin: { await log.opensAtLogin() },
+            unregisterLoginItem: { await log.unregisterLoginItem() },
+            registerLoginItem: { await log.note("login item again") },
             setHistoryKeyAside: setHistoryKeyAside,
             putHistoryKeyBack: putHistoryKeyBack,
             forgetHistoryKey: forgetHistoryKey
@@ -164,7 +180,7 @@ struct SelfRemovalTests {
     @Test func removesPeelOnceItsHelperAndLoginItemAreGone() async throws {
         let directory = try TemporaryDirectory()
         let requests = HelperRequests()
-        let log = StepLog(helperIsRegistered: true)
+        let log = StepLog(helperIsRegistered: true, loginItem: LoginItemAnswers(before: true, after: false))
         let app = try directory.directory("home/Applications/Peel.app")
         let cache = try directory.directory("home/Library/Caches/com.example.peel")
         let folder = try directory.directory("home/Library/Application Support/Peel")
@@ -653,7 +669,7 @@ struct SelfRemovalTests {
             using: try service(in: directory, sendingTo: requests)
         ) { await log.record($0) }
 
-        #expect(outcome == .stayed(.helperStayed(reason: "Not allowed.", ledger: .moved)))
+        #expect(outcome == .stayed(.helperStayed(reason: "Not allowed.", ledger: .moved), linkIsGone: true))
         #expect(await log.steps == ["pause", "move ledger", "uninstall helper", "resume"])
         #expect(paths(await log.recorded.flatMap(\.trashed).map(\.originalURL)) == paths([link]))
         #expect(app.isThere)
@@ -677,11 +693,42 @@ struct SelfRemovalTests {
 
         let ledger: PrivilegedHelper.LedgerMove = wasRegistered ? .moved : .none
         #expect(outcome == .stayed(
-            later == true ? .helperIsBack(ledger: ledger) : .helperNotKnown(ledger: ledger)
+            later == true ? .helperIsBack(ledger: ledger) : .helperNotKnown(ledger: ledger),
+            linkIsGone: wasRegistered
         ))
         #expect(await log.steps.suffix(2) == ["login item", "resume"])
         #expect(paths(await log.recorded.flatMap(\.trashed).map(\.originalURL)) == paths(wasRegistered ? [link] : []))
         #expect(app.isThere && folder.isThere && !keyIsAside.withLock { $0 })
+    }
+
+    /// With the helper gone for good, the move of Peel is refused, so Peel stays each time.
+    @Test(arguments: [
+        LoginItemAnswers(before: true, after: false), LoginItemAnswers(before: true, after: nil),
+        LoginItemAnswers(before: true, after: true), LoginItemAnswers(before: false, after: false),
+        LoginItemAnswers(before: nil, after: false),
+    ], [true, nil, false])
+    func theLoginItemComesBackWhenPeelStaysOnceMacOSSaidItWent(
+        answers: LoginItemAnswers, helperLater: Bool?
+    ) async throws {
+        let directory = try TemporaryDirectory()
+        let log = StepLog(helperIsRegistered: true, onceTheLoginItemIsGone: helperLater, loginItem: answers)
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory, refusingPeel: true)
+        ) { _ in }
+
+        let comesBack = answers.before == true && answers.after == false
+        let steps = await log.steps
+        #expect(steps == ["pause", "move ledger", "uninstall helper", "login item"]
+            + (comesBack ? ["login item again"] : []) + ["resume"])
+        guard case .stayed(_, let linkIsGone) = outcome else {
+            Issue.record("Peel moved: \(outcome)")
+            return
+        }
+        #expect(!linkIsGone && app.isThere)
     }
 
     @Test(arguments: ["History unreadable", "exclusions unreadable", "exclusions not yet read"])
@@ -726,19 +773,10 @@ struct SelfRemovalTests {
         let log = StepLog(helperIsRegistered: true)
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
-        let trash = try directory.directory("Trash")
-        let service = TrashService(environment: SearchEnvironment(
-            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
-            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-        )) { url in
-            guard url.lastPathComponent != "Peel.app" else { throw POSIXError(.EPERM) }
-            let destination = trash.appending(path: UUID().uuidString)
-            try FileManager.default.moveItem(at: url, to: destination)
-            return destination
-        }
 
         let outcome = await SelfRemoval.remove(
-            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory), using: service
+            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory, refusingPeel: true)
         ) { _ in }
 
         let refused = TrashFailure(url: app, reason: .notPermitted)
@@ -750,19 +788,10 @@ struct SelfRemovalTests {
         let log = StepLog(helperIsRegistered: false)
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
-        let trash = try directory.directory("Trash")
-        let service = TrashService(environment: SearchEnvironment(
-            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
-            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-        )) { url in
-            guard url.lastPathComponent != "Peel.app" else { throw POSIXError(.EPERM) }
-            let destination = trash.appending(path: UUID().uuidString)
-            try FileManager.default.moveItem(at: url, to: destination)
-            return destination
-        }
 
         let outcome = await SelfRemoval.remove(
-            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory), using: service
+            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory, refusingPeel: true)
         ) { _ in }
 
         let refused = TrashFailure(url: app, reason: .notPermitted)

@@ -918,6 +918,8 @@ The Terminal settings zsh and ssh read go with that folder, so the line in `~/.z
 - **While macOS has not said whether the helper is installed,** Remove Peel waits, and says so under its button.
 - **When the helper is installed again before Peel has moved,** such as from another account, Peel stays, and asks you
   to choose Remove Peel again.
+- **When Peel stays after all,** its login item comes back as it was, and Peel says what is already gone, such as its
+  helper or the link to the `peel` command.
 - **From a folder this account cannot change,** Remove Peel tells an administrator which account can. Log in as
   the account Peel belongs to and choose Remove Peel there. When that account cannot either, choose Uninstall Helper
   in Settings > Helper, then quit Peel and drag it to the Trash in Finder, which asks for an administrator password.

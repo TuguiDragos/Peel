@@ -39,6 +39,14 @@ struct SelfUninstallTests {
         #expect(await silent.helperIsRegistered() == nil)
     }
 
+    @Test func aPeelThatStaysSaysWhenTheLinkToItsCommandIsGone() {
+        let stay = SelfRemoval.Stay.helperStayed(reason: nil, ledger: .none)
+        let link = String(localized: "The link to the peel command is in the Trash. Settings > General has the command that makes it again.")
+
+        #expect(SelfUninstall.failure(for: stay, linkIsGone: true) == "\(SelfUninstall.failure(for: stay))\n\n\(link)")
+        #expect(!SelfUninstall.failure(for: stay).contains(link))
+    }
+
     @Test func waitsForWhatPeelIsMovingFirst() async {
         let told = Mutex<[SelfUninstall.Report]>([])
         let selfUninstall = SelfUninstall { report, _ in told.withLock { $0.append(report) } }

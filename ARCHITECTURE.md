@@ -1283,7 +1283,8 @@ shows one item, and leaves what Peel changed outside them as it is.
   (`SelfRemoval.beforeTheHelperGoes`). A helper that cannot start would keep each request waiting. So in that case the
   ledger and the link both stay, and Remove Peel names them with what stayed.
 - **The login item, the Finder extension, and the Dock icon.** The login item of Peel is unregistered before Peel
-  moves. Once Peel is in the Trash, its Finder extension, which still runs from there, is ended as for any app, and
+  moves, and registered again if Peel then stays. Once Peel is in the Trash, its Finder extension, which still runs from
+  there, is ended as for any app, and
   Remove Peel takes the Peel icon out of the Dock without remembering it.
 - **What only Peel holds.** While `KeptDockLists` holds the lists of the Dock, the question says to turn Only apps that
   are running off first, since they go with the settings of Peel.
