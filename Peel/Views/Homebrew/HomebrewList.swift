@@ -932,7 +932,7 @@ private struct InstallationSection: View {
                         .barInSkeleton()
                         .font(.callout.monospaced())
                         .textSelection(.enabled)
-                        .help(Text(verbatim: location))
+                        .helpWhereCut(Text(verbatim: location))
                 } label: {
                     Text("Location").barInSkeleton()
                 }

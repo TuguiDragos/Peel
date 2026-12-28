@@ -64,7 +64,7 @@ struct DuplicateGroupView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: group.files[0].url.lastPathComponent)
                     .pageTitle()
-                    .help(Text(verbatim: group.files[0].url.lastPathComponent))
+                    .helpWhereCut(Text(verbatim: group.files[0].url.lastPathComponent))
                 FlowLayout(spacing: 6) {
                     Badge(title: Text(verbatim: group.size.byteCount), systemImage: "doc")
                     Badge(title: Text(group.files.count, format: .number), systemImage: "doc.on.doc")
@@ -141,7 +141,7 @@ struct DuplicateFileRow: View {
             ExplainingCheckbox(
                 isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
                 label: spokenCopy,
-                help: help,
+                help: whyNot?.detail,
                 whyNot: whyNot
             )
         } lines: {
@@ -152,7 +152,6 @@ struct DuplicateFileRow: View {
                 // The checkbox's label already reads the copy.
                 .accessibilityHidden(true)
         }
-        .help(Text(verbatim: help))
     }
 
     var whyNot: ExplainingCheckbox.WhyNot? {
@@ -195,10 +194,6 @@ struct DuplicateFileRow: View {
         }
     }
 
-    private var help: String {
-        whyNot?.detail ?? file.url.fullPath
-    }
-
     /// What VoiceOver hears for the checkbox: the words of the row beside it.
     private var spokenCopy: String {
         let modified = String(localized: "Modified \(file.modificationDate, format: .sinceNow)")
@@ -221,6 +216,7 @@ struct DuplicateFileRow: View {
                         Text(file.url.abbreviatedPath)
                             .lineLimit(1)
                             .truncationMode(.middle)
+                            .helpWhereCut(Text(verbatim: file.url.fullPath))
                         Text("Modified \(file.modificationDate, format: .sinceNow)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -229,11 +225,14 @@ struct DuplicateFileRow: View {
                 Spacer(minLength: 12)
             }
         } marks: {
-            if file.heldBack != nil {
-                Badge(title: Text("Stays"), systemImage: "hand.raised")
-            } else if !isSelected {
-                Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
+            Group {
+                if file.heldBack != nil {
+                    Badge(title: Text("Stays"), systemImage: "hand.raised")
+                } else if !isSelected {
+                    Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
+                }
             }
+            .help(Text(verbatim: whyNot?.detail ?? ""))
             Text(file.size.byteCount)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

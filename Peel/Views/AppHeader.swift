@@ -36,7 +36,7 @@ struct AppHeader<Actions: View>: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(app.name)
                         .pageTitle()
-                        .help(Text(verbatim: app.name))
+                        .helpWhereCut(Text(verbatim: app.name))
                     identity
                 }
                 actions

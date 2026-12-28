@@ -246,7 +246,7 @@ struct HistoryDetailView: View {
                 Text(verbatim: batch.title)
                     .pageTitle()
                     .textSelection(.enabled)
-                    .help(Text(verbatim: batch.title))
+                    .helpWhereCut(Text(verbatim: batch.title))
             }
         } details: {
             TimelineView(.everyMinute) { context in
@@ -441,7 +441,7 @@ struct HistoryRecordRow: View {
                     Text(record.originalURL.abbreviatedPath)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .help(Text(verbatim: record.originalURL.fullPath))
+                        .helpWhereCut(Text(verbatim: record.originalURL.fullPath))
                     ForEach(notes, id: \.self) { note in
                         Text(note.text)
                             .font(.caption)

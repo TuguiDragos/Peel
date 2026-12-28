@@ -71,7 +71,7 @@ struct HomebrewDetailView: View {
                         Text(verbatim: package.name)
                             .pageTitle()
                             .textSelection(.enabled)
-                            .help(Text(verbatim: package.name))
+                            .helpWhereCut(Text(verbatim: package.name))
                         if let summary = package.summary {
                             Text(verbatim: summary)
                                 .foregroundStyle(.secondary)

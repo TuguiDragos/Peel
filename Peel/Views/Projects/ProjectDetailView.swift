@@ -154,7 +154,7 @@ struct ProjectDetailView: View {
         PageHeader(systemImage: "folder") {
             Text(verbatim: group.name)
                 .pageTitle()
-                .help(Text(verbatim: group.name))
+                .helpWhereCut(Text(verbatim: group.name))
         } details: {
             Text(group.project.abbreviatedPath)
                 .font(.subheadline.monospaced())

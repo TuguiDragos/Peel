@@ -22,12 +22,12 @@ struct ExtensionDetailView: View {
                     Text(verbatim: item.identifier)
                         .font(.callout.monospaced())
                         .textSelection(.enabled)
-                        .help(Text(verbatim: item.identifier))
+                        .helpWhereCut(Text(verbatim: item.identifier))
                 }
                 if let point = item.pointName {
                     LabeledContent("Plugs into") {
                         Text(verbatim: point)
-                            .help(Text(verbatim: point))
+                            .helpWhereCut(Text(verbatim: point))
                     }
                 }
                 if let category = item.categoryName {
@@ -87,7 +87,7 @@ struct ExtensionDetailView: View {
                         Text(verbatim: reported)
                             .font(.callout.monospaced())
                             .textSelection(.enabled)
-                            .help(Text(verbatim: reported))
+                            .helpWhereCut(Text(verbatim: reported))
                     }
                 }
             } header: {
@@ -102,7 +102,7 @@ struct ExtensionDetailView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .textSelection(.enabled)
-                        .help(Text(verbatim: url.fullPath))
+                        .helpWhereCut(Text(verbatim: url.fullPath))
                 } header: {
                     Text("Where")
                 }
@@ -129,7 +129,7 @@ struct ExtensionDetailView: View {
         PageHeader(systemImage: item.kind.systemImage) {
             Text(verbatim: item.name)
                 .pageTitle()
-                .help(Text(verbatim: item.name))
+                .helpWhereCut(Text(verbatim: item.name))
         } details: {
             FlowLayout {
                 NoteBadge(

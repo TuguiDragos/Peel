@@ -19,7 +19,7 @@ struct PluginDetailView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: plugin.name)
                             .pageTitle()
-                            .help(Text(verbatim: plugin.name))
+                            .helpWhereCut(Text(verbatim: plugin.name))
                         FlowLayout(spacing: 6) {
                             Badge(title: Text(plugin.category.title), systemImage: "powerplug")
                             if plugin.isInstalledForAllUsers {
@@ -51,7 +51,7 @@ struct PluginDetailView: View {
                     LabeledContent("Identifier") {
                         Text(verbatim: identifier)
                             .textSelection(.enabled)
-                            .help(Text(verbatim: identifier))
+                            .helpWhereCut(Text(verbatim: identifier))
                     }
                     .labeledContentStyle(.oneLine)
                 }
@@ -75,7 +75,7 @@ struct PluginDetailView: View {
                 LabeledContent("Location") {
                     Text(verbatim: plugin.url.abbreviatedPath)
                         .textSelection(.enabled)
-                        .help(Text(verbatim: plugin.url.fullPath))
+                        .helpWhereCut(Text(verbatim: plugin.url.fullPath))
                     ShowInFinderButton(url: plugin.url)
                 }
                 .labeledContentStyle(.oneLine)

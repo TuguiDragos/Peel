@@ -24,7 +24,7 @@ struct RefusalDetailView: View {
                 Text(verbatim: batch.title)
                     .pageTitle()
                     .textSelection(.enabled)
-                    .help(Text(verbatim: batch.title))
+                    .helpWhereCut(Text(verbatim: batch.title))
             } details: {
                 TimelineView(.everyMinute) { context in
                     if SinceNow.isLater(batch.date, than: context.date) {

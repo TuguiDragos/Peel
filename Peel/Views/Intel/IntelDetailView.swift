@@ -84,7 +84,7 @@ struct IntelDetailView: View {
                 LabeledContent("Where") {
                     Text(verbatim: finding.url.abbreviatedPath)
                         .textSelection(.enabled)
-                        .help(Text(verbatim: finding.url.fullPath))
+                        .helpWhereCut(Text(verbatim: finding.url.fullPath))
                     ShowInFinderButton(url: finding.url)
                 }
                 .labeledContentStyle(.oneLine)
@@ -307,7 +307,7 @@ struct IntelDetailView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: finding.name)
                     .pageTitle()
-                    .help(Text(verbatim: finding.name))
+                    .helpWhereCut(Text(verbatim: finding.name))
                 if finding.owner != nil, let subtitle = finding.subtitle {
                     Text(subtitle)
                         .font(.callout)

@@ -407,6 +407,8 @@ Every change is below, in detail.
 - Rescan turns into Stop as you press it, and the list keeps its colors until the scan answers, where it went gray.
 - A search field finds an item when every word you type is in it, in any order, so "visual code" finds Visual Studio
   Code.
+- A path, a name, or an identifier shows its tooltip only where it is cut short, as in the tables of macOS. Elsewhere
+  the tooltip repeated what you were reading, over the rows under it.
 
 #### `peel`
 

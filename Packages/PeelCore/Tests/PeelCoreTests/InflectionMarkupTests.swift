@@ -193,6 +193,20 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "A fixed blue follows no theme; use Color.accentColor: \(found)")
     }
 
+    @Test func aTooltipRepeatsItsTextOnlyWhereTheTextIsCut() throws {
+        let repeated = try Regex(
+            #"(?:Text|line)\((?:verbatim: )?(?:\w+ \?\? )?([\w.\[\]]+?)(?:\.abbreviatedPath)?\)"#
+                + #"(?:\s*\n\s*\.(?!help\()[^\n]*)*\s*\.help\((?:Text\(verbatim: )?\1(?:\.fullPath)?\)"#
+        )
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles()
+        where file.path(percentEncoded: false).contains("/Peel/Views/") {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            found += source.matches(of: repeated).map { "\(file.lastPathComponent): \(source[$0.range].prefix(60))" }
+        }
+        #expect(found.isEmpty, "Say it with helpWhereCut: \(found)")
+    }
+
     /// SwiftUI works out a view that reads a setting again whenever any setting is written, and its rows with it.
     @Test func noPageOfRowsReadsASettingItself() throws {
         let rows = try Regex(#"\b(RemovalRow|ToolRow)\("#)

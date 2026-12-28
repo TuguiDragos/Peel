@@ -56,7 +56,7 @@ private struct UsualProjectPlaces: View {
                     Text(verbatim: folder.abbreviatedPath)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .help(folder.fullPath)
+                        .helpWhereCut(Text(verbatim: folder.fullPath))
                     Spacer(minLength: 8)
                     Button("Add") { add(folder) }
                         .accessibilityLabel(Text("Add “\(folder.lastPathComponent)”"))

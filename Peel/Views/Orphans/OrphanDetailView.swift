@@ -129,7 +129,7 @@ struct OrphanDetailView: View {
             Text(verbatim: group.title)
                 .pageTitle()
                 .textSelection(.enabled)
-                .help(Text(verbatim: group.title))
+                .helpWhereCut(Text(verbatim: group.title))
         } details: {
             if let badge = group.confidence.badge {
                 Badge(title: badge, systemImage: group.confidence.systemImage, tint: group.confidence.tint, wraps: true)

@@ -298,7 +298,7 @@ struct PackageDetailView: View {
             Text(verbatim: receipt.identifier)
                 .pageTitle()
                 .textSelection(.enabled)
-                .help(Text(verbatim: receipt.identifier))
+                .helpWhereCut(Text(verbatim: receipt.identifier))
         } details: {
             FlowLayout {
                 if let name = receipt.name {

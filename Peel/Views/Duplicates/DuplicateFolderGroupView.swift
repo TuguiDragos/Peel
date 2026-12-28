@@ -49,7 +49,7 @@ struct DuplicateFolderGroupView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: group.folders[0].url.lastPathComponent)
                     .pageTitle()
-                    .help(Text(verbatim: group.folders[0].url.lastPathComponent))
+                    .helpWhereCut(Text(verbatim: group.folders[0].url.lastPathComponent))
                 DuplicateFolderGroupBadges(group: group)
             }
             Spacer(minLength: 8)
@@ -99,7 +99,7 @@ struct DuplicateFolderRow: View {
             ExplainingCheckbox(
                 isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, folder, in: group) }),
                 label: spoken,
-                help: whyNot?.detail ?? folder.url.fullPath,
+                help: whyNot?.detail,
                 whyNot: whyNot
             )
             .centeredOnALine()
@@ -111,6 +111,7 @@ struct DuplicateFolderRow: View {
                 Text(folder.url.abbreviatedPath)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .helpWhereCut(Text(verbatim: folder.url.fullPath))
                     .checkboxTitleLine()
                 Spacer(minLength: 12)
                 if folder.heldBack != nil {

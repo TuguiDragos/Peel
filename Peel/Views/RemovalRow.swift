@@ -236,7 +236,6 @@ struct RemovalRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .frame(width: RowColumns.kind, alignment: .leading)
-                            .help(Text(kind))
                     }
                 } else {
                     pathAndBadge
@@ -255,10 +254,7 @@ struct RemovalRow: View {
     private var path: some View {
         if let folder {
             VStack(alignment: .leading, spacing: 1) {
-                Text(name ?? url.lastPathComponent)
-                    .barInSkeleton()
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                line(name ?? url.lastPathComponent)
                 Text(verbatim: folder)
                     .barInSkeleton()
                     .font(.caption)
@@ -266,14 +262,21 @@ struct RemovalRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            .help(Text(verbatim: url.fullPath))
-        } else {
-            Text(name ?? url.abbreviatedPath)
-                .barInSkeleton()
-                .lineLimit(1)
-                .truncationMode(.middle)
+            .helpWhereCut(Text(verbatim: url.fullPath))
+        } else if let name {
+            line(name)
                 .help(Text(verbatim: url.fullPath))
+        } else {
+            line(url.abbreviatedPath)
+                .helpWhereCut(Text(verbatim: url.fullPath))
         }
+    }
+
+    private func line(_ words: String) -> some View {
+        Text(verbatim: words)
+            .barInSkeleton()
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 
     /// The path with its badge beside it, the path cut in its middle while it keeps the room to be read, and the badge

@@ -75,7 +75,7 @@ struct HomebrewDeletionDetailView: View {
                 Text(verbatim: entry.title)
                     .pageTitle()
                     .textSelection(.enabled)
-                    .help(Text(verbatim: entry.title))
+                    .helpWhereCut(Text(verbatim: entry.title))
             } details: {
                 TimelineView(.everyMinute) { context in
                     when(isLater: SinceNow.isLater(entry.date, than: context.date))

@@ -14,7 +14,7 @@ struct FileSearchFileView: View {
                         .frame(width: 64, height: 64)
                     Text(verbatim: file.url.lastPathComponent)
                         .pageTitle()
-                        .help(Text(verbatim: file.url.lastPathComponent))
+                        .helpWhereCut(Text(verbatim: file.url.lastPathComponent))
                     Spacer(minLength: 0)
                 }
                 .padding(.vertical, 8)
@@ -25,7 +25,7 @@ struct FileSearchFileView: View {
                 LabeledContent("Where") {
                     Text(verbatim: file.url.abbreviatedPath)
                         .textSelection(.enabled)
-                        .help(Text(verbatim: file.url.fullPath))
+                        .helpWhereCut(Text(verbatim: file.url.fullPath))
                     ShowInFinderButton(url: file.url)
                 }
                 .labeledContentStyle(.oneLine)

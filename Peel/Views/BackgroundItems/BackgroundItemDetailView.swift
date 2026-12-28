@@ -130,7 +130,7 @@ struct BackgroundItemDetailView: View {
                     LabeledContent("Program") {
                         Text(verbatim: program)
                             .textSelection(.enabled)
-                            .help(Text(verbatim: program))
+                            .helpWhereCut(Text(verbatim: program))
                         if finderURL?.path(percentEncoded: false) == program {
                             ShowInFinderButton(url: URL(filePath: program))
                         }
@@ -141,7 +141,7 @@ struct BackgroundItemDetailView: View {
                     LabeledContent("Configuration file") {
                         Text(verbatim: plist.abbreviatedPath)
                             .textSelection(.enabled)
-                            .help(Text(verbatim: plist.fullPath))
+                            .helpWhereCut(Text(verbatim: plist.fullPath))
                         if item.canBeEdited {
                             // On the busy timing, so a quick action doesn't flash it.
                             BusyShown(isBusy: isBusy) { isShown in
@@ -470,7 +470,7 @@ struct BackgroundItemDetailView: View {
                 Text(verbatim: item.label)
                     .pageTitle()
                     .textSelection(.enabled)
-                    .help(Text(verbatim: item.label))
+                    .helpWhereCut(Text(verbatim: item.label))
                 FlowLayout(spacing: 6) {
                     stateBadge
                     if let load = item.loadLook() {
