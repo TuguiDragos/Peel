@@ -240,7 +240,7 @@ final class BulkRemovalPlan: UninstallPlan {
         _ result: TrashResult,
         sizes: [URL: Int64],
         sharingStorage: Set<URL>,
-        unasked: Bool = false,
+        unasked: RemovalHistoryStore.Unasked? = nil,
         in history: RemovalHistoryStore
     ) async {
         var removal = RemovalInProgress()
@@ -255,8 +255,7 @@ final class BulkRemovalPlan: UninstallPlan {
         for (result, part) in parts {
             await history.record(result, part: part, sizes: sizes, sharingStorage: sharingStorage, in: &removal)
         }
-        let gone = Set(result.trashed.map(\.originalURL))
-        await history.finish(removal, unasked: unasked ? apps.filter { gone.contains($0.url) }.map(\.name) : [])
+        await history.finish(removal, unasked: unasked)
     }
 
     /// Up to three app names, or a count in English that History shows in the user's language through the key.

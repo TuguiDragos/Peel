@@ -48,8 +48,9 @@ Every change is below, in detail.
   Move to Trash moves what is selected right away, resets the privacy permissions of the app, and takes it out of the
   Dock. Turn off the question before an open app quits, and Peel asks the app to quit right away. Turn off the question
   Select All asks, and it selects every row at once. Peel still asks before Force Quit, and still shows what to know
-  about an app before it goes, such as a root certificate it leaves trusted. After a move without a question, the page
-  of Applications names what went to the Trash, with Undo beside it. Restore Defaults brings the questions back.
+  about an app before it goes, such as a root certificate it leaves trusted. After a move without a question,
+  Applications names what went to the Trash, with Undo beside it, also when an app you selected stayed and its page
+  comes next. It says that Undo cannot bring back the privacy permissions. Restore Defaults brings the questions back.
 - Open the page of an app with everything selected, in Settings > Applications, starts the page of an app, and of
   several apps, with every row selected that you can select, what Peel does not recommend included. It starts off, and
   Peel recommends leaving it off.
@@ -515,6 +516,8 @@ Every change is below, in detail.
   Put Back asks before it takes an item into one of those places.
 - Put Back asks the same about any item when a link put on its path since the move leads into one of those places, and
   Undo leaves such an item in the Trash. The question now says what to decide by: whether the item was there before.
+- When you move something else while Undo still puts back the removal before it, the next Undo is for what moved last.
+  It was for the earlier removal when some of that stayed in the Trash.
 - Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its
   whole record once for every item, so it took minutes and slowed down with each item.
 - Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything

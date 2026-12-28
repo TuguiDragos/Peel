@@ -18,6 +18,14 @@ enum MovesHeld: Equatable {
         return historyUnwritable.map(MovesHeld.historyUnwritable)
     }
 
+    var title: Text {
+        switch self {
+        case .exclusionsUnreadable: Text("Peel couldn’t read your exclusions")
+        case .historyUnreadable: Text("Peel couldn’t read History")
+        case .historyUnwritable: Text("Peel can’t write History")
+        }
+    }
+
     @MainActor
     static func reason(
         exclusions: ExclusionsStore, history: RemovalHistoryStore, recordsInHistory: Bool = true
@@ -41,31 +49,29 @@ struct RemovalsHeldBanner: View {
     var recordsInHistory = true
 
     var body: some View {
-        let held = MovesHeld.reason(exclusions: exclusions, history: history, recordsInHistory: recordsInHistory)
-        if held == .exclusionsUnreadable {
-            Notice(
-                title: Text("Peel couldn’t read your exclusions"),
-                detail: Text(verbatim: exclusions.nothingMovesUntilRead)
-            ) {
-                Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
-            }
-            .noticeRoom()
-            .listRowSeparator(.hidden)
-        } else if case .historyUnreadable(let why) = held, !isOnHistoryPage {
-            Notice(
-                title: Text("Peel couldn’t read History"),
-                detail: Text(verbatim: history.nothingMovesUntilRead(why))
-            ) {
-                Button("Open History") {
-                    Navigator.shared.requestedTool = .history
+        if let held = MovesHeld.reason(
+            exclusions: exclusions, history: history, recordsInHistory: recordsInHistory
+        ) {
+            switch held {
+            case .exclusionsUnreadable:
+                Notice(title: held.title, detail: Text(verbatim: exclusions.nothingMovesUntilRead)) {
+                    Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
                 }
+                .noticeRoom()
+                .listRowSeparator(.hidden)
+            case .historyUnreadable(let why):
+                if !isOnHistoryPage {
+                    Notice(title: held.title, detail: Text(verbatim: history.nothingMovesUntilRead(why))) {
+                        Button("Open History") { Navigator.shared.requestedTool = .history }
+                    }
+                    .noticeRoom()
+                    .listRowSeparator(.hidden)
+                }
+            case .historyUnwritable(let problem):
+                Notice(title: held.title, detail: Text(problem.explanation())) {}
+                    .noticeRoom()
+                    .listRowSeparator(.hidden)
             }
-            .noticeRoom()
-            .listRowSeparator(.hidden)
-        } else if case .historyUnwritable(let problem) = held {
-            Notice(title: Text("Peel can’t write History"), detail: Text(problem.explanation())) {}
-            .noticeRoom()
-            .listRowSeparator(.hidden)
         }
     }
 }

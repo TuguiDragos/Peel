@@ -266,21 +266,24 @@ struct AppDetailView: View {
             wasStopped: plan.scanRun.wasStopped
         )
         .edgeBar(.bottom) {
-            if plan.scan != nil, !isOnlyToRead {
-                let selected = plan.request.total
-                RemovalBar(
-                    selectedSize: selected.known,
-                    isSelectionMeasured: selected.isComplete,
-                    hasSelection: !plan.selectedURLs.isEmpty,
-                    isScanning: isBusy,
-                    scan: plan.scanRun,
-                    isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
-                    onRemove: { requestRemoval() },
-                    progress: progress,
-                    waitingToQuit: quitting.isWaiting ? quitting.names : nil
-                )
-            } else if phase.work != nil, !plan.willOnlyBeRead {
-                FloatingBarRoom()
+            VStack(spacing: 0) {
+                if plan.scan != nil, !isOnlyToRead {
+                    let selected = plan.request.total
+                    RemovalBar(
+                        selectedSize: selected.known,
+                        isSelectionMeasured: selected.isComplete,
+                        hasSelection: !plan.selectedURLs.isEmpty,
+                        isScanning: isBusy,
+                        scan: plan.scanRun,
+                        isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
+                        onRemove: { requestRemoval() },
+                        progress: progress,
+                        waitingToQuit: quitting.isWaiting ? quitting.names : nil
+                    )
+                } else if phase.work != nil, !plan.willOnlyBeRead {
+                    FloatingBarRoom()
+                }
+                MovedUnaskedBar(isOnAPageOfApps: true)
             }
         }
         .navigationTitle(plan.app.name)
@@ -674,7 +677,8 @@ struct AppDetailView: View {
                 let movedTheApp = result.trashed.contains(where: { $0.originalURL == plan.app.url })
                 await history.record(
                     result, tool: .applications, source: plan.app.name, sizes: request.sizes,
-                    sharingStorage: request.sharingStorage, unasked: unasked && movedTheApp ? [plan.app.name] : []
+                    sharingStorage: request.sharingStorage,
+                    unasked: unasked ? .init(among: [plan.app], movedBy: result, resets: privacy) : nil
                 )
                 let keptItsFiles = plan.uninstallation?.keptItsFiles(after: result, selection: request.urls) == true
                 let left = plan.uninstallation?.leftForAnAdministrator(after: result) ?? []

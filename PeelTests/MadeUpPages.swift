@@ -97,6 +97,16 @@ final class MadeUpPages {
         return Made(view: AnyView(inPeel(made.view, history: history)), begin: made.begin, hasAnswer: made.hasAnswer)
     }
 
+    /// A page of apps beside a list where `row` is chosen, or none, as after a move took the chosen one.
+    func pageOfApps(
+        _ page: SkeletonMatrixTests.Page, history: RemovalHistoryStore, choosing row: InstalledApp.ID?
+    ) -> some View {
+        let open = Gate()
+        open.open()
+        apps.selection = row
+        return inPeel(made(page, history: history, gate: open).view, history: history)
+    }
+
     func inPeel(_ view: some View, history: RemovalHistoryStore? = nil) -> some View {
         let history = history ?? self.history(empty: true)
         let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: outcome)
@@ -329,7 +339,8 @@ final class MadeUpPages {
             .environment(InstallerLibrary()).environment(ExtensionLibrary()).environment(BackgroundItemLibrary())
             .environment(PackageLibrary()).environment(DeveloperLibrary()).environment(DuplicateLibrary())
             .environment(FileSearchLibrary()).environment(PluginLibrary()).environment(IntelLibrary())
-            .environment(homebrew).environment(helper).environment(history(empty: true, gate: nil))
+            .environment(homebrew).environment(helper).environment(exclusions)
+            .environment(history(empty: true, gate: nil))
     }
 
     // MARK: A Homebrew of its own
@@ -402,7 +413,7 @@ final class MadeUpPages {
         }
     }
 
-    private func history(empty: Bool, gate: Gate? = nil) -> RemovalHistoryStore {
+    func history(empty: Bool, gate: Gate? = nil) -> RemovalHistoryStore {
         RemovalHistoryStore(
             log: RemovalLog(url: folder.appending(path: empty ? "none.json" : "removals.json")),
             refusals: RefusalLog(url: folder.appending(path: empty ? "none-refused.json" : "refusals.json")),

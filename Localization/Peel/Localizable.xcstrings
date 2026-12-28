@@ -307593,6 +307593,8 @@
         }
       }
     },
+    "Undo cannot bring back its privacy permissions" : {},
+    "Undo cannot bring back their privacy permissions" : {},
     "Unfinished Downloads" : {
       "localizations" : {
         "cs" : {

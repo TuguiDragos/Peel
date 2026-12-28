@@ -963,8 +963,9 @@ question Select All asks. Each holds for the page of an app and the page of seve
   at what the app left, nothing moves. A link, a Shortcut, a notification, or Uninstall with Peel in Finder never
   leaves it for you: the page it asks for waits until you have answered, or the move has begun. A key held down is one
   press, and a second press does nothing while the first still moves.
-- **What went is named.** The page of Applications names what went to the Trash, with Undo beside it, until you undo it,
-  another removal follows, or some of it has left the Trash when you come back to Peel.
+- **What went is named.** Applications names what went to the Trash, with Undo beside it, until you undo it, another
+  removal follows, or some of it has left the Trash when you come back to Peel. It says that Undo cannot bring back the
+  privacy permissions, once the move reset them. A row you choose meanwhile shows its page without it.
 
 #### Around the removal
 

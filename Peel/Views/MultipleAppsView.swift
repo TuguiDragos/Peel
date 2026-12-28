@@ -79,21 +79,24 @@ struct MultipleAppsView: View {
             wasStopped: plan.scanRun.wasStopped
         )
         .edgeBar(.bottom) {
-            if plan.bulk != nil, !isOnlyToRead {
-                let selected = plan.request.total
-                RemovalBar(
-                    selectedSize: selected.known,
-                    isSelectionMeasured: selected.isComplete,
-                    hasSelection: !plan.selectedURLs.isEmpty,
-                    isScanning: plan.isScanning,
-                    scan: plan.scanRun,
-                    isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
-                    onRemove: { requestRemoval() },
-                    progress: progress,
-                    waitingToQuit: quitting.isWaiting ? quitting.names : nil
-                )
-            } else if phase.work != nil, !SeveralAppsSkeleton.readsOnly {
-                FloatingBarRoom()
+            VStack(spacing: 0) {
+                if plan.bulk != nil, !isOnlyToRead {
+                    let selected = plan.request.total
+                    RemovalBar(
+                        selectedSize: selected.known,
+                        isSelectionMeasured: selected.isComplete,
+                        hasSelection: !plan.selectedURLs.isEmpty,
+                        isScanning: plan.isScanning,
+                        scan: plan.scanRun,
+                        isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
+                        onRemove: { requestRemoval() },
+                        progress: progress,
+                        waitingToQuit: quitting.isWaiting ? quitting.names : nil
+                    )
+                } else if phase.work != nil, !SeveralAppsSkeleton.readsOnly {
+                    FloatingBarRoom()
+                }
+                MovedUnaskedBar(isOnAPageOfApps: true)
             }
         }
         .navigationTitle(Text("^[\(plan.apps.count) app](inflect: true)"))
@@ -565,7 +568,8 @@ struct MultipleAppsView: View {
                     plan.part(naming: []), sizes: request.sizes, sharingStorage: request.sharingStorage
                 ) { await plan.move(request, using: service) }
                 await plan.record(
-                    result, sizes: request.sizes, sharingStorage: request.sharingStorage, unasked: unasked, in: history
+                    result, sizes: request.sizes, sharingStorage: request.sharingStorage,
+                    unasked: unasked ? .init(among: plan.apps, movedBy: result, resets: privacy) : nil, in: history
                 )
                 let kept = plan.bulk?.appsThatKeptTheirFiles(after: result, selection: request.urls) ?? []
                 let left = plan.bulk?.leftForAnAdministrator(after: result) ?? []

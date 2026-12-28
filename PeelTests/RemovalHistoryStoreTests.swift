@@ -53,33 +53,45 @@ struct RemovalHistoryStoreTests {
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             knowsTheExclusions: { true }
         )
-        func remove(_ names: [String], unasked apps: [String] = []) async throws {
+        let tide = InstalledApp(
+            url: folder.appending(path: "Tide.app"), bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+        func remove(
+            _ names: [String], unasked: Bool = false, resetting answer: PrivacyReset.Result = .reset
+        ) async throws {
             let items = try names.map { name in
                 let place = trash.appending(path: "\(UUID().uuidString) \(name)")
                 try Data().write(to: place)
                 return TrashedItem(originalURL: folder.appending(path: name), trashedURL: place, date: .now)
             }
+            let result = TrashResult(trashed: items)
             await history.record(
-                TrashResult(trashed: items), tool: .applications, source: "Tide", sizes: [:], unasked: apps
+                result, tool: .applications, source: "Tide", sizes: [:],
+                unasked: unasked ? .init(among: [tide], movedBy: result, resets: [(tide, answer)]) : nil
             )
         }
 
         try await remove(["Tide.app", "tide.plist"])
         #expect(history.movedUnasked == nil, "its question named it")
         // What an app leaves can be named as an app too, such as an input method.
-        try await remove(["Tide.app", "Tide Input.app", "tide.plist"], unasked: ["Tide"])
+        try await remove(["Tide.app", "Tide Input.app", "tide.plist"], unasked: true)
         await history.readAgainIfInUse()
         let moved = try #require(history.movedUnasked)
-        #expect(moved.apps == ["Tide"] && moved.files == 2)
+        #expect(moved.unasked.apps == [tide] && moved.files == 2 && moved.unasked.resetsPermissions)
+        try await remove(["Tide.app"], unasked: true, resetting: .notKnownToTheSystem)
+        #expect(history.movedUnasked?.unasked.resetsPermissions == false, "nothing was reset")
+        try await remove(["tide.plist"], unasked: true)
+        #expect(history.movedUnasked == nil, "the app stayed")
+        try await remove(["Tide.app"], unasked: true)
         try await remove(["Ebb.app"])
         #expect(history.movedUnasked == nil, "another removal followed")
 
-        try await remove(["Tide.app", "tide.plist"], unasked: ["Tide"])
+        try await remove(["Tide.app", "tide.plist"], unasked: true)
         _ = await RemovalLog(url: url).remove([try #require(history.batches.first?.records.last).id])
         await history.readAgainIfInUse()
         #expect(history.movedUnasked == nil, "some of it is back")
 
-        try await remove(["Tide.app", "tide.plist"], unasked: ["Tide"])
+        try await remove(["Tide.app", "tide.plist"], unasked: true)
         try FileManager.default.removeItem(at: try #require(history.batches.first?.records.last).trashedURL)
         #expect(history.movedUnasked != nil)
         await history.readAgainIfInUse()
@@ -484,6 +496,40 @@ struct RemovalHistoryStoreTests {
 
         #expect(history.failures == first)
         #expect(outcome.putBackFailures.count == 1, "the second Put Back's alert never showed")
+    }
+
+    @Test(.untilItIsAHang) func aRemovalThatEndsDuringAnUndoIsTheNextToUndo() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (ends, end) = AsyncStream<Void>.makeStream()
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true },
+            restoring: { items, _, _ in
+                for await _ in ends {}
+                return TrashService.Restored(
+                    failures: items.map { _ in .needsHelper }, movedAside: items.map { _ in nil }
+                )
+            }
+        )
+        func remove(_ name: String) async throws {
+            var removal = RemovalInProgress()
+            let part = RemovalPart(source: name, sourceKey: nil, tool: Tool.developer.rawValue)
+            await history.record(try moved(name), part: part, sizes: [:], in: &removal)
+            await history.finish(removal)
+        }
+        try await remove("Ebb")
+        let first = history.undoTitle
+        let undo = Task { await history.undoLastRemoval() }
+        try await until("the first removal goes back") { history.isRestoring }
+
+        try await remove("Tide")
+        let second = history.undoTitle
+        end.finish()
+        await undo.value
+
+        #expect(second != first && history.undoTitle == second)
     }
 
     @Test func aPutBackKeepsItsReasonsWhateverPageIsOnScreenByThen() async throws {

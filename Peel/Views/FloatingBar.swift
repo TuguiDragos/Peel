@@ -7,6 +7,8 @@ struct FloatingBar<Reading: View, Action: View>: View {
     @Namespace private var glass
     /// What the pointer shows over the button while it shows its symbol alone.
     var actionHelp: Text?
+    /// False for a bar under the bar of the page, whose button is the one that stands out.
+    var isProminent = true
     @ViewBuilder let reading: Reading
     @ViewBuilder let action: Action
 
@@ -43,17 +45,24 @@ struct FloatingBar<Reading: View, Action: View>: View {
             .accessibilityElement(children: .combine)
 
             Group {
-                if symbolOnly, let actionHelp {
-                    action.labelStyle(.iconOnly).help(actionHelp)
-                } else if symbolOnly {
-                    action.labelStyle(.iconOnly)
+                if isProminent {
+                    button(symbolOnly: symbolOnly).buttonStyle(.glassProminent)
                 } else {
-                    action
+                    button(symbolOnly: symbolOnly).buttonStyle(.glass)
                 }
             }
-            .buttonStyle(.glassProminent)
             .controlSize(.extraLarge)
             .glassEffectID("action", in: glass)
+        }
+    }
+
+    @ViewBuilder private func button(symbolOnly: Bool) -> some View {
+        if symbolOnly, let actionHelp {
+            action.labelStyle(.iconOnly).help(actionHelp)
+        } else if symbolOnly {
+            action.labelStyle(.iconOnly)
+        } else {
+            action
         }
     }
 }

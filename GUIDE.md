@@ -101,9 +101,9 @@ Settings > Applications has 4 choices for the pages of Applications. I recommend
 Restore Defaults brings them back.
 
 - **Ask before moving an app to the Trash.** Turn it off, and Move to Trash moves what is selected right away, resets
-  the privacy permissions of the app, and removes it from the Dock. The page then names what went to the Trash, with
-  Undo beside it. Peel still asks about an app it has a warning for, such as one that deletes files of its own once
-  it moves.
+  the privacy permissions of the app, and removes it from the Dock. The next page names what went to the Trash, with
+  Undo beside it, until you choose another app. Undo cannot bring back the permissions. Peel still asks about an app it
+  has a warning for, such as one that deletes files of its own once it moves.
 - **Ask before quitting an open app.** Turn it off, and Peel asks an open app to quit as soon as you press Move to
   Trash, as Quit in its menu does. If the app opens itself again, Peel asks you. Force Quit is always your choice.
 - **Ask before Select All adds what Peel does not recommend.** Turn it off, and Select All and Command-A select every
