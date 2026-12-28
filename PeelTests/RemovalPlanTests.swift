@@ -18,7 +18,7 @@ struct RemovalPlanTests {
         #expect(await !kept.processesToQuit().contains(.current))
     }
 
-    @Test func followsASystemExtensionTurnedOffWhilePeelWasAway() async throws {
+    @Test func scansAgainOnceWhoRemovesTheAppChangedWhilePeelWasAway() async throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "RemovalPlanTests-\(UUID().uuidString)", directoryHint: .isDirectory
         )
@@ -39,12 +39,31 @@ struct RemovalPlanTests {
         await plan.refresh(installedApps: [app], canUseHelper: false)
         #expect(plan.removedElsewhere != nil)
         #expect(!plan.selectedURLs.contains(url))
+        #expect(await !plan.whoRemovesTheAppChanged())
 
         election.withLock { $0 = .off }
-        await plan.followSystemExtensions()
+        #expect(await plan.whoRemovesTheAppChanged())
+        await plan.refresh(installedApps: [app], canUseHelper: false)
 
         #expect(plan.removedElsewhere == nil)
         #expect(plan.selectedURLs.contains(url))
+    }
+
+    @Test func aPageSaysWhatTheListKnewUntilItsFirstScanAsks() async {
+        let app = InstalledApp(
+            url: URL(filePath: "/org.example/Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example"
+        )
+        let nowhere = URL(filePath: "/org.example", directoryHint: .isDirectory)
+        let plan = RemovalPlan(
+            app: app, removedElsewhere: .byRemovePeel,
+            environment: SearchEnvironment(homeDirectory: nowhere, rootDirectory: nowhere), jobsKeptRunning: { _ in [] }
+        ) { [] }
+        #expect(plan.removedElsewhere == .byRemovePeel && plan.willOnlyBeRead)
+
+        await plan.refresh(installedApps: [app], canUseHelper: false)
+
+        #expect(plan.removedElsewhere == nil && !plan.willOnlyBeRead)
     }
 
     @Test func aPageOpensWithEverythingSelectedOnlyWhenThePersonAsksForIt() async throws {

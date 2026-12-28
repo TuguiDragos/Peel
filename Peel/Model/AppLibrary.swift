@@ -216,9 +216,11 @@ final class AppLibrary {
     /// The apps asked for with the batch that Peel never moves: its page lists them until the batch changes or, with
     /// no app in it, until a row is chosen.
     private var askedWithTheBatch: Set<InstalledApp.ID> = []
-    /// The apps no page of Peel's moves, whose checkboxes can't be selected (`InstalledApp.isNeverMovedByPeel`).
+    /// The apps no page of Peel's moves, whose checkboxes can't be selected.
     private(set) var neverMoved: Set<InstalledApp.ID> = []
-    @ObservationIgnored private var neverMovedAsked = 0
+    /// Who removes each app, as last asked. An app not asked about yet is not in it.
+    private(set) var whoRemoves: [InstalledApp.ID: WhoRemoves] = [:]
+    @ObservationIgnored private var whoRemovesAsked = 0
     @ObservationIgnored private var revealsAsked = 0
     @ObservationIgnored private var newestRevealShown = 0
     private(set) var ignoredApps: Set<String> {
@@ -524,20 +526,37 @@ final class AppLibrary {
         }
     }
 
-    /// Works out again which listed apps no page of Peel's moves, and takes them out of the batch. Asked after each
-    /// reading that changed the list and when Peel comes forward, since system extensions come and go outside Peel.
-    func readNeverMoved() async {
-        neverMovedAsked += 1
-        let asked = neverMovedAsked
+    func removedElsewhere(_ app: InstalledApp) -> RemovedElsewhere? { whoRemoves[app.id]?.removedElsewhere }
+
+    /// Asks again who removes each listed app, and takes those no page of Peel's moves out of the batch. It can change
+    /// with the list, with what Peel moves, puts back or reads of Homebrew, and while Peel is behind another app.
+    func readWhoRemoves() async {
+        whoRemovesAsked += 1
+        let asked = whoRemovesAsked
         let among = apps
-        let found = await InstalledApp.neverMovedByPeel(among: among, asking: systemExtensions)
+        let answers = await askWhoRemoves(among)
         // A question asked meanwhile, for a newer list or as Peel came forward again, answers in its place.
-        guard asked == neverMovedAsked else { return }
+        guard asked == whoRemovesAsked else { return }
+        if whoRemoves != answers { whoRemoves = answers }
+        let found = Self.neverMoved(among, answers)
         if neverMoved != found { neverMoved = found }
         if !picked.isDisjoint(with: found) { picked.subtract(found) }
         // One that can go by now leaves the page, since its checkbox is not selected.
         let movable = Set(among.map(\.id)).subtracting(found)
         if !askedWithTheBatch.isDisjoint(with: movable) { askedWithTheBatch.subtract(movable) }
+    }
+
+    private func askWhoRemoves(_ apps: [InstalledApp]) async -> [InstalledApp.ID: WhoRemoves] {
+        let elsewhere = await InstalledApp.removedElsewhere(among: apps, asking: systemExtensions)
+        var answers: [InstalledApp.ID: WhoRemoves] = [:]
+        for app in apps { answers[app.id] = elsewhere[app.id].map(WhoRemoves.elsewhere) ?? .itsPage }
+        return answers
+    }
+
+    static func neverMoved(
+        _ apps: [InstalledApp], _ answers: [InstalledApp.ID: WhoRemoves]
+    ) -> Set<InstalledApp.ID> {
+        Set(apps.filter { $0.isSystemProtected || answers[$0.id]?.removedElsewhere != nil }.map(\.id))
     }
 
     /// Checks again what a reading found at another build: whether it has an update and who signs it, since what
@@ -1383,9 +1402,8 @@ final class AppLibrary {
             couldNotShow = first
         }
         guard let first = chosen.first else { return false }
-        let staying = chosen.count == 1 ? [] : await InstalledApp.neverMovedByPeel(
-            among: apps(chosen), asking: systemExtensions
-        )
+        let batch = chosen.count == 1 ? [] : apps(chosen)
+        let staying = Self.neverMoved(batch, await askWhoRemoves(batch))
         // A request that ends late gives way to a newer one already shown.
         guard asked > newestRevealShown else { return true }
         newestRevealShown = asked

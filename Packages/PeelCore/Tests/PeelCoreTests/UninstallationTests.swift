@@ -33,7 +33,8 @@ struct UninstallationTests {
             app: app ?? self.app,
             appSize: 10_000,
             appRequiresPrivileges: appRequiresPrivileges,
-            scan: LeftoverScan(leftovers: leftovers, unreadableLocations: [])
+            scan: LeftoverScan(leftovers: leftovers, unreadableLocations: []),
+            removedElsewhere: (app ?? self.app).removedElsewhere
         )
     }
 
@@ -677,22 +678,41 @@ struct UninstallationTests {
         #expect(found["org.example.suite.data.plist"]?.isRecommended == true)
     }
 
-    @Test func knowsFromTheListAloneWhichAppsNoPageMoves() async throws {
+    @Test func knowsFromTheListAloneWhichAppsAreRemovedElsewhere() async throws {
         let directory = try TemporaryDirectory()
-        let filtered = try appCarryingAFilter(in: directory)
+        let filtering = try appCarryingAFilter(in: directory)
         let plain = InstalledApp(
             url: directory.url.appending(path: "root/Applications/Plain.app"), bundleIdentifier: "org.example.plain",
             name: "Plain"
         )
-        let kept = InstalledApp(
-            url: directory.url.appending(path: "root/Applications/Kept.app"), bundleIdentifier: "org.example.kept",
-            name: "Kept", isSystemProtected: true
+        let peel = InstalledApp(
+            url: URL(filePath: "/Applications/Peel.app"), bundleIdentifier: HelperIdentity.appIdentifier, name: "Peel"
+        )
+        let byFinder = RemovedElsewhere.byFinder(systemExtensions: CarriedSystemExtensions(names: ["Example Filter"]))
+
+        let removed = await InstalledApp.removedElsewhere(among: [plain, filtering, peel], asking: installed(.on))
+        let onItsWayOut = await InstalledApp.removedElsewhere(among: [filtering], asking: installed(.beingRemoved))
+
+        #expect(removed == [filtering.id: byFinder, peel.id: .byRemovePeel])
+        #expect(onItsWayOut.isEmpty)
+        #expect(await InstalledApp.removedElsewhere(among: [filtering], asking: { [] }).isEmpty)
+    }
+
+    @Test func answersForTheOtherAppsWhileTheDiskOfOneDoesNotAnswer() async throws {
+        let directory = try TemporaryDirectory()
+        let silent = InstalledApp(
+            url: try directory.directory("nas/Example.app"), bundleIdentifier: "org.example.app", name: "Example"
+        )
+        let peel = InstalledApp(
+            url: URL(filePath: "/Applications/Peel.app"), bundleIdentifier: HelperIdentity.appIdentifier, name: "Peel"
         )
 
-        let neverMoved = await InstalledApp.neverMovedByPeel(among: [filtered, plain, kept], asking: installed(.on))
+        let removed = await UnansweringDisk.mounted(at: [directory.url.appending(path: "nas")]) {
+            await InstalledApp.removedElsewhere(among: [silent, peel], asking: { [] })
+        }
 
-        #expect(neverMoved == [filtered.id, kept.id])
-        #expect(await InstalledApp.neverMovedByPeel(among: [filtered, plain], asking: { [] }).isEmpty)
+        #expect(removed == [silent.id: .byFinder(systemExtensions: .notKnown), peel.id: .byRemovePeel])
+        #expect(await RemovedElsewhere.of(silent, asking: { [] }) == nil)
     }
 
     @Test func leavesToFinderAnAppWhoseSystemExtensionMacOSInstalled() async throws {
@@ -717,23 +737,6 @@ struct UninstallationTests {
         #expect(await prepared(installed(.on, team: "OTHER12345")).removedElsewhere == nil)
         #expect(await prepared(installed(.on, identifier: "org.example.other")).removedElsewhere == nil)
         #expect(await prepared { [] }.removedElsewhere == nil)
-    }
-
-    @Test func namesHowTheFirstAppPeelNeverRemovesIsRemovedInstead() async throws {
-        let directory = try TemporaryDirectory()
-        let filtering = try appCarryingAFilter(in: directory)
-        let plain = InstalledApp(
-            url: try directory.directory("root/Applications/Plain.app"), bundleIdentifier: "org.example.plain", name: "Plain"
-        )
-        let peel = InstalledApp(
-            url: URL(filePath: "/Applications/Peel.app"), bundleIdentifier: HelperIdentity.appIdentifier, name: "Peel"
-        )
-
-        #expect(await RemovedElsewhere.first(among: [plain, filtering], asking: installed(.on))
-            == .byFinder(systemExtensions: CarriedSystemExtensions(names: ["Example Filter"])))
-        #expect(await RemovedElsewhere.first(among: [plain, peel], asking: installed(.on)) == .byRemovePeel)
-        #expect(await RemovedElsewhere.first(among: [plain], asking: installed(.on)) == nil)
-        #expect(await RemovedElsewhere.first(among: [filtering], asking: installed(.beingRemoved)) == nil)
     }
 
     @Test func leavesAloneAFolderHoldingWhatAnotherInstalledAppKeeps() async throws {

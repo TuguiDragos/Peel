@@ -188,6 +188,13 @@ struct PeelApp: App {
         }
     }
 
+    /// Asks again who removes each app after a removal, a Put Back, or a reading of Homebrew: each can change it.
+    private func followWhoRemovesTheApps() async {
+        for await _ in Observations({ (history.revision, homebrew.revision) }) where library.hasLoaded {
+            await library.readWhoRemoves()
+        }
+    }
+
     /// Tells of the updates no notification has named yet, once no round of checks runs, whoever found them, and once
     /// macOS shows Peel's notifications, so what was found before they were on is told then.
     private func followUpdates() async {
@@ -244,7 +251,7 @@ struct PeelApp: App {
     private func followAppList() async {
         await library.followChanges { changed in
             Task { await IconCache.warm(library.apps.map(\.url)) }
-            await library.readNeverMoved()
+            await library.readWhoRemoves()
             await homebrew.refresh()
             // A newly installed app may match a cask Homebrew knows about, so the known casks are read again.
             await homebrew.loadKnownCasks(for: library.apps)
@@ -279,7 +286,7 @@ struct PeelApp: App {
             Task { await home.refresh() }
             Task { await library.refreshUnlessRecent() }
             // A system extension may have been removed, or approved, while another app was in front.
-            Task { await library.readNeverMoved() }
+            Task { await library.readWhoRemoves() }
             Task { await library.checkSigningTeamsAgainIfNotRecorded() }
             Task { await orphans.readOwnersAgainIfUnread(from: library) }
             // A watch that could not start, for want of Full Disk Access or for any other reason, is tried again.
@@ -381,7 +388,8 @@ struct PeelApp: App {
         background.start(
             [
                 followFolders, followAppList, followAppsForTheTrash, askWhenDue, followFindings, followActivations,
-                watchFreeSpace, followHelper, followHomebrew, followUpdates, exclusions.followSilentDisks,
+                watchFreeSpace, followHelper, followHomebrew, followWhoRemovesTheApps, followUpdates,
+                exclusions.followSilentDisks,
             ],
             stoppingWithIt: [duplicates.stop, library.stopCheckingEveryApp]
         )
@@ -417,7 +425,7 @@ struct PeelApp: App {
         }
         await apps
         Task { await IconCache.warm(library.apps.map(\.url)) }
-        await library.readNeverMoved()
+        await library.readWhoRemoves()
         await homebrewPackages
         await Marks.interval("Known casks") { await homebrew.loadKnownCasks(for: library.apps) }
         library.loadHomebrewCasks(homebrew.caskEvidence, knowsItsOwnApps: homebrew.knowsItsOwnApps)

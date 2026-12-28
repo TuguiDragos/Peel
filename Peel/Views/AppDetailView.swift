@@ -33,8 +33,8 @@ struct AppDetailView: View {
     @State private var isForgettingReceipt = false
     @State private var resetChangedFiles = false
 
-    init(app: InstalledApp, choicesByHand: ChoicesByHand) {
-        self.init(plan: RemovalPlan(app: app, choicesByHand: choicesByHand))
+    init(app: InstalledApp, removedElsewhere: RemovedElsewhere?, choicesByHand: ChoicesByHand) {
+        self.init(plan: RemovalPlan(app: app, removedElsewhere: removedElsewhere, choicesByHand: choicesByHand))
     }
 
     init(plan: RemovalPlan) {
@@ -102,9 +102,9 @@ struct AppDetailView: View {
         }
         .rescanOnExclusionChange(scannedUnder: plan.exclusionsRevision) { await rescan() }
         .rescanAfterPutBack(.applications) { await rescan() }
-        // A system extension is turned on and off in System Settings, so the page asks again when Peel comes back.
+        // System Settings and the uninstaller of a maker change who removes the app while Peel is behind them.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await plan.followSystemExtensions() }
+            Task { if await plan.whoRemovesTheAppChanged() { await rescan() } }
         }
         .onChange(of: helper.canAct) { _, canAct in
             plan.follow(canUseHelper: canAct)

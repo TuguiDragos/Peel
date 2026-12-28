@@ -250,7 +250,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
 
     /// How this app is removed when Peel never removes it from its page: Peel itself, or an agent its maker's own
     /// uninstaller removes.
-    public var removedElsewhere: RemovedElsewhere? {
+    var removedElsewhere: RemovedElsewhere? {
         if isPeelItself { return .byRemovePeel }
         return ManagedAgent.of(team: teamIdentifier, identifier: bundleIdentifier).map(RemovedElsewhere.of)
             ?? MakersUninstaller.of(self).map(RemovedElsewhere.byItsMaker)

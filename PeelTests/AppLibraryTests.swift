@@ -481,11 +481,31 @@ private nonisolated final class TestClock: Sendable {
         let plainApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.plain" })
         library.picked = [filteredApp.id, plainApp.id]
 
-        await library.readNeverMoved()
+        #expect(library.whoRemoves.isEmpty)
+
+        await library.readWhoRemoves()
 
         #expect(library.neverMoved.contains(filteredApp.id))
         #expect(!library.neverMoved.contains(plainApp.id))
         #expect(library.picked == [plainApp.id])
+        #expect(library.whoRemoves[plainApp.id] == .itsPage)
+        #expect(library.removedElsewhere(filteredApp) == library.whoRemoves[filteredApp.id]?.removedElsewhere)
+        #expect(library.removedElsewhere(filteredApp) != nil)
+    }
+
+    @Test func neverMovesWhatMacOSKeepsNorWhatIsRemovedElsewhere() {
+        func app(_ name: String, isSystemProtected: Bool = false) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory),
+                bundleIdentifier: "org.example.\(name.lowercased())", name: name, isSystemProtected: isSystemProtected
+            )
+        }
+        let (kept, left, plain) = (app("Kept", isSystemProtected: true), app("Left"), app("Plain"))
+        let answers: [InstalledApp.ID: WhoRemoves] = [
+            kept.id: .itsPage, left.id: .elsewhere(.byRemovePeel), plain.id: .itsPage,
+        ]
+
+        #expect(AppLibrary.neverMoved([kept, left, plain], answers) == [kept.id, left.id])
     }
 
     @Test func oneAppAskedForIsTheChosenRowAndSeveralAreTheBatch() async throws {
@@ -547,13 +567,13 @@ private nonisolated final class TestClock: Sendable {
         )
         #expect(await library.reveal([filtered, plain]))
 
-        await library.readNeverMoved()
+        await library.readWhoRemoves()
         library.selection = library.picked.first
         library.selection = nil
         #expect(library.shown.count == 2, "it stays with the batch, whatever row is chosen meanwhile")
 
         installed.withLock { $0 = [] }
-        await library.readNeverMoved()
+        await library.readWhoRemoves()
         #expect(library.shown == library.picked && library.picked.count == 1)
     }
 
@@ -590,9 +610,9 @@ private nonisolated final class TestClock: Sendable {
         await library.load()
         let filteredApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.filtered" })
 
-        async let older: Void = library.readNeverMoved()
+        async let older: Void = library.readWhoRemoves()
         await answers.untilTheFirstIsHeld()
-        await library.readNeverMoved()
+        await library.readWhoRemoves()
         await answers.letTheFirstGo()
         await older
 

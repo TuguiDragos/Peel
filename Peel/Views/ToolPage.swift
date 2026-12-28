@@ -268,7 +268,9 @@ struct ToolPage: View {
             if let app = apps.first, apps.count == 1 {
                 // Keyed to all that was read, not only to the path: a page keeps the app it was made with, so after an
                 // upgrade made elsewhere it would show the old version, and Rescan would ask about that one.
-                AppDetailView(app: app, choicesByHand: library.choicesByHand)
+                AppDetailView(
+                    app: app, removedElsewhere: library.removedElsewhere(app), choicesByHand: library.choicesByHand
+                )
                     .id(Self.page(of: app))
             } else if !apps.isEmpty {
                 MultipleAppsView(apps: apps, choicesByHand: library.choicesByHand)

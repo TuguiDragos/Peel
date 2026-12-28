@@ -825,19 +825,14 @@ struct UninstallCommand: AsyncParsableCommand {
     static func reasonsItStays(
         _ uninstallation: Uninstallation, excluded: String? = nil, running: String?
     ) -> [String] {
-        if let never = neverMoves(
-            uninstallation.app, installedSystemExtensions: uninstallation.installedSystemExtensions
-        ) {
+        if let never = neverMoves(uninstallation.app, removedElsewhere: uninstallation.removedElsewhere) {
             return [never.description]
         }
         return [excluded, running, whyItStays(uninstallation)?.description].compactMap(\.self)
     }
 
-    static func neverMoves(
-        _ app: InstalledApp, installedSystemExtensions: CarriedSystemExtensions
-    ) -> CommandFailure? {
-        removedElsewhere(app, installedSystemExtensions: installedSystemExtensions)
-            ?? keptByMacOS(app) ?? partOfAnotherPackage(app)
+    static func neverMoves(_ app: InstalledApp, removedElsewhere: RemovedElsewhere?) -> CommandFailure? {
+        said(removedElsewhere, of: app) ?? keptByMacOS(app) ?? partOfAnotherPackage(app)
     }
 
     /// What keeps the app where it is, as `peel uninstall` says it, or nil when nothing does, as for one in the Trash.
@@ -845,9 +840,7 @@ struct UninstallCommand: AsyncParsableCommand {
         _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
     ) -> CommandFailure? {
         let app = uninstallation.app
-        if let never = neverMoves(app, installedSystemExtensions: uninstallation.installedSystemExtensions) {
-            return never
-        }
+        if let never = neverMoves(app, removedElsewhere: uninstallation.removedElsewhere) { return never }
         guard !uninstallation.isAppInTheTrash else { return nil }
         if let nobody = uninstallation.whyNobodyCanMoveTheApp {
             return CommandFailure("\(Output.plain(app.name)) is \(nobody.summary).")
@@ -860,23 +853,11 @@ struct UninstallCommand: AsyncParsableCommand {
         )
     }
 
-    /// Why an app removed elsewhere never moves with `peel`, or nil for any other app. Peel removes itself from its own
-    /// Settings, after unregistering its login item and privileged helper: if `peel` moved the app, the helper would
-    /// stay registered with launchd and point into the Trash. An agent goes by its maker's uninstaller, which also
-    /// takes what it keeps in the system.
-    static func removedElsewhere(
-        _ target: InstalledApp,
-        installedSystemExtensions: CarriedSystemExtensions = .none,
-        isAdministrator: Bool = PrivilegedHelper.isAdministrator
-    ) -> CommandFailure? {
-        said(
-            RemovedElsewhere.of(target, installedSystemExtensions: installedSystemExtensions), of: target,
-            isAdministrator: isAdministrator
-        )
-    }
-
+    /// Why an app removed elsewhere never moves with `peel`, or nil for any other. Moved with it, Peel itself would
+    /// leave its helper registered with launchd and pointing into the Trash.
     static func said(
-        _ removedElsewhere: RemovedElsewhere?, of target: InstalledApp, isAdministrator: Bool
+        _ removedElsewhere: RemovedElsewhere?, of target: InstalledApp,
+        isAdministrator: Bool = PrivilegedHelper.isAdministrator
     ) -> CommandFailure? {
         switch removedElsewhere {
         case nil:
@@ -984,8 +965,8 @@ struct UninstallCommand: AsyncParsableCommand {
         let apps = AppLookup.apps(from: await AppCatalog.scan())
         let target = try AppLookup.app(matching: app, in: apps)
         if !dryRun {
-            let carried = await AppExtensions.installed(carriedBy: target)
-            if let never = Self.neverMoves(target, installedSystemExtensions: carried) { throw never }
+            let removedElsewhere = await RemovedElsewhere.of(target)
+            if let never = Self.neverMoves(target, removedElsewhere: removedElsewhere) { throw never }
         }
         try requireAnAnswer()
         if resetPrivacy {

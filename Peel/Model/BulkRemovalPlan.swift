@@ -202,23 +202,11 @@ final class BulkRemovalPlan: UninstallPlan {
         selectedURLs = isNew ? choices.start(with: selected, changedBy: choicesByHand.byApp, in: result) : selected
     }
 
-    /// Asks macOS again about the chosen apps' system extensions, which the person turns on and off in System
-    /// Settings, and brings the page in line with the answer without scanning their files again.
-    func followSystemExtensions() async {
-        guard let apps = bulk?.uninstallations.map(\.app) else { return }
-        let installed = await systemExtensions()
-        var carried: [URL: CarriedSystemExtensions] = [:]
-        for app in apps {
-            carried[app.url] = await AppExtensions.installed(carriedBy: app) { installed }
-        }
-        guard let current = bulk else { return }
-        var updated = current.uninstallations
-        for index in updated.indices {
-            if let answer = carried[updated[index].app.url] { updated[index].installedSystemExtensions = answer }
-        }
-        guard updated.map(\.installedSystemExtensions) != current.uninstallations.map(\.installedSystemExtensions),
-              question.mayScan() else { return }
-        show(BulkUninstallation(uninstallations: updated))
+    /// Whether who removes one of the chosen apps has changed since the last scan.
+    func whoRemovesTheAppsChanged() async -> Bool {
+        guard let uninstallations = bulk?.uninstallations else { return false }
+        let now = await InstalledApp.removedElsewhere(among: uninstallations.map(\.app), asking: systemExtensions)
+        return uninstallations.contains { now[$0.app.id] != $0.removedElsewhere }
     }
 
     /// Brings the selection in line with the helper as it is now, without scanning again.

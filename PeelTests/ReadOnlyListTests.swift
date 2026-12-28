@@ -75,7 +75,7 @@ struct ReadOnlyListTests {
         #expect(AppDetailView.isOnlyToRead(plan))
 
         election.withLock { $0 = .off }
-        await plan.followSystemExtensions()
+        await plan.refresh(installedApps: [app], canUseHelper: false)
 
         #expect(!AppDetailView.isOnlyToRead(plan))
     }
@@ -97,7 +97,7 @@ struct ReadOnlyListTests {
         #expect(MultipleAppsView.isOnlyToRead(plan))
 
         election.withLock { $0 = .off }
-        await plan.followSystemExtensions()
+        await plan.refresh(installedApps: [app], canUseHelper: false)
 
         #expect(!MultipleAppsView.isOnlyToRead(plan))
     }

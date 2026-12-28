@@ -20,7 +20,7 @@ struct BackgroundItemDetailView: View {
                 header
             }
 
-            let found = Self.makersUninstaller(of: item, among: library.apps)
+            let found = makersUninstaller
             if let found {
                 Section {
                     MakersUninstallerNotice(
@@ -374,7 +374,7 @@ struct BackgroundItemDetailView: View {
             let warning = staysOpen ? nil : item.ownerBundleIdentifier.flatMap { owner in
                 item.trashWarning(ownerName: item.ownerName ?? library.name(forReference: owner))
             }
-            let maker = Self.makersLine(beforeMoving: Self.makersUninstaller(of: item, among: library.apps))
+            let maker = Self.makersLine(beforeMoving: makersUninstaller)
             let words = ([warning].compactMap(\.self) + item.whenTrashed(openApp: app)).map { String(localized: $0) }
             Text(verbatim: (words + [maker].compactMap(\.self)).joined(separator: "\n\n"))
         }
@@ -384,7 +384,7 @@ struct BackgroundItemDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            if let warning = Self.makersWarning(for: Self.makersUninstaller(of: item, among: library.apps)) {
+            if let warning = Self.makersWarning(for: makersUninstaller) {
                 Text(verbatim: warning)
             }
         }
@@ -392,14 +392,20 @@ struct BackgroundItemDetailView: View {
 
     typealias MakersStep = (name: String, uninstaller: MakersUninstaller, isForWhatIsLeft: Bool)
 
+    private var makersUninstaller: MakersStep? {
+        Self.makersUninstaller(of: item, among: library.apps, removedElsewhere: library.removedElsewhere)
+    }
+
     /// The maker's uninstaller for the job's installed app, or for what its app left once gone.
-    static func makersUninstaller(of item: BackgroundItem, among apps: [InstalledApp]) -> MakersStep? {
+    static func makersUninstaller(
+        of item: BackgroundItem, among apps: [InstalledApp], removedElsewhere: (InstalledApp) -> RemovedElsewhere?
+    ) -> MakersStep? {
         let place = item.ownerURL.map(PathPattern.comparablePath(of:))
         let app = apps.first { app in
             place.map { $0 == PathPattern.comparablePath(of: app.url) }
                 ?? (item.ownerBundleIdentifier != nil && app.bundleIdentifier == item.ownerBundleIdentifier)
         }
-        if let app, case .byItsMaker(let uninstaller)? = app.removedElsewhere { return (app.name, uninstaller, false) }
+        if let app, case .byItsMaker(let uninstaller)? = removedElsewhere(app) { return (app.name, uninstaller, false) }
         if let part = item.makersUninstallerOfItsPart {
             return (item.ownerName ?? part.maker, part, part.removes != nil)
         }
@@ -536,7 +542,7 @@ struct BackgroundItemDetailView: View {
             }
             if item.offersEnableOrDisable {
                 Button(item.isDisabled ? "Enable" : "Disable") {
-                    let found = Self.makersUninstaller(of: item, among: library.apps)
+                    let found = makersUninstaller
                     if !item.isDisabled, Self.makersWarning(for: found) != nil {
                         isConfirmingDisable = true
                     } else {

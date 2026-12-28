@@ -31,7 +31,8 @@ struct BulkUninstallationTests {
             app: app,
             appSize: appSize,
             appRequiresPrivileges: false,
-            scan: LeftoverScan(leftovers: leftovers, unreadableLocations: [])
+            scan: LeftoverScan(leftovers: leftovers, unreadableLocations: []),
+            removedElsewhere: app.removedElsewhere
         )
     }
 

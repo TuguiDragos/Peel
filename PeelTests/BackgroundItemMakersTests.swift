@@ -24,7 +24,7 @@ struct BackgroundItemMakersTests {
         leftover.makersUninstallerForWhatIsLeft = leftover.appThatLeft
             .flatMap { MakersUninstaller.ofWhatIsLeft(by: $0, installed: []) }
 
-        let found = try #require(BackgroundItemDetailView.makersUninstaller(of: leftover, among: []))
+        let found = try #require(BackgroundItemDetailView.makersUninstaller(of: leftover, among: []) { _ in nil })
 
         #expect(found.name == "Box")
         #expect(found.isForWhatIsLeft)
@@ -42,7 +42,7 @@ struct BackgroundItemMakersTests {
             maker: "Example", step: .uninstaller(place), instructions: page, removes: "Kana"
         )
 
-        let found = try #require(BackgroundItemDetailView.makersUninstaller(of: converter, among: []))
+        let found = try #require(BackgroundItemDetailView.makersUninstaller(of: converter, among: []) { _ in nil })
 
         #expect(MakersUninstallerNotice.title(of: found.uninstaller, isForWhatIsLeft: found.isForWhatIsLeft).key == "Use the uninstaller from its maker")
     }
@@ -59,11 +59,11 @@ struct BackgroundItemMakersTests {
         let apps = [agent, other]
 
         let kaspersky = job(of: agent.url, identifier: "com.kaspersky.kav")
-        let found = BackgroundItemDetailView.makersUninstaller(of: kaspersky, among: apps)
+        let found = BackgroundItemDetailView.makersUninstaller(of: kaspersky, among: apps) { $0.removedElsewhere }
         #expect(found?.name == "Kaspersky")
         #expect(found?.uninstaller.maker == "Kaspersky")
         let backup = job(of: other.url, identifier: "org.example.backup")
-        #expect(BackgroundItemDetailView.makersUninstaller(of: backup, among: apps) == nil)
+        #expect(BackgroundItemDetailView.makersUninstaller(of: backup, among: apps) { $0.removedElsewhere } == nil)
         #expect(BackgroundItemDetailView.makersWarning(for: found)?.contains("Kaspersky") == true)
         #expect(BackgroundItemDetailView.makersWarning(for: nil) == nil)
         let line = BackgroundItemDetailView.makersLine(beforeMoving: found)

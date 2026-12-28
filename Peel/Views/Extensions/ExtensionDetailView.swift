@@ -111,7 +111,10 @@ struct ExtensionDetailView: View {
             Section {
             } header: {
                 HeadingWithActions {
-                    heading("Turning It On and Off", explanation, item.askFirstNote(among: apps))
+                    heading(
+                        "Turning It On and Off", explanation,
+                        item.askFirstNote(among: apps, whoRemoves: library.whoRemoves)
+                    )
                 } actions: {
                     switchButton
                 }
@@ -164,7 +167,7 @@ struct ExtensionDetailView: View {
 
     private var explanation: LocalizedStringResource {
         item.kind == .systemExtension
-            ? item.systemExtensionNote(among: apps) : item.appExtensionNote
+            ? item.systemExtensionNote(among: apps, whoRemoves: library.whoRemoves) : item.appExtensionNote
     }
 
     private var apps: [InstalledApp]? { library.hasLoaded ? library.apps : nil }

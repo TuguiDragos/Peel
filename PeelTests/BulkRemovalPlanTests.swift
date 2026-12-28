@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct BulkRemovalPlanTests {
-    @Test func followsASystemExtensionTurnedOffWhilePeelWasAway() async throws {
+    @Test func scansAgainOnceWhoRemovesAnAppChangedWhilePeelWasAway() async throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "BulkRemovalPlanTests-\(UUID().uuidString)", directoryHint: .isDirectory
         )
@@ -27,9 +27,11 @@ struct BulkRemovalPlanTests {
         await plan.refresh(installedApps: [app], canUseHelper: false)
         #expect(plan.items.first { $0.url == url }?.removedElsewhere != nil)
         #expect(!plan.selectedURLs.contains(url))
+        #expect(await !plan.whoRemovesTheAppsChanged())
 
         election.withLock { $0 = .off }
-        await plan.followSystemExtensions()
+        #expect(await plan.whoRemovesTheAppsChanged())
+        await plan.refresh(installedApps: [app], canUseHelper: false)
 
         #expect(plan.items.first { $0.url == url }?.removedElsewhere == nil)
         #expect(plan.selectedURLs.contains(url))

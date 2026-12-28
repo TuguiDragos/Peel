@@ -208,10 +208,11 @@ struct ExtensionTextTests {
             )
         }
 
-        #expect(system(isAskedFor: false).askFirstNote(among: []) != nil)
-        #expect(system(isAskedFor: true).askFirstNote(among: []) == nil)
-        #expect(system(isAskedFor: false).askFirstNote(among: nil) == nil)
-        #expect(system(isAskedFor: false, goneApp: "/Applications/Example.app").askFirstNote(among: []) == nil)
+        #expect(system(isAskedFor: false).askFirstNote(among: [], whoRemoves: [:]) != nil)
+        #expect(system(isAskedFor: true).askFirstNote(among: [], whoRemoves: [:]) == nil)
+        #expect(system(isAskedFor: false).askFirstNote(among: nil, whoRemoves: [:]) == nil)
+        let gone = system(isAskedFor: false, goneApp: "/Applications/Example.app")
+        #expect(gone.askFirstNote(among: [], whoRemoves: [:]) == nil)
     }
 
     @Test func aSystemExtensionGivesNoStepBeforeTheAppsAreRead() {
@@ -220,8 +221,36 @@ struct ExtensionTextTests {
             url: nil, election: .on, teamIdentifier: nil, reportedState: nil, installedFor: "/Applications/Example.app"
         )
 
-        #expect(filter.systemExtensionNote(among: nil).key == filter.kind.note.key)
-        #expect(filter.systemExtensionNote(among: []).key != filter.kind.note.key)
+        #expect(filter.systemExtensionNote(among: nil, whoRemoves: [:]).key == filter.kind.note.key)
+        #expect(filter.systemExtensionNote(among: [], whoRemoves: [:]).key != filter.kind.note.key)
+    }
+
+    @Test func aSystemExtensionOfAnInstalledAppSaysWhatIsKnownOfWhoRemovesTheApp() throws {
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example"
+        )
+        let filter = AppExtension(
+            identifier: "org.example.filter", name: "Filter", kind: .systemExtension, point: nil, owner: "Example",
+            url: nil, election: .on, teamIdentifier: nil, reportedState: nil,
+            installedFor: "/Applications/Example.app", isAskedFor: false
+        )
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        let maker = RemovedElsewhere.byItsMaker(
+            MakersUninstaller(maker: "Example", step: .inTheApp(app.url), instructions: page, removes: nil)
+        )
+        let finder = RemovedElsewhere.byFinder(systemExtensions: CarriedSystemExtensions(names: ["Filter"]))
+        func note(_ who: WhoRemoves?) -> String {
+            filter.systemExtensionNote(among: [app], whoRemoves: who.map { [app.id: $0] } ?? [:]).key
+        }
+        func asksFirst(_ who: WhoRemoves?) -> Bool {
+            filter.askFirstNote(among: [app], whoRemoves: who.map { [app.id: $0] } ?? [:]) != nil
+        }
+
+        #expect(note(nil) == filter.kind.note.key && !asksFirst(nil))
+        #expect(note(.elsewhere(maker)) == maker.explanation.key && !asksFirst(.elsewhere(maker)))
+        #expect(note(.itsPage) != filter.kind.note.key && asksFirst(.itsPage))
+        #expect(note(.elsewhere(finder)) == note(.itsPage) && asksFirst(.elsewhere(finder)))
     }
 
     @Test func findsAPartByTheWordItsPageShows() throws {

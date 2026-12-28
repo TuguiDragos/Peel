@@ -471,9 +471,9 @@ public enum AppExtensions {
     /// The extensions of `app`, and those that run for an app inside it: turned off, one holds nothing in place. Where
     /// the record of macOS names no app, the apps inside say whose each is. With no answer, all they carry count.
     @concurrent
-    public static func installed(
+    static func installed(
         carriedBy app: InstalledApp,
-        asking answer: SystemExtensionsAnswer = askingMacOS
+        asking answer: SystemExtensionsAnswer
     ) async -> CarriedSystemExtensions {
         guard let carried = systemExtensions(carriedBy: app.url) else { return .notKnown }
         let answered = await answer()

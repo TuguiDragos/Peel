@@ -45,6 +45,8 @@ final class RemovalPlan: UninstallPlan {
     private(set) var itemsInsideOthers = ItemsInsideOthers([])
     private var leftoverSizes: [URL: (size: Int64, isMeasured: Bool)] = [:]
 
+    /// What the list of apps last heard, which holds until the first scan has asked.
+    private let removedElsewhereInTheList: RemovedElsewhere?
     private let jobsKeptRunning: @Sendable ([URL]) async -> Set<pid_t>
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let environment: SearchEnvironment
@@ -52,6 +54,7 @@ final class RemovalPlan: UninstallPlan {
 
     init(
         app: InstalledApp,
+        removedElsewhere: RemovedElsewhere? = nil,
         choicesByHand: ChoicesByHand = ChoicesByHand(),
         environment: SearchEnvironment = .current,
         defaults: UserDefaults = PeelPreferences.store,
@@ -61,6 +64,7 @@ final class RemovalPlan: UninstallPlan {
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.app = app
+        removedElsewhereInTheList = removedElsewhere
         self.choicesByHand = choicesByHand
         self.environment = environment
         self.defaults = defaults
@@ -130,12 +134,12 @@ final class RemovalPlan: UninstallPlan {
         uninstallation?.isAppInTheTrash ?? false
     }
 
-    /// From the app before the scan, and from the system extensions macOS installed once the scan has asked.
     var removedElsewhere: RemovedElsewhere? {
-        uninstallation?.removedElsewhere ?? app.removedElsewhere
+        guard let uninstallation else { return removedElsewhereInTheList }
+        return uninstallation.removedElsewhere
     }
 
-    /// Whether the page will be a list to read, as the app itself says before the scan.
+    /// Whether the page will be a list to read, as the list of apps says before the scan.
     var willOnlyBeRead: Bool { isExcluded || removedElsewhere != nil }
 
     /// What a confirmation would ask about now: the selection, with the sizes this scan measured.
@@ -235,20 +239,12 @@ final class RemovalPlan: UninstallPlan {
         hasDockTile = isInTheDock
     }
 
-    /// Asks macOS again about the app's system extensions, which the person turns on and off in System Settings, and
-    /// brings the page in line with the answer without scanning its files again.
-    func followSystemExtensions() async {
-        guard uninstallation != nil else { return }
-        let carried = await AppExtensions.installed(carriedBy: app, asking: systemExtensions)
-        guard var current = uninstallation, carried != current.installedSystemExtensions, question.mayScan() else {
-            return
-        }
-        current.installedSystemExtensions = carried
-        uninstallation = current
-        selectedURLs = choices.update(
-            selectedURLs, in: current, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
-        )
-        countMovable(in: current)
+    /// Whether who removes the app has changed since the last scan, as after the uninstall of its maker, which takes
+    /// files too.
+    func whoRemovesTheAppChanged() async -> Bool {
+        guard let uninstallation else { return false }
+        let now = await RemovedElsewhere.of(uninstallation.app, asking: systemExtensions)
+        return now != uninstallation.removedElsewhere
     }
 
     /// Brings the selection in line with the helper as it is now, without scanning again.

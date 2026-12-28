@@ -12,7 +12,16 @@ public enum RemovedElsewhere: Sendable, Hashable {
     /// moves once they are turned off in System Settings.
     case onceItsSystemExtensionsAreOff(CarriedSystemExtensions)
 
+    /// What an app on a disk that does not answer carries is not known.
+    @concurrent
     public static func of(
+        _ app: InstalledApp, asking answer: AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
+    ) async -> RemovedElsewhere? {
+        guard await !app.url.leadsToASilentDisk() else { return .byFinder(systemExtensions: .notKnown) }
+        return of(app, installedSystemExtensions: await AppExtensions.installed(carriedBy: app, asking: answer))
+    }
+
+    static func of(
         _ app: InstalledApp,
         installedSystemExtensions carried: CarriedSystemExtensions
     ) -> RemovedElsewhere? {
@@ -39,39 +48,19 @@ public enum RemovedElsewhere: Sendable, Hashable {
     public var isByHomebrew: Bool {
         if case .byItsMaker(let uninstaller) = self { uninstaller.removedByHomebrew } else { false }
     }
-
-    /// How the first of `apps`, which a cask installed, is removed when neither Peel nor Homebrew should do it.
-    public static func first(
-        among apps: [InstalledApp],
-        asking answer: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
-    ) async -> RemovedElsewhere? {
-        for app in apps {
-            let carried = await AppExtensions.installed(carriedBy: app, asking: answer)
-            if let found = of(app, installedSystemExtensions: carried), !found.isByHomebrew { return found }
-        }
-        return nil
-    }
 }
 
 extension InstalledApp {
-    /// True when no page of Peel's moves the app itself: it is removed elsewhere, as `RemovedElsewhere` says, or
-    /// macOS keeps it.
-    public func isNeverMovedByPeel(installedSystemExtensions carried: CarriedSystemExtensions) -> Bool {
-        isSystemProtected || RemovedElsewhere.of(self, installedSystemExtensions: carried) != nil
-    }
-
-    /// The apps among `apps` that no page of Peel's moves, asking macOS once for the system extensions it installed.
+    /// How each of `apps` that no page of Peel's moves is removed instead, asking macOS once for the system extensions
+    /// it installed.
     @concurrent
-    public static func neverMovedByPeel(
+    public static func removedElsewhere(
         among apps: [InstalledApp],
         asking answer: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
-    ) async -> Set<InstalledApp.ID> {
+    ) async -> [InstalledApp.ID: RemovedElsewhere] {
         let installed = await answer()
-        var neverMoved: Set<InstalledApp.ID> = []
-        for app in apps {
-            let carried = await AppExtensions.installed(carriedBy: app) { installed }
-            if app.isNeverMovedByPeel(installedSystemExtensions: carried) { neverMoved.insert(app.id) }
-        }
-        return neverMoved
+        var removed: [InstalledApp.ID: RemovedElsewhere] = [:]
+        for app in apps { removed[app.id] = await RemovedElsewhere.of(app) { installed } }
+        return removed
     }
 }

@@ -22,7 +22,9 @@ public struct Uninstallation: Sendable {
     /// it is never selected or counted, and what it left behind still is.
     public var isAppInTheTrash = false
     public var uninstallsItself: UninstallsItself?
-    public var installedSystemExtensions = CarriedSystemExtensions.none
+    /// How the app is removed when Peel never removes it from here. Its files are then listed, and nothing of it is
+    /// selected or moved.
+    public var removedElsewhere: RemovedElsewhere?
     /// What the app leaves in macOS's own settings folders or in `/opt`, which Peel names and never moves.
     var leftInTheSystem: LeftInTheSystem?
     /// The command its maker gives to undo what the app changed in the Mac's own settings, said before it goes.
@@ -30,12 +32,6 @@ public struct Uninstallation: Sendable {
     /// The app's other copies that stay installed, which share its privacy permissions: macOS keeps one set of them
     /// for every copy of an identifier.
     public var otherCopies: [URL] = []
-    /// How the app is removed when Peel never removes it from here: Peel itself from Settings, where its helper and
-    /// login item go first (`unreviewedSelection` is that way), an agent by its maker's uninstaller, and an app with
-    /// system extensions macOS installed by Finder. Its files are listed, and nothing of it is selected or moved.
-    public var removedElsewhere: RemovedElsewhere? {
-        RemovedElsewhere.of(app, installedSystemExtensions: installedSystemExtensions)
-    }
 
     @concurrent
     public static func prepare(
@@ -79,7 +75,8 @@ public struct Uninstallation: Sendable {
                 scan: LeftoverScan(leftovers: [], unreadableLocations: []),
                 isExcluded: true,
                 isAppMeasured: await bundle.map { !$0.couldNotBeRead } ?? false,
-                appSharesStorage: await bundle?.sharesMostOfItsStorage ?? false
+                appSharesStorage: await bundle?.sharesMostOfItsStorage ?? false,
+                removedElsewhere: await RemovedElsewhere.of(app, asking: systemExtensions)
             )
         }
         let given = rivals
@@ -163,7 +160,7 @@ public struct Uninstallation: Sendable {
             whyNobodyCanMoveTheApp: isAppInTheTrash ? nil : FileAccess.whyNobodyCanMove(app.url),
             isAppInTheTrash: isAppInTheTrash,
             uninstallsItself: uninstallsItself,
-            installedSystemExtensions: await AppExtensions.installed(carriedBy: app, asking: systemExtensions),
+            removedElsewhere: await RemovedElsewhere.of(app, asking: systemExtensions),
             leftInTheSystem: LeftInTheSystem.of(app, environment: environment),
             commandToRunFirst: CommandToRunFirst.of(app, environment: environment),
             otherCopies: matcher.otherCopies.filter(AppInspector.staysInstalled)

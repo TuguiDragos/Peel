@@ -15,8 +15,6 @@ struct HomebrewDetailView: View {
     @State private var readingsOfWhatIsLeft = OverlappingChecks()
     @State private var isConfirmingUpgrade = false
     @State private var casksToForget: [HomebrewPackage]?
-    /// What macOS said of the system extensions the cask's apps carry, with the apps it was asked about.
-    @State private var extensionsAnswer: (apps: [URL], removedElsewhere: RemovedElsewhere?)?
     let package: HomebrewPackage
 
     static let dependencyNote: LocalizedStringResource = "Homebrew installed this for another package, not because you asked for it."
@@ -321,9 +319,7 @@ struct HomebrewDetailView: View {
         .task(id: package.fullName) { await readWhatTheCommandDoes() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await readWhatTheCommandDoes() }
-            Task { await readExtensions() }
         }
-        .task(id: library.apps(of: package).map(\.url)) { await readExtensions() }
         .confirmationDialog("Uninstall \(package.name)?", isPresented: $isConfirmingUninstall) {
             Button("Uninstall", role: .destructive) {
                 // Checks again, since the exclusions can change while the dialog is open.
@@ -636,49 +632,18 @@ struct HomebrewDetailView: View {
         if !exclusions.exclusions.hasBeenRead { return "Checking…" }
         // Until then the cask's apps aren't known, and with them neither are the rules their own pages follow.
         if !library.knowsHomebrewsApps { return "Checking…" }
-        let apps = library.apps(of: package)
-        return Self.uninstallRefusal(
-            of: package, homebrew: homebrew, removedElsewhere: apps.compactMap(\.removedElsewhere),
-            extensions: Self.extensionsStanding(of: apps, answer: extensionsAnswer)
-        )
+        let whoRemovesItsApps = library.apps(of: package).map { library.whoRemoves[$0.id] }
+        return Self.uninstallRefusal(of: package, homebrew: homebrew, whoRemovesItsApps: whoRemovesItsApps)
     }
 
     /// Why `package` can't be uninstalled from here: its own exclusion, since an uninstall upgrades nothing else, or an
     /// app Homebrew would delete and its own page never removes, unless that page leaves it to Homebrew.
     static func uninstallRefusal(
-        of package: HomebrewPackage, homebrew: HomebrewLibrary, removedElsewhere: [RemovedElsewhere],
-        extensions: ExtensionsStanding
+        of package: HomebrewPackage, homebrew: HomebrewLibrary, whoRemovesItsApps: [WhoRemoves?]
     ) -> LocalizedStringResource? {
-        if let kept = removedElsewhere.first(where: { !$0.isByHomebrew }) { return kept.explanation }
-        return switch extensions {
-        case .waiting: "Checking…"
-        case .known(let removedElsewhere?): removedElsewhere.explanation
-        case .known(nil): homebrew.exclusionRefusal(of: package)
-        }
-    }
-
-    /// Asks macOS about the system extensions of every app of the cask, an app inside one included. A system extension
-    /// is turned on and off in System Settings, so this is asked again when Peel comes back.
-    private func readExtensions() async {
-        let apps = library.apps(of: package)
-        guard !apps.isEmpty else { return }
-        let found = await RemovedElsewhere.first(among: apps)
-        extensionsAnswer = (apps.map(\.url), found)
-    }
-
-    enum ExtensionsStanding: Equatable {
-        case waiting
-        case known(RemovedElsewhere?)
-    }
-
-    /// What macOS's answer about the apps' system extensions says. Until it comes, only an app whose own folder
-    /// carries one waits for it, so a cask page doesn't flash "Checking…" for the rest.
-    static func extensionsStanding(
-        of apps: [InstalledApp],
-        answer: (apps: [URL], removedElsewhere: RemovedElsewhere?)?
-    ) -> ExtensionsStanding {
-        if let answer, answer.apps == apps.map(\.url) { return .known(answer.removedElsewhere) }
-        return apps.contains(where: \.carriesSystemExtensions) ? .waiting : .known(nil)
+        let kept = whoRemovesItsApps.lazy.compactMap { $0?.removedElsewhere }.first { !$0.isByHomebrew }
+        if let kept { return kept.explanation }
+        return whoRemovesItsApps.contains(nil) ? "Checking…" : homebrew.exclusionRefusal(of: package)
     }
 
     private var upgradeRefusal: LocalizedStringResource? {

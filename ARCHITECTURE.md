@@ -295,6 +295,12 @@ Node.js was given to run.
 - **A plug-in that is such a part** names the step on its page and still moves when the person asks
   (`Plugin.makersUninstaller`). It is known by the identifier it declares and by the team that signed it, which is read
   only for an identifier the table of the makers holds (`MakersUninstaller.teams(naming:)`).
+- **One question says who removes an app** (`RemovedElsewhere.of(_:asking:)`). It reads the disk and the signature of
+  an uninstaller, so it is asked away from the window and its answer is kept.
+  - The scan of a page keeps it in `Uninstallation.removedElsewhere`. When Peel comes forward and the answer is
+    another, as after the step of a maker, the page scans again (`RemovalPlan.whoRemovesTheAppChanged()`).
+  - `AppLibrary.whoRemoves` keeps it for each listed app. The pages of Homebrew, Background Items, and Extensions read
+    it there, and an app not asked about yet has no answer.
 
 #### The step of a maker, once the app is gone
 

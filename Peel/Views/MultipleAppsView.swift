@@ -137,9 +137,9 @@ struct MultipleAppsView: View {
         }
         .rescanOnExclusionChange(scannedUnder: plan.exclusionsRevision) { await rescan() }
         .rescanAfterPutBack(.applications) { await rescan() }
-        // A system extension is turned on and off in System Settings, so the page asks again when Peel comes back.
+        // System Settings and the uninstaller of a maker change who removes an app while Peel is behind them.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await plan.followSystemExtensions() }
+            Task { if await plan.whoRemovesTheAppsChanged() { await rescan() } }
         }
         .onChange(of: helper.canAct) { _, canAct in
             plan.follow(canUseHelper: canAct)

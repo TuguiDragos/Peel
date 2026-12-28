@@ -65,18 +65,30 @@ extension AppExtension {
         }
     }
 
-    /// `apps` is nil until the installed apps are read. How its app goes isn't known before, so no step is given.
-    func systemExtensionNote(among apps: [InstalledApp]?) -> LocalizedStringResource {
+    /// `apps` is nil until the installed apps are read, and `whoRemoves` has no answer for one not asked about yet.
+    /// How its app goes isn't known before, so no step is given.
+    func systemExtensionNote(
+        among apps: [InstalledApp]?, whoRemoves: [InstalledApp.ID: WhoRemoves]
+    ) -> LocalizedStringResource {
         guard let apps else { return kind.note }
+        let app = containingApp(among: apps)
+        if let app, whoRemoves[app.id] == nil { return kind.note }
         return systemExtensionNote(
             systemSettingsDeletesIt: systemSettingsDeletesIt,
-            removedElsewhere: containingApp(among: apps)?.removedElsewhere
+            removedElsewhere: app.flatMap { whoRemoves[$0.id]?.removedElsewhere }
         )
     }
 
-    func askFirstNote(among apps: [InstalledApp]?) -> LocalizedStringResource? {
-        guard !isAskedFor, let apps, let owner, goneApp == nil, leftAlone == .systemExtension,
-              containingApp(among: apps)?.removedElsewhere == nil else { return nil }
+    func askFirstNote(
+        among apps: [InstalledApp]?, whoRemoves: [InstalledApp.ID: WhoRemoves]
+    ) -> LocalizedStringResource? {
+        guard !isAskedFor, let apps, let owner, goneApp == nil, leftAlone == .systemExtension else { return nil }
+        if let app = containingApp(among: apps) {
+            switch whoRemoves[app.id] {
+            case nil, .elsewhere(.byItsMaker), .elsewhere(.byYourOrganization), .elsewhere(.byRemovePeel): return nil
+            case .itsPage, .elsewhere(.byFinder), .elsewhere(.onceItsSystemExtensionsAreOff): break
+            }
+        }
         return SystemExtensionNotice.askFirst(owner, isOne: true)
     }
 

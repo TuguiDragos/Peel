@@ -581,8 +581,7 @@ public enum PackageReceipts {
             ? apps : inspected(found.offered.filter { !found.othersFilled.contains($0) })
         var removedApps: [String: RemovedElsewhere] = [:]
         for app in apps {
-            let carried = await AppExtensions.installed(carriedBy: app) { await installed.answer() }
-            let removed = RemovedElsewhere.of(app, installedSystemExtensions: carried)
+            let removed = await RemovedElsewhere.of(app) { await installed.answer() }
             removedApps[PathPattern.comparablePath(of: app.url)] = removed
         }
         let rule = { (app: InstalledApp) in removedApps[PathPattern.comparablePath(of: app.url)] }

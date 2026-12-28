@@ -1149,6 +1149,15 @@ struct CommandLineTests {
         )
     }
 
+    private func removedElsewhere(
+        _ app: InstalledApp, installedSystemExtensions: CarriedSystemExtensions = .none, isAdministrator: Bool = true
+    ) -> CommandFailure? {
+        UninstallCommand.said(
+            RemovedElsewhere.of(app, installedSystemExtensions: installedSystemExtensions), of: app,
+            isAdministrator: isAdministrator
+        )
+    }
+
     private func leftover(
         _ url: URL,
         confidence: MatchConfidence = .certain,
@@ -1686,8 +1695,8 @@ struct CommandLineTests {
 
         #expect(peel.isPeelItself)
         #expect(!other.isPeelItself)
-        #expect(UninstallCommand.removedElsewhere(peel) != nil)
-        #expect(UninstallCommand.removedElsewhere(other) == nil)
+        #expect(removedElsewhere(peel) != nil)
+        #expect(removedElsewhere(other) == nil)
     }
 
     /// A management or security agent goes by its maker's uninstaller, which `peel` names instead of moving it.
@@ -1703,10 +1712,10 @@ struct CommandLineTests {
             name: "GlobalProtect", teamIdentifier: "PXPZ95SK77"
         )
 
-        #expect(UninstallCommand.removedElsewhere(agent)?.description.contains("/GlobalProtect.app/Contents/Resources/uninstall_gp.sh`") == true)
-        let standard = UninstallCommand.removedElsewhere(agent, isAdministrator: false)?.description
+        #expect(removedElsewhere(agent)?.description.contains("/GlobalProtect.app/Contents/Resources/uninstall_gp.sh`") == true)
+        let standard = removedElsewhere(agent, isAdministrator: false)?.description
         #expect(standard?.contains(UninstallCommand.administratorRunsIt) == true)
-        let said = UninstallCommand.removedElsewhere(withoutItsScript)?.description
+        let said = removedElsewhere(withoutItsScript)?.description
         #expect(said?.contains("follow Palo Alto Networks's instructions, since the uninstaller they name isn't on this Mac.") == true)
         #expect(said?.contains("uninstall_gp.sh") == false)
     }
@@ -1777,7 +1786,7 @@ struct CommandLineTests {
             bundleIdentifier: "Cisco-Systems.Spark", name: "Webex", teamIdentifier: "DE8Y96K9QP"
         )
 
-        #expect(UninstallCommand.removedElsewhere(webex)?.description == "Webex is removed with Cisco's own uninstaller, which also takes what it keeps in the system: download its uninstaller from Cisco's page. See https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS")
+        #expect(removedElsewhere(webex)?.description == "Webex is removed with Cisco's own uninstaller, which also takes what it keeps in the system: download its uninstaller from Cisco's page. See https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS")
     }
 
     @Test func saysTheUninstallCommandOfHomebrewIsHomebrewsAndNamesThePageOfTheMakerAsSuch() {
@@ -1802,7 +1811,7 @@ struct CommandLineTests {
             teamIdentifier: "68GTH78H6S"
         )
 
-        #expect(UninstallCommand.removedElsewhere(editor)?.description == "TimeMachineEditor is removed with Thomas Clement's own uninstaller, which also takes what it keeps in the system: use the uninstall command in TimeMachineEditor. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://tclementdev.com/timemachineeditor/")
+        #expect(removedElsewhere(editor)?.description == "TimeMachineEditor is removed with Thomas Clement's own uninstaller, which also takes what it keeps in the system: use the uninstall command in TimeMachineEditor. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://tclementdev.com/timemachineeditor/")
     }
 
     @Test func saysToOpenAnAppFirstWhenItHasYetToAskForItsSystemExtension() {
@@ -1812,7 +1821,7 @@ struct CommandLineTests {
         )
         func said(appHasYetToAsk: Bool) -> String? {
             let carried = CarriedSystemExtensions(names: ["Example Camera"], appHasYetToAsk: appHasYetToAsk)
-            return UninstallCommand.removedElsewhere(app, installedSystemExtensions: carried)?.description
+            return removedElsewhere(app, installedSystemExtensions: carried)?.description
         }
 
         #expect(said(appHasYetToAsk: false) == "macOS installed a system extension that came with Example (Example Camera), and only macOS can remove it. Move the app to the Trash in Finder, which asks macOS to remove it.")
@@ -1826,7 +1835,7 @@ struct CommandLineTests {
         )
         let carried = CarriedSystemExtensions(names: ["Example Guard"], inAnAppInside: ["Example Guard"])
 
-        #expect(UninstallCommand.removedElsewhere(app, installedSystemExtensions: carried)?.description == "macOS runs a system extension for an app inside Example (Example Guard), and no move of the app removes it: Finder asks macOS to remove only the extensions in the app's own folder. Turn it off first in System Settings > General > Login Items & Extensions, then run this again.")
+        #expect(removedElsewhere(app, installedSystemExtensions: carried)?.description == "macOS runs a system extension for an app inside Example (Example Guard), and no move of the app removes it: Finder asks macOS to remove only the extensions in the app's own folder. Turn it off first in System Settings > General > Login Items & Extensions, then run this again.")
     }
 
     @Test func saysPrivilegesMovesOnceItsExtensionIsOff() {
@@ -1839,8 +1848,8 @@ struct CommandLineTests {
             keepsTheAppInPlace: true
         )
 
-        #expect(UninstallCommand.removedElsewhere(privileges, installedSystemExtensions: carried)?.description == "While Privileges System Extension runs, it keeps Privileges from being moved, by Finder, by peel, or by an administrator. Turn it off first in System Settings > General > Login Items & Extensions, then run this again.")
-        #expect(UninstallCommand.removedElsewhere(privileges) == nil)
+        #expect(removedElsewhere(privileges, installedSystemExtensions: carried)?.description == "While Privileges System Extension runs, it keeps Privileges from being moved, by Finder, by peel, or by an administrator. Turn it off first in System Settings > General > Login Items & Extensions, then run this again.")
+        #expect(removedElsewhere(privileges) == nil)
     }
 
     @Test func refusesToUninstallAVPNAndSaysWhereItsOwnUninstallIs() throws {
@@ -1849,7 +1858,7 @@ struct CommandLineTests {
                 url: URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory),
                 bundleIdentifier: identifier, name: name, teamIdentifier: team
             )
-            return UninstallCommand.removedElsewhere(app)?.description
+            return removedElsewhere(app)?.description
         }
 
         #expect(refusal("com.express.vpn", team: "TC292Y5427", name: "ExpressVPN")?
@@ -1881,7 +1890,7 @@ struct CommandLineTests {
             name: "Chrome Remote Desktop Host Uninstaller", teamIdentifier: "EQHXZ8M8AV"
         )
 
-        let failure = UninstallCommand.removedElsewhere(uninstaller)
+        let failure = removedElsewhere(uninstaller)
         #expect(failure?.description == "Chrome Remote Desktop Host Uninstaller is Google's uninstaller for Chrome Remote Desktop Host: open it, and it removes Chrome Remote Desktop Host and then itself. See https://support.google.com/chrome/answer/1649523")
     }
 
@@ -1921,14 +1930,14 @@ struct CommandLineTests {
             bundleIdentifier: "org.example.app", name: "Example"
         )
 
-        let failure = UninstallCommand.removedElsewhere(
+        let failure = removedElsewhere(
             app, installedSystemExtensions: CarriedSystemExtensions(names: ["Example Filter"])
         )
-        let deletable = UninstallCommand.removedElsewhere(
+        let deletable = removedElsewhere(
             app,
             installedSystemExtensions: CarriedSystemExtensions(names: ["Example Filter"], systemSettingsDeletesThem: true)
         )
-        let several = UninstallCommand.removedElsewhere(
+        let several = removedElsewhere(
             app,
             installedSystemExtensions: CarriedSystemExtensions(
                 names: ["Example Filter", "Example Proxy"], systemSettingsDeletesThem: true
@@ -1942,7 +1951,7 @@ struct CommandLineTests {
         ) == true)
         #expect(deletable?.description.contains("the More button beside it and choose Delete Extension.") == true)
         #expect(several?.description.contains("the More button beside each and choose Delete Extension.") == true)
-        #expect(UninstallCommand.removedElsewhere(app) == nil)
+        #expect(removedElsewhere(app) == nil)
     }
 
     @Test func refusesToUninstallAnAppInsideAnotherApp() throws {

@@ -65,6 +65,8 @@ Every change is below, in detail.
   Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
   Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
   Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
+  An app that stays after that step, such as Murus once its boot scripts are gone, can then be moved: its page looks
+  again as soon as you come back to Peel.
 - While Homebrew may have installed an app that Peel leaves to its maker, the page of the app also names
   `brew uninstall --cask`. That covers the apps Peel already left to their makers, such as Karabiner-Elements and
   Tunnelblick. In place of the step of the maker, the note says to uninstall the app with Homebrew where that removes
@@ -701,6 +703,8 @@ Every change is below, in detail.
   opened.
 - The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second
   uninstaller Peel found on its own.
+- The page of an app left to its maker, such as CrashPlan, scrolls without stuttering. Peel looked for the uninstaller
+  of the maker and read its signature again for each row it drew.
 - An uninstaller found beside an app, or named for it in an Applications folder, is offered only while nothing in it has
   changed since the team of the app signed it. Peel offered it by its signature alone, then refused to open it.
 - On a Mac an organization manages, or when macOS does not say whether one does, the page of Elastic Agent and
