@@ -199,7 +199,10 @@ import Testing
         let tool = try #require(homebrew.packages?.first { $0.name == "tool" })
 
         #expect(homebrew.upgradeRefusal(of: tool) != nil)
-        #expect(HomebrewDetailView.uninstallRefusal(of: tool, homebrew: homebrew, extensions: .known(nil)) == nil)
+        let refusal = HomebrewDetailView.uninstallRefusal(
+            of: tool, homebrew: homebrew, removedElsewhere: [], extensions: .known(nil)
+        )
+        #expect(refusal == nil)
     }
 
     @Test func forgetLeavesACaskTheExclusionsKeep() {

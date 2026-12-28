@@ -35,14 +35,19 @@ public enum RemovedElsewhere: Sendable, Hashable {
         MakersUninstaller.teams(naming: part).union(ManagedAgent.teams(naming: part))
     }
 
-    /// How the first of `apps` that Peel never removes is removed instead, such as one of the apps a cask installed.
+    /// Whether the step is the uninstall command of Homebrew itself.
+    public var isByHomebrew: Bool {
+        if case .byItsMaker(let uninstaller) = self { uninstaller.removedByHomebrew } else { false }
+    }
+
+    /// How the first of `apps`, which a cask installed, is removed when neither Peel nor Homebrew should do it.
     public static func first(
         among apps: [InstalledApp],
         asking answer: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) async -> RemovedElsewhere? {
         for app in apps {
             let carried = await AppExtensions.installed(carriedBy: app, asking: answer)
-            if let found = of(app, installedSystemExtensions: carried) { return found }
+            if let found = of(app, installedSystemExtensions: carried), !found.isByHomebrew { return found }
         }
         return nil
     }

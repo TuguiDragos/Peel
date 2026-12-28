@@ -67,9 +67,9 @@ Every change is below, in detail.
   Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
 - While Homebrew may have installed such an app, its page also names `brew uninstall --cask`. In place of the step of
   the maker, its note says to uninstall it with Homebrew where that removes all the step removes: by running that
-  step, as for Oracle VirtualBox and FUSE-T, or by itself, as for AWS VPN Client and Google Japanese Input. After the
-  step of the maker, it names the command where the steps of Homebrew leave something behind, as for Adobe Creative
-  Cloud.
+  step, as for Oracle VirtualBox and FUSE-T, or by itself, as for AWS VPN Client and Google Japanese Input. The page of
+  the cask then offers that uninstall. After the step of the maker, it names the command where the steps of Homebrew
+  leave something behind, as for Adobe Creative Cloud.
 - Where the step of a maker deletes for good what the app keeps, its page says so first: the uninstaller of ClamXAV
   deletes its support folder with the files ClamXAV holds in quarantine.
 - Wherever Peel gives the step for TimeMachineEditor, it also says that Time Machine, if you set it to back up

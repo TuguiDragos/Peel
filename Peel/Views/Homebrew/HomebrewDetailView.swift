@@ -637,19 +637,21 @@ struct HomebrewDetailView: View {
         // Until then the cask's apps aren't known, and with them neither are the rules their own pages follow.
         if !library.knowsHomebrewsApps { return "Checking…" }
         let apps = library.apps(of: package)
-        // Homebrew deletes the app, so an app its own page never removes is never uninstalled from here either.
-        if let removedElsewhere = apps.lazy.compactMap(\.removedElsewhere).first { return removedElsewhere.explanation }
         return Self.uninstallRefusal(
-            of: package, homebrew: homebrew, extensions: Self.extensionsStanding(of: apps, answer: extensionsAnswer)
+            of: package, homebrew: homebrew, removedElsewhere: apps.compactMap(\.removedElsewhere),
+            extensions: Self.extensionsStanding(of: apps, answer: extensionsAnswer)
         )
     }
 
-    /// Why `package` can't be uninstalled from here once what its apps carry is known. Only its own exclusion keeps
-    /// it: an uninstall upgrades nothing with it.
+    /// Why `package` can't be uninstalled from here. Homebrew deletes its apps, so one that its own page never removes
+    /// keeps it, unless that page leaves the app to Homebrew. Of the exclusions only its own does, since an uninstall
+    /// upgrades nothing with it.
     static func uninstallRefusal(
-        of package: HomebrewPackage, homebrew: HomebrewLibrary, extensions: ExtensionsStanding
+        of package: HomebrewPackage, homebrew: HomebrewLibrary, removedElsewhere: [RemovedElsewhere],
+        extensions: ExtensionsStanding
     ) -> LocalizedStringResource? {
-        switch extensions {
+        if let kept = removedElsewhere.first(where: { !$0.isByHomebrew }) { return kept.explanation }
+        return switch extensions {
         case .waiting: "Checking…"
         case .known(let removedElsewhere?): removedElsewhere.explanation
         case .known(nil): homebrew.exclusionRefusal(of: package)
