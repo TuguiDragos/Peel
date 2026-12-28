@@ -9,16 +9,18 @@ struct HomebrewProgressView: View {
     static let stopNote: LocalizedStringResource = "A package being installed may be left half installed and need installing again. An app may stay in a Homebrew folder until you reinstall its cask."
 
     var body: some View {
-        ScrollView {
-            Text(verbatim: homebrew.progress ?? "")
-                .font(.system(.callout, design: .monospaced))
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
+        GeometryReader { page in
+            ScrollView {
+                Text(verbatim: homebrew.progress ?? "")
+                    .font(.system(.callout, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(20)
+                    // At least as tall as the page, so short output starts at its top, as in Terminal. A scroll anchor
+                    // for that would keep macOS 27 from following the end of output that comes in a burst.
+                    .frame(maxWidth: .infinity, minHeight: page.size.height, alignment: .topLeading)
+            }
+            .defaultScrollAnchor(.bottom)
         }
-        .defaultScrollAnchor(.bottom)
-        // Output shorter than the page starts at its top, as in Terminal.
-        .defaultScrollAnchor(.top, for: .alignment)
         // What runs and its Stop sit in this column's section of the title bar. With the output reaching up to the
         // title bar, macOS draws no line under it, as on every other page.
         .toolbar {
