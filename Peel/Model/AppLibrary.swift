@@ -302,7 +302,9 @@ final class AppLibrary {
         self.appMemory = appMemory
         self.teamRegistry = teamRegistry
         self.home = home
-        folders = appFolders.load()
+        let savedFolders = appFolders.load()
+        folders = savedFolders?.folders
+        foldersLeftOut = savedFolders?.leftOut ?? []
         sort = defaults.string(forKey: SettingsKey.applicationsSort).flatMap(AppSort.init(rawValue:)) ?? .name
         ignoredApps = Set(defaults.stringArray(forKey: SettingsKey.ignoredUpdateApps) ?? [])
         skippedVersions = defaults.dictionary(forKey: SettingsKey.skippedUpdateVersions) as? [String: String] ?? [:]
@@ -456,8 +458,9 @@ final class AppLibrary {
     /// it: judging a folder asks its disk, which may not answer.
     private func showSavedFolders() {
         let saved = appFolders.load()
-        foldersLeftOut = foldersLeftOut.filter { saved?.contains($0.folder) == true }
-        folders = saved?.filter { folder in !foldersLeftOut.contains { $0.folder == folder } }
+        let stillListed = foldersLeftOut.filter { saved?.folders.contains($0.folder) == true }
+        folders = saved?.folders.filter { folder in !stillListed.contains { $0.folder == folder } }
+        foldersLeftOut = (saved?.leftOut ?? []) + stillListed
     }
 
     /// Shows the list of chosen folders the reading looked in, so Settings and the pages say the same of it, unless

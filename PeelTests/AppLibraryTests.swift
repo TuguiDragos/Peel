@@ -1950,7 +1950,8 @@ private nonisolated final class TestClock: Sendable {
         made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
         let system = URL(filePath: "/System/Applications", directoryHint: .isDirectory)
         let list = AppFolders(url: folder.appending(path: "app-folders.json"))
-        try JSONEncoder().encode([system, tools].map { $0.path(percentEncoded: false) }).write(to: list.url)
+        let wide = URL(filePath: "/Library/Application Support", directoryHint: .isDirectory)
+        try JSONEncoder().encode([system, tools, wide].map { $0.path(percentEncoded: false) }).write(to: list.url)
 
         let library = AppLibrary(
             defaults: made.defaults,
@@ -1959,16 +1960,18 @@ private nonisolated final class TestClock: Sendable {
             appMemory: AppMemory(url: folder.appending(path: "apps.json"))
         )
         #expect(library.folders?.map(\.lastPathComponent) == ["Applications", "Tools"], "it asked their disks")
+        #expect(library.foldersLeftOut.map(\.folder) == [wide], "a path alone refuses it")
 
         await library.load()
         #expect(library.folders?.map(\.lastPathComponent) == ["Tools"])
-        #expect(library.foldersLeftOut.map(\.refusal) == [.tooBroad])
-        #expect(library.foldersAdded == 2, "Report an Issue counts the folders the person added, those left out too")
+        #expect(library.foldersLeftOut.map(\.folder) == [wide, system])
+        #expect(library.foldersLeftOut.allSatisfy { $0.refusal == .tooBroad })
+        #expect(library.foldersAdded == 3, "Report an Issue counts the folders the person added, those left out too")
 
         library.addFolders([other])
         #expect(library.folders?.map(\.lastPathComponent) == ["Tools", "Other"])
-        #expect(library.foldersLeftOut.map(\.refusal) == [.tooBroad], "an edit lost it without a word")
-        library.removeFolders([system])
+        #expect(library.foldersLeftOut.map(\.folder) == [wide, system], "an edit lost one without a word")
+        library.removeFolders([system, wide])
         #expect(library.foldersLeftOut.isEmpty)
     }
 

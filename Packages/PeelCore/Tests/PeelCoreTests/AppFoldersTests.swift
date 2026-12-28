@@ -9,7 +9,7 @@ struct AppFoldersTests {
         let list = directory.url.appending(path: "app-folders.json")
         let folders = AppFolders(url: list, home: directory.url)
 
-        #expect(folders.load() == [])
+        #expect(folders.load()?.folders == [])
         #expect(folders.whyUnreadable() == nil)
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.url.path(percentEncoded: false)).isEmpty)
     }
@@ -142,7 +142,7 @@ struct AppFoldersTests {
         let list = try directory.file("app-folders.json", contents: JSONEncoder().encode(saved))
         let folders = AppFolders(url: list, home: directory.url)
 
-        #expect(folders.load()?.map(\.lastPathComponent) == ["Apps", "Tools"], "reading the list asked the disk")
+        #expect(folders.load()?.folders.map(\.lastPathComponent) == ["Apps", "Tools"], "reading the list asked the disk")
         let judged = try #require(await folders.judged())
         #expect(judged.taken.map(\.lastPathComponent) == ["Tools"])
         #expect(judged.leftOut.map(\.refusal) == [.inATrash])
@@ -164,7 +164,26 @@ struct AppFoldersTests {
         let saved = ["/", directory.url.path(percentEncoded: false), tools.path(percentEncoded: false)]
         let list = try directory.file("app-folders.json", contents: JSONEncoder().encode(saved))
 
-        #expect(AppFolders(url: list, home: directory.url).load()?.map(\.lastPathComponent) == ["Tools"])
+        #expect(AppFolders(url: list, home: directory.url).load()?.folders.map(\.lastPathComponent) == ["Tools"])
+    }
+
+    @Test func namesAFolderItsPathAloneRefusesWithoutAskingItsDisk() async throws {
+        let directory = try TemporaryDirectory()
+        let tools = try directory.directory("Tools")
+        let wide = "/Library/Application Support"
+        let list = try directory.file(
+            "app-folders.json", contents: JSONEncoder().encode([tools.path(percentEncoded: false), wide])
+        )
+        let folders = AppFolders(url: list, home: directory.url)
+        let refused = [AppFolders.LeftOut(folder: URL(filePath: wide, directoryHint: .isDirectory), refusal: .tooBroad)]
+
+        let judged = try #require(await folders.judged(within: FileSize.budget) { folder in
+            folder.lastPathComponent == "Tools" ? nil : .inATrash
+        })
+
+        #expect(judged.taken.map(\.lastPathComponent) == ["Tools"])
+        #expect(judged.leftOut == refused)
+        #expect(folders.load()?.leftOut == refused)
     }
 
     @Test func aFolderReachedThroughTheDataVolumeIsJudgedAsItself() throws {
@@ -265,15 +284,15 @@ struct AppFoldersTests {
         let directory = try TemporaryDirectory()
         let folders = AppFolders(url: directory.url.appending(path: "app-folders.json"))
         let studio = directory.url.appending(path: "Studio Apps", directoryHint: .isDirectory)
-        #expect(folders.load() == [])
+        #expect(folders.load()?.folders == [])
 
         #expect(folders.add([studio]) == .saved)
-        #expect(folders.load()?.map(\.lastPathComponent) == ["Studio Apps"])
-        let chosen = try #require(folders.load())
+        #expect(folders.load()?.folders.map(\.lastPathComponent) == ["Studio Apps"])
+        let chosen = try #require(folders.load()).folders
         #expect(AppCatalog.directories(adding: chosen).count == AppCatalog.standardDirectories.count + 1)
 
         #expect(folders.remove([studio]) == .saved)
-        #expect(folders.load() == [])
+        #expect(folders.load()?.folders == [])
     }
 
     @Test(.permissionsHold) func aListThatCannotBeReadIsNoEmptyList() throws {
@@ -285,7 +304,7 @@ struct AppFoldersTests {
 
         #expect(AppFolders(url: damaged).load() == nil)
         #expect(AppFolders(url: closed).load() == nil)
-        #expect(AppFolders(url: directory.url.appending(path: "missing.json")).load() == [])
+        #expect(AppFolders(url: directory.url.appending(path: "missing.json")).load()?.folders == [])
 
         let closedRead = FileProblem.failed(SystemError(domain: NSPOSIXErrorDomain, code: Int(EACCES)))
         #expect(AppFolders(url: damaged).whyUnreadable() == .damaged)
@@ -330,7 +349,7 @@ struct AppFoldersTests {
 
         #expect(folders.startOver() == .started)
 
-        #expect(folders.load() == [])
+        #expect(folders.load()?.folders == [])
         let kept = try FileManager.default.contentsOfDirectory(atPath: directory.url.path(percentEncoded: false))
             .filter { $0.hasPrefix("app-folders-damaged-") }
         #expect(kept.count == 1)

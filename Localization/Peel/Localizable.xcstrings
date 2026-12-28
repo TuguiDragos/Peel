@@ -208693,7 +208693,9 @@
         }
       }
     },
+    "Peel no longer looks in these folders, so the apps in them are not listed." : {},
     "Peel no longer looks in these folders, so the apps in them aren’t listed." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -208799,6 +208801,7 @@
         }
       }
     },
+    "Peel no longer looks in this folder, so the apps in it are not listed." : {},
     "Peel on GitHub" : {
       "localizations" : {
         "cs" : {

@@ -562,6 +562,8 @@ Every change is below, in detail.
 - Peel opens while a folder chosen in General > App Folders is on a network disk that stopped answering. That folder
   stays on the list, where it can be taken off, and is said as not read, and the other folders are still watched for
   apps that arrive or leave.
+- App Folders says that no folder is on its list yet only while that is so. It also said it above the folders Peel no
+  longer looks in, when the list held only those.
 - Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
   runs.
 - Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its

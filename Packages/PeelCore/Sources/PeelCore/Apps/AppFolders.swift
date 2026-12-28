@@ -29,7 +29,13 @@ public struct AppFolders: Sendable {
         }
     }
 
-    /// What `judged(within:)` makes of the list, each part in the order of the list.
+    /// The saved list, sorted by its paths alone.
+    public struct Saved: Sendable, Equatable {
+        public let folders: [URL]
+        public let leftOut: [LeftOut]
+    }
+
+    /// What `judged(within:)` makes of the list.
     public struct Judged: Sendable, Equatable {
         /// The folders a reading of the apps looks in.
         public let taken: [URL]
@@ -60,12 +66,18 @@ public struct AppFolders: Sendable {
         PeelFolder.url(inHome: home).appending(path: "app-folders.json")
     }
 
-    /// The folders chosen, less what their paths alone refuse, or nil when the file is there and cannot be read: the
-    /// apps in them are then not known. Nothing here asks a folder's disk, which `judged(within:)` does.
-    public func load() -> [URL]? {
+    /// The folders chosen, or nil when the file is there and cannot be read: the apps in them are then not known.
+    /// Nothing here asks a folder's disk, which `judged(within:)` does.
+    public func load() -> Saved? {
         // Taking the lock makes its file, and a read leaves Peel's folder as it found it.
-        guard !url.isMissing else { return [] }
-        return FileLock.whileReading(beside: url) { url.isMissing ? [] : read() }
+        guard !url.isMissing else { return Saved(folders: [], leftOut: []) }
+        let paths = FileLock.whileReading(beside: url) { url.isMissing ? [] : saved() }
+        guard let chosen = paths?.map({ URL(filePath: $0, directoryHint: .isDirectory) }) else { return nil }
+        return Saved(
+            folders: chosen.filter { !Self.isTooBroad(byPath: $0, home: home) },
+            leftOut: chosen.filter { Self.isTooBroad(byPath: $0, home: home) }
+                .map { LeftOut(folder: $0, refusal: .tooBroad) }
+        )
     }
 
     /// Why the saved list can't be read, asked again once `load()` found it couldn't: nil when it can, or isn't there.
@@ -82,10 +94,11 @@ public struct AppFolders: Sendable {
     }
 
     func judged(within budget: TimeInterval, judging judge: @escaping @Sendable (URL) -> Refusal?) async -> Judged? {
-        guard let folders = load() else { return nil }
+        guard let saved = load() else { return nil }
+        let folders = saved.folders
+        var leftOut = saved.leftOut
         var taken: [URL] = []
         var notAnswered: [URL] = []
-        var leftOut: [LeftOut] = []
         var listed: [URL] = []
         for (folder, answer) in zip(folders, await Self.answers(for: folders, within: budget, judging: judge)) {
             switch answer {
@@ -151,7 +164,7 @@ public struct AppFolders: Sendable {
     @discardableResult
     public func startOver() -> StartOver {
         FileLock.whileHeld(beside: url) {
-            guard !url.isMissing, read() == nil else { return .notNeeded }
+            guard !url.isMissing, saved() == nil else { return .notNeeded }
             return .settingAside(url)
         }
     }
@@ -262,12 +275,5 @@ public struct AppFolders: Sendable {
     /// The paths as saved, or nil when the file cannot be read.
     private func saved() -> [String]? {
         BoundedRead.data(at: url).flatMap { try? JSONDecoder().decode([String].self, from: $0) }
-    }
-
-    /// The folders saved, less any their paths alone refuse, which a list saved before a rule came can hold.
-    private func read() -> [URL]? {
-        guard let paths = saved() else { return nil }
-        return paths.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            .filter { !Self.isTooBroad(byPath: $0, home: home) }
     }
 }

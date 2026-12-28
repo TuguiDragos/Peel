@@ -36,8 +36,10 @@ struct AppFoldersSection: View {
                 .scrollContentBackground(.hidden)
                 .onDeleteCommand { removeSelected() }
             } else if library.folders != nil {
-                Text("No folder is on this list yet.")
-                    .foregroundStyle(.secondary)
+                if library.foldersLeftOut.isEmpty {
+                    Text("No folder is on this list yet.")
+                        .foregroundStyle(.secondary)
+                }
             } else {
                 HStack(spacing: 8) {
                     NotedStatus(
@@ -55,7 +57,7 @@ struct AppFoldersSection: View {
             if !library.foldersLeftOut.isEmpty {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 6) {
-                        StatusLabel(title: Text("Peel no longer looks in these folders, so the apps in them aren’t listed."))
+                        StatusLabel(title: Text(Self.notLookedIn(library.foldersLeftOut.count)))
                         Self.message(for: library.foldersLeftOut)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -100,6 +102,12 @@ struct AppFoldersSection: View {
         } message: {
             Self.message(for: refused)
         }
+    }
+
+    static func notLookedIn(_ count: Int) -> LocalizedStringResource {
+        count == 1
+            ? "Peel no longer looks in this folder, so the apps in it are not listed."
+            : "Peel no longer looks in these folders, so the apps in them are not listed."
     }
 
     static func systemOrBackup(_ folders: String) -> LocalizedStringResource {
