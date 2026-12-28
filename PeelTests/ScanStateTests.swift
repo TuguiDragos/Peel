@@ -222,20 +222,22 @@ struct ScanStateTests {
         )
 
         private struct Shown: View {
+            let work: ScanWork
             let state: Standing
 
             var body: some View {
-                ScanSign(work: .walk, scan: nil, drawsNothing: state.drawsNothing, isPlaced: state.isPlaced) {
+                ScanSign(work: work, scan: nil, drawsNothing: state.drawsNothing, isPlaced: state.isPlaced) {
                     SkeletonLight(hasScrollBar: false) { SkeletonText("Row") }
                 }
             }
         }
 
-        init(isPlaced: Bool = true) throws {
+        init(of work: ScanWork = .walk, isPlaced: Bool = true) throws {
             madeUp = try MadeUpDefaults()
             state.isPlaced = isPlaced
             window.contentView = NSHostingView(
-                rootView: Shown(state: state).environment(HomeModel(helper: .notAsking(), defaults: madeUp.defaults))
+                rootView: Shown(work: work, state: state)
+                    .environment(HomeModel(helper: .notAsking(), defaults: madeUp.defaults))
             )
         }
 
@@ -250,6 +252,13 @@ struct ScanStateTests {
         #expect(!sign.views(SkeletonLightView.self).isEmpty)
 
         sign.state.drawsNothing = true
+
+        #expect(!sign.views(NSProgressIndicator.self).isEmpty)
+        #expect(sign.views(SkeletonLightView.self).isEmpty)
+    }
+
+    @Test func aBarStandsInWhileHomebrewUpdatesSinceItReadsNoList() throws {
+        let sign = try Sign(of: .homebrewUpdate)
 
         #expect(!sign.views(NSProgressIndicator.self).isEmpty)
         #expect(sign.views(SkeletonLightView.self).isEmpty)

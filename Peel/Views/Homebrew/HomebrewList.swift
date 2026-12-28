@@ -721,9 +721,10 @@ struct HomebrewList: View {
     private func phase(_ shown: [HomebrewPackage]) -> ScanPhase {
         if !homebrew.isInstalled { return .message }
         // With no local package definitions and no packages read, every section is hidden, so the page shows a
-        // message, or a spinner while the update runs.
+        // message, or what goes on once the person updates Homebrew.
         if homebrew.needsDefinitions, homebrew.packages?.isEmpty != false {
-            return homebrew.runningCommand == nil ? .message : .scanning(.homebrewUpdate)
+            if homebrew.commandHomebrewRuns != nil { return .scanning(.homebrewUpdate) }
+            return homebrew.isReadingWhatChanged ? .scanning(.walk) : .message
         }
         if homebrew.packages == nil { return homebrew.scanRun.wasStopped ? .stopped : .scanning(.walk) }
         if homebrew.didNotAnswer || shown.isEmpty && !searchText.isEmpty { return .message }

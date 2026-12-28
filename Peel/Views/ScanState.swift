@@ -176,8 +176,9 @@ private struct ScanStateModifier<Message: View, Skeleton: View>: ViewModifier {
     }
 }
 
-/// What stands in for a list once its scan is long: its skeleton, or a bar where the skeleton would draw nothing and
-/// while macOS asks the person about their files, since the scan stands still until they answer.
+/// What stands in for a list once its scan is long: its skeleton, or a bar where the skeleton would draw nothing,
+/// while macOS asks the person about their files, since the scan stands still until they answer, and while Homebrew
+/// updates, which reads no list.
 struct ScanSign<Skeleton: View>: View {
     @Environment(HomeModel.self) private var home
     let work: ScanWork
@@ -193,13 +194,15 @@ struct ScanSign<Skeleton: View>: View {
             frontmost: FrontmostApp.shared.bundleIdentifier,
             hasFullDiskAccess: home.states[.fullDiskAccess] == .on
         )
-        let showsTheBar = isAsked || drawsNothing
+        let showsTheBar = isAsked || drawsNothing || work == .homebrewUpdate
         ZStack {
             if showsTheBar {
                 PageProgress {
                     if work == .walk {
                         WalkLabel(scan: scan)
                             .foregroundStyle(.secondary)
+                    } else if work == .homebrewUpdate {
+                        Text("Updating Homebrew…").font(.headline)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
