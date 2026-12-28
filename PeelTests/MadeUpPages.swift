@@ -597,7 +597,13 @@ final class MadeUpPages {
             receipt.nothingLeftOnDisk = index < 3
             receipt.name = index % 4 == 0 ? "Example \(index)" : nil
             return receipt
-        })
+        } + [
+            // One `pkgutil` names and does not describe.
+            PackageReceipt(
+                identifier: "org.example.undescribed", version: nil, installDate: nil, volume: URL(filePath: "/"),
+                items: [], isFileListKnown: false
+            ),
+        ])
     }
 
     private static var plugins: PluginScan {

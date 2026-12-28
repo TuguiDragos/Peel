@@ -89,7 +89,7 @@ struct PackageList: View {
         } skeleton: {
             PackageSkeleton()
         }
-        .rowsAtLeast(44)
+        .rowsAtLeast(34)
         .remembersSkeletonShape(of: .packages) {
             packages.receipts.map { PackageSkeleton.shape(of: $0, canUseHelper: helper.canAct) }
         }
@@ -249,9 +249,11 @@ private struct PackageSkeleton: View {
         PackageRowLayout {
             SkeletonText(SkeletonWords.identifier(row.index))
         } details: {
-            SkeletonText(SkeletonWords.caption(row.index))
+            if row.kind != 2 {
+                SkeletonText(SkeletonWords.caption(row.index))
+            }
         } figure: {
-            if row.kind == 1 {
+            if row.kind != 0 {
                 SkeletonText(SkeletonWords.size(row.index))
                     .rowFigure()
             }
@@ -265,11 +267,14 @@ private struct PackageSkeleton: View {
     }
 
     /// The page's shape: the receipts that are all that is left, then the packages installed, each whether its row
-    /// has a figure.
+    /// has a figure: 0 for none, 1 for one, 2 for one with nothing under the identifier.
     static func shape(of receipts: [PackageReceipt], canUseHelper: Bool) -> [[Int]] {
         [
             receipts.filter(\.nothingLeftOnDisk).map { _ in 0 },
-            receipts.filter { !$0.nothingLeftOnDisk }.map { figure(of: $0, canUseHelper: canUseHelper) == nil ? 0 : 1 },
+            receipts.filter { !$0.nothingLeftOnDisk }.map { receipt in
+                guard figure(of: receipt, canUseHelper: canUseHelper) != nil else { return 0 }
+                return receipt.name == nil && receipt.shownVersion == nil && receipt.installedApps.isEmpty ? 2 : 1
+            },
         ]
     }
 }
