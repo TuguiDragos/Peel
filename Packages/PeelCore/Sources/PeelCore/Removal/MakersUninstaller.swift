@@ -199,6 +199,13 @@ public struct MakersUninstaller: Sendable, Hashable {
         "/Library/PrivilegedHelperTools/com.apple.ntfs.system-helper",
     ]
 
+    /// What NTFSTool Pro puts in place, under every name the scripts inside it remove.
+    private static let helpersOfNTFSToolPro = [
+        "/Library/LaunchDaemons/com.ntfstool.pro.helper.plist", "/Library/PrivilegedHelperTools/NTFSTool Pro Helper",
+        "/Library/PrivilegedHelperTools/NTFSTool Pro", "/Library/PrivilegedHelperTools/com.ntfstool.pro.helper",
+        "/Library/PrivilegedHelperTools/com.ntfstool.pro.tools",
+    ]
+
     /// The Audio Routing Kit, which SoundSource and Loopback share: either installs it.
     private static let audioRoutingKit = [
         "/Library/Audio/Plug-Ins/HAL/ARK.driver", "/Library/LaunchAgents/com.rogueamoeba.arkaudiod.plist",
@@ -760,7 +767,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         // NTFSTool Pro takes out its own helper, and those of NTFSTool, with the command in its settings.
         .init(
             "JHJET42HR6", ["com.ntfstool.pro"], "NTFSTool",
-            .onlyWhile(["/Library/PrivilegedHelperTools/NTFSTool Pro Helper"] + helpersOfNTFSTool, .inTheApp),
+            .onlyWhile(
+                helpersOfNTFSToolPro + helpersOfNTFSTool, .thenHomebrew(cask: "ntfstool-pro", .inTheApp)
+            ),
             "https://ntfstool.com/uninstall"
         ),
         // The app is the menu of Chef Workstation, whose package puts its tools in /opt/chef-workstation and links them

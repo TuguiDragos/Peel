@@ -1146,11 +1146,16 @@ import Testing
         let pro = agent("com.ntfstool.pro", team: "JHJET42HR6", at: "/Applications/NTFSTool Pro.app")
         let classicHelper = "/Library/PrivilegedHelperTools/com.apple.ntfs.system-helper"
         let proHelper = "/Library/PrivilegedHelperTools/NTFSTool Pro Helper"
-        func found(_ app: InstalledApp, with paths: Set<String>, byHomebrew: Bool = false) -> MakersUninstaller? {
+        let newerProHelpers = [
+            "/Library/LaunchDaemons/com.ntfstool.pro.helper.plist", "/Library/PrivilegedHelperTools/NTFSTool Pro",
+            "/Library/PrivilegedHelperTools/com.ntfstool.pro.helper",
+            "/Library/PrivilegedHelperTools/com.ntfstool.pro.tools",
+        ]
+        func found(_ app: InstalledApp, with paths: Set<String>, fromCask cask: String? = nil) -> MakersUninstaller? {
             MakersUninstaller.of(
                 app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { paths.contains($0) },
                 isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
-                brewThatMayHaveInstalled: { $0 == "ntfstool" && byHomebrew ? "brew" : nil }
+                brewThatMayHaveInstalled: { $0 == cask ? "brew" : nil }
             )
         }
         let left = MakersUninstaller.ofWhatIsLeft(
@@ -1159,10 +1164,13 @@ import Testing
         )
 
         #expect(found(classic, with: [classicHelper])?.step == .inTheApp(classic.url))
-        #expect(found(pro, with: [proHelper])?.step == .inTheApp(pro.url))
+        for helper in [proHelper] + newerProHelpers { #expect(found(pro, with: [helper])?.step == .inTheApp(pro.url)) }
         #expect(found(pro, with: [classicHelper])?.step == .inTheApp(pro.url))
         #expect(found(classic, with: [proHelper]) == nil)
-        #expect(found(classic, with: [classicHelper], byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask ntfstool")
+        let classicCask = found(classic, with: [classicHelper], fromCask: "ntfstool")
+        #expect(classicCask?.thenTakingOffHomebrew == "brew uninstall --cask ntfstool")
+        let proCask = found(pro, with: [proHelper], fromCask: "ntfstool-pro")
+        #expect(proCask?.thenTakingOffHomebrew == "brew uninstall --cask ntfstool-pro")
         #expect(found(classic, with: []) == nil)
         #expect(found(agent("com.ntfstool.aile", team: "ABCDE12345"), with: [classicHelper]) == nil)
         #expect(left?.step == .notOnTheMac)
