@@ -250,7 +250,7 @@ struct GeneralSettingsView: View {
         case 1: String(localized: "Your exclusions keep \(names[0]) where it is.")
         default: String(localized: "Your exclusions keep \(RemovalFailureAlert.listedItems(names)) where they are.")
         }
-        return [String(localized: goes), stays].compactMap(\.self).joinedAsSentences()
+        return [String(localized: goes), stays].compactMap(\.self).joined(separator: "\n\n")
     }
     static let readingTheExclusions: LocalizedStringResource = "Reading your exclusions…"
     static let readingTheApps: LocalizedStringResource = "Reading your apps…"

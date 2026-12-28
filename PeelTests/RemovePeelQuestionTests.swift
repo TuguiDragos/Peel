@@ -33,13 +33,13 @@ struct RemovePeelQuestionTests {
 
         #expect(said(SelfRemoval.Kept()) == all)
         #expect(said(SelfRemoval.Kept(inTheFolder: [history], files: [cache]))
-            == all + " Your exclusions keep removals.json and /Users/someone/Library/Caches/com.tuguidragos.Peel where they are.")
+            == all + "\n\nYour exclusions keep removals.json and /Users/someone/Library/Caches/com.tuguidragos.Peel where they are.")
         #expect(said(SelfRemoval.Kept(folder: true))
             == "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. \(page)")
         #expect(said(SelfRemoval.Kept(files: [settings], settings: true))
-            == "Peel, its own files, and its folder in Application Support go to the Trash, and its settings stay. That folder holds History, your exclusions, and your saved settings. \(page) Your exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
+            == "Peel, its own files, and its folder in Application Support go to the Trash, and its settings stay. That folder holds History, your exclusions, and your saved settings. \(page)\n\nYour exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
         #expect(said(SelfRemoval.Kept(folder: true, files: [settings], settings: true))
-            == "Peel and its own files go to the Trash, and its settings stay. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. \(page) Your exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
+            == "Peel and its own files go to the Trash, and its settings stay. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. \(page)\n\nYour exclusions keep /Users/someone/Library/Preferences/com.tuguidragos.Peel.plist where it is.")
     }
 
     @Test func theQuestionSaysToTurnOnlyRunningAppsOffFirstWhilePeelHoldsTheDocksLists() {
