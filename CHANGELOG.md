@@ -564,6 +564,10 @@ Every change is below, in detail.
   apps that arrive or leave.
 - App Folders says that no folder is on its list yet only while that is so. It also said it above the folders Peel no
   longer looks in, when the list held only those.
+- Where only Finder can move Peel, Remove Peel gives an administrator the steps, as it gives them to any other account:
+  uninstall the helper, quit Peel, and drag it to the Trash. It said only what stays behind.
+- From a copy of Peel inside another app, Remove Peel says to move it to the Applications folder first. It sent you to
+  an administrator, who could not remove it either.
 - Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
   runs.
 - Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its

@@ -213074,6 +213074,7 @@
       }
     },
     "Peel will not move itself from here: its folder needs an administrator. Log in as an administrator and choose Remove Peel there. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -213179,6 +213180,7 @@
         }
       }
     },
+    "Peel will not move itself from here: this account is not allowed to move it. Choose Uninstall Helper in Settings > Helper first, then quit Peel and drag it to the Trash in Finder, which asks for an administrator name and password. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on." : {},
     "Peel will not move itself from here: this account is not allowed to move it. Choose Uninstall Helper in Settings > Helper first, where an administrator enters a name and password, then quit Peel and drag it to the Trash in Finder, which asks for an administrator too. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on." : {
       "localizations" : {
         "cs" : {
@@ -213286,6 +213288,7 @@
       }
     },
     "Peel will not move itself from here: this account is not allowed to move it. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -122,12 +122,9 @@ public enum SelfRemoval {
     /// Why Remove Peel would move nothing of Peel's from where it runs.
     public enum Block: Sendable, Equatable {
         case excluded
-        /// Peel runs from a copy that can't be moved: the read-only copy macOS runs an app from while it is still
-        /// marked as downloaded, its disk image, or one on a network disk, which has no Trash.
+        /// Peel runs from a copy that can't be moved: the read-only one macOS runs while an app is marked as
+        /// downloaded, its disk image, one on a network disk, which has no Trash, or one inside another app.
         case copyThatCannotMove
-        /// The plan chose nothing of Peel's, as it does when its folder needs an administrator, and nothing known
-        /// ahead says more.
-        case needsAnAdministrator
         /// Peel belongs to another account, named here, which may move it from where it is.
         case needsItsOwner(String)
         /// Neither this account nor the one Peel belongs to may move Peel from where it is, so only Finder can,
@@ -139,12 +136,13 @@ public enum SelfRemoval {
     public static func block(selection: [URL], isExcluded: Bool, app: URL) -> Block? {
         guard selection.isEmpty else { return nil }
         if isExcluded { return .excluded }
-        return blockAhead(of: app) ?? .needsAnAdministrator
+        return blockAhead(of: app) ?? .copyThatCannotMove
     }
 
     /// Why Peel at `app` won't move itself, known from where it is before any plan is made.
     public static func blockAhead(of app: URL) -> Block? {
-        if isOnAReadOnlyVolume(app) || FileAccess.whyNobodyCanMove(app) == .onADiskWithoutATrash {
+        if isOnAReadOnlyVolume(app) || FileAccess.whyNobodyCanMove(app) == .onADiskWithoutATrash
+            || app.enclosingPackage != nil {
             return .copyThatCannotMove
         }
         guard FileAccess.requiresPrivilegesToRemove(app) else { return nil }

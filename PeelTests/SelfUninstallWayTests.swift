@@ -10,9 +10,9 @@ struct SelfUninstallWayTests {
         func words(_ block: SelfRemoval.Block) -> String {
             SelfUninstall.explanation(of: block, isAdministrator: true, helperIsRegistered: true)
         }
-        for block in [SelfRemoval.Block.needsAnAdministrator, .needsItsOwner("Alex"), .leftToFinder] {
+        for block in [SelfRemoval.Block.needsItsOwner("Alex"), .leftToFinder] {
             #expect(words(block).contains("Finder"))
-            #expect(words(block).contains("helper"))
+            #expect(words(block).localizedCaseInsensitiveContains("helper"))
             #expect(words(block).contains("login item"))
         }
         #expect(words(.needsItsOwner("Alex")).contains("the account Alex"))

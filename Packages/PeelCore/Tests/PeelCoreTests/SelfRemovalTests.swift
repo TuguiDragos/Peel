@@ -60,7 +60,10 @@ struct SelfRemovalTests {
         #expect(SelfRemoval.block(selection: [app], isExcluded: false, app: readOnly) == nil)
         #expect(SelfRemoval.block(selection: [], isExcluded: true, app: readOnly) == .excluded)
         #expect(SelfRemoval.block(selection: [], isExcluded: false, app: readOnly) == .copyThatCannotMove)
-        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: app) == .needsAnAdministrator)
+        #expect(SelfRemoval.blockAhead(of: app) == nil)
+        let insideAnother = try directory.directory("Applications/Suite.app/Contents/Peel.app")
+        #expect(SelfRemoval.blockAhead(of: insideAnother) == .copyThatCannotMove)
+        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: insideAnother) == .copyThatCannotMove)
         #expect(SelfRemoval.isOnAReadOnlyVolume(URL(filePath: "/System/Applications/Calculator.app")))
         #expect(!SelfRemoval.isOnAReadOnlyVolume(directory.url))
     }

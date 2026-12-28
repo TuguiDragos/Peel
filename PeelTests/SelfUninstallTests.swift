@@ -89,7 +89,7 @@ struct SelfUninstallAccountTests {
         func words(_ block: SelfRemoval.Block, isAdministrator: Bool = false, helper: Bool) -> String {
             SelfUninstall.explanation(of: block, isAdministrator: isAdministrator, helperIsRegistered: helper)
         }
-        for block in [SelfRemoval.Block.needsAnAdministrator, .needsItsOwner("Alex"), .leftToFinder] {
+        for block in [SelfRemoval.Block.needsItsOwner("Alex"), .leftToFinder] {
             #expect(words(block, helper: true).contains(String(localized: "Uninstall Helper")))
             #expect(!words(block, helper: false).contains(String(localized: "Uninstall Helper")))
             for said in [words(block, helper: true), words(block, helper: false)] {

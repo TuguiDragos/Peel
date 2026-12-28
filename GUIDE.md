@@ -913,8 +913,8 @@ The Terminal settings zsh and ssh read go with that folder, so the line in `~/.z
 - **While Peel itself cannot move,** Remove Peel takes no step, and says so before you choose it.
 - **While macOS has not said whether the helper is installed,** Remove Peel waits, and says so under its button.
 - **From a folder this account cannot change,** Remove Peel tells an administrator which account can. Log in as
-  the account Peel belongs to and choose Remove Peel there. When that account cannot either, drag Peel to the Trash
-  in Finder, which asks for an administrator password.
+  the account Peel belongs to and choose Remove Peel there. When that account cannot either, choose Uninstall Helper
+  in Settings > Helper, then quit Peel and drag it to the Trash in Finder, which asks for an administrator password.
 - **When the helper went before Peel,** Remove Peel lists the folder of the helper that stays, with how to remove
   it in Finder.
 - **From the copy macOS runs while Peel is still marked as downloaded, or from its disk image,** move Peel to the
