@@ -8,13 +8,9 @@ struct StandInsInTestsTests {
         ("TweakLibrary(", "dockTiles:"), ("DockTiles(", "store:"),
     ])
     func everyCallIsGivenItsStandIn(call name: String, standIn: String) throws {
-        let this = URL(filePath: #filePath)
-        let folder = this.deletingLastPathComponent()
-        let walk = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
         var without: [String] = []
         var given = 0
-        for case let file as URL in walk
-        where file.pathExtension == "swift" && file.lastPathComponent != this.lastPathComponent {
+        for file in try Self.otherTests() {
             for call in Self.calls(of: name, in: try String(contentsOf: file, encoding: .utf8)) {
                 if call.text.contains(standIn) {
                     given += 1
@@ -27,16 +23,24 @@ struct StandInsInTestsTests {
         #expect(without.isEmpty, "\(without.joined(separator: "\n"))")
     }
 
-    /// `SelfUninstall.run` would move the Peel of whoever runs the tests to the Trash, with its settings.
-    @Test func noTestRemovesPeelItself() throws {
-        let this = URL(filePath: #filePath)
+    /// Either call would move the Peel of whoever runs the tests to the Trash, with its settings.
+    @Test(arguments: [("pausing:", "pausing work: StandingWork"), ("SelfRemoval.remove(", "SelfRemoval.remove(")])
+    func noTestRemovesPeelItself(call: String, inTheModel: String) throws {
+        let model = Self.this.deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Peel/Model/SelfUninstall.swift")
+        #expect(try String(contentsOf: model, encoding: .utf8).contains(inTheModel))
+        let tests = try Self.otherTests()
+        let removing = try tests.filter { try String(contentsOf: $0, encoding: .utf8).contains(call) }
+        #expect(!tests.isEmpty && removing.isEmpty, "\(removing.map(\.lastPathComponent))")
+    }
+
+    private static let this = URL(filePath: #filePath)
+
+    private static func otherTests() throws -> [URL] {
         let folder = this.deletingLastPathComponent()
-        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        let walk = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        return walk.compactMap { $0 as? URL }
             .filter { $0.pathExtension == "swift" && $0.lastPathComponent != this.lastPathComponent }
-        #expect(!files.isEmpty)
-        for file in files {
-            #expect(try !String(contentsOf: file, encoding: .utf8).contains("pausing:"), "\(file.lastPathComponent)")
-        }
     }
 
     private static func calls(of name: String, in text: String) -> [(text: Substring, line: Int)] {
