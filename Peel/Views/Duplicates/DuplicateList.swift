@@ -151,7 +151,7 @@ struct DuplicateList: View {
                                 Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
                             }
                         } description: {
-                            if scan.needsFullDiskAccess || !scan.unreadableLocations.isEmpty {
+                            if !scan.unreadableLocations.isEmpty {
                                 UnreadableFoldersDetail(
                                     folders: scan.unreadableLocations, needsFullDiskAccess: scan.needsFullDiskAccess
                                 )

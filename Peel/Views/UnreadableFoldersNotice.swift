@@ -82,9 +82,10 @@ struct UnreadableFoldersNotice: View {
         String(localized: "Peel has Full Disk Access now. Rescan to look there too.")
     }
 
-    /// Why Peel did not read the folders, alone, for a page whose own sentence says what that means, or nil when the
-    /// reason isn't known.
+    /// Why Peel did not read the folders, alone, for a page whose own sentence says what that means, or nil when it
+    /// read them all or the reason isn't known.
     static func reason(count: Int, closed: FileAccess.Closed, help: FullDiskAccessHelp) -> String? {
+        guard count > 0 else { return nil }
         switch help {
         case .onceTurnedOn:
             return String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access.")
@@ -201,7 +202,7 @@ struct UnreadableFoldersDetail: View {
 
     private var paragraphs: [Text] {
         let more = more.map { Text(verbatim: $0) }
-        guard !folders.isEmpty || needsFullDiskAccess else { return more }
+        guard !folders.isEmpty else { return more }
         let closed = counted.closed(for: question)
         let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: closed)
         guard let saying else {

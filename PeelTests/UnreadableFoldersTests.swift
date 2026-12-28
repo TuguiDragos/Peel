@@ -62,6 +62,12 @@ struct UnreadableFoldersTests {
         #expect(reason(2, 0, .onceTurnedOn) == String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access."))
     }
 
+    @Test(arguments: [FullDiskAccessHelp.none, .onceTurnedOn, .afterARescan])
+    func givesNoReasonWhenEverythingWasRead(help: FullDiskAccessHelp) {
+        #expect(UnreadableFoldersNotice.reason(count: 0, closed: .init(), help: help) == nil)
+        #expect(help == .none || UnreadableFoldersNotice.reason(count: 1, closed: .init(), help: help) != nil)
+    }
+
     @Test func aFolderFullDiskAccessDoesNotOpenIsSaidWhyWithoutAskingForIt() {
         func says(_ why: String.LocalizationValue, _ count: Int, _ closed: FileAccess.Closed) -> Bool {
             let detail = UnreadableFoldersNotice.detail(count: count, closed: closed, help: .none, steps: "Steps.")
@@ -159,6 +165,19 @@ struct UnreadableFoldersReasonTests {
         host.layoutSubtreeIfNeeded()
 
         #expect(host.fittingSize.height == withoutAReason)
+    }
+
+    @Test func saysNothingOfFoldersWhenNoneWasLeftUnread() throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults)
+        func heard(_ folders: [URL]) -> [String] {
+            let detail = UnreadableFoldersDetail(folders: folders, needsFullDiskAccess: true).environment(home)
+            return VoiceOverHears(in: detail, size: CGSize(width: 300, height: 200)).inOrder
+        }
+
+        #expect(heard([]).isEmpty)
+        #expect(!heard([URL(filePath: "/nowhere/Closed")]).isEmpty)
     }
 
     /// Holds the answer to a question until the test lets it go, whatever becomes of the task that waits for it.

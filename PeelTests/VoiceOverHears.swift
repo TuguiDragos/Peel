@@ -41,6 +41,8 @@ struct VoiceOverHears {
     }
 
     private static func elements(under element: NSObject) -> [NSObject] {
+        // A table counts its columns among its children, and they are no elements.
+        guard element.responds(to: #selector(NSView.accessibilityChildren)) else { return [] }
         let children = element.value(forKey: "accessibilityChildren") as? [NSObject] ?? []
         return [element] + children.flatMap(elements)
     }
