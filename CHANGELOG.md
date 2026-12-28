@@ -921,6 +921,7 @@ Every change is below, in detail.
   piece as a paragraph of its own.
 - While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
   stay at the first of them for minutes, until Homebrew wrote again.
+- The output of an upgrade starts at the top of its page, where its first lines stood at the foot of an empty one.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.

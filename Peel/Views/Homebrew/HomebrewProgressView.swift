@@ -17,6 +17,8 @@ struct HomebrewProgressView: View {
                 .padding(20)
         }
         .defaultScrollAnchor(.bottom)
+        // Output shorter than the page starts at its top, as in Terminal.
+        .defaultScrollAnchor(.top, for: .alignment)
         // What runs and its Stop sit in this column's section of the title bar. With the output reaching up to the
         // title bar, macOS draws no line under it, as on every other page.
         .toolbar {
