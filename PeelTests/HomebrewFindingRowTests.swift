@@ -43,10 +43,38 @@ struct HomebrewFindingRowTests {
             For details and software update plans, see:
               https://example.org/advisory
 
-            """) == """
+            """, above: []) == """
             Run brew doctor afterwards and after system updates, which can restore the roots. \
             For details and software update plans, see:
               https://example.org/advisory
+            """)
+    }
+
+    @Test func theAdviceLeavesTheCommandsToTheRowsUnderIt() {
+        #expect(HomebrewFindingRow.remedy("""
+            Please remove it by running:
+              brew untap homebrew/core
+
+            """, above: ["brew untap homebrew/core"]) == "Please remove it by running:")
+        #expect(HomebrewFindingRow.remedy("""
+            Run `brew link` on these:
+              harbor
+              tide
+
+            """, above: ["brew link harbor", "brew link tide"]) == "Run brew link on these:")
+
+        let saysMore = """
+            Run `brew link` on these:
+              harbor
+            `brew link` cannot be run on these while their conflicts are linked:
+              tide (conflicts with tide@2)
+
+            """
+        #expect(HomebrewFindingRow.remedy(saysMore, above: ["brew link harbor"]) == """
+            Run brew link on these:
+              harbor
+            brew link cannot be run on these while their conflicts are linked:
+              tide (conflicts with tide@2)
             """)
     }
 

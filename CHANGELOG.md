@@ -919,6 +919,8 @@ Every change is below, in detail.
   there is no program.
 - What brew doctor found reads in whole sentences. Homebrew breaks its lines for Terminal, and the page showed each
   piece as a paragraph of its own.
+- The advice under what brew doctor found leaves its commands to the rows below, each with Copy. The page gave every
+  command twice.
 - While Homebrew downloads or builds in an upgrade and writes nothing, the page shows the last lines it wrote. It could
   stay at the first of them for minutes, until Homebrew wrote again.
 - The output of an upgrade starts at the top of its page, where its first lines stood at the foot of an empty one.

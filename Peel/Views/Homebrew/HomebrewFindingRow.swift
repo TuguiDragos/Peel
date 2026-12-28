@@ -23,7 +23,7 @@ struct HomebrewFindingRow: View {
                     HomebrewFindingLine(line: line)
                 }
                 if let remedy = finding.remedy {
-                    Text(verbatim: Self.remedy(remedy))
+                    Text(verbatim: Self.remedy(remedy, above: finding.commands))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, 1)
@@ -65,10 +65,20 @@ struct HomebrewFindingRow: View {
         return [String(sentence.1), String(first[sentence.range.upperBound...])] + lines.dropFirst()
     }
 
-    /// Homebrew's advice without the backticks it puts around commands. The commands have rows of their own
-    /// below, so the marks would only be clutter.
-    static func remedy(_ text: String) -> String {
-        lines(of: text).map { $0.isSetIn ? "  " + $0.text : $0.text }.joined(separator: "\n")
+    /// Homebrew's advice, above rows with its `commands`: without the list at its end when those rows say all of it.
+    static func remedy(_ text: String, above commands: [String]) -> String {
+        var lines = lines(of: text)
+        let list = lines.reversed().prefix(while: \.isSetIn)
+        let isSaidBelow = list.allSatisfy { item in
+            commands.contains { $0 == item.text || $0.hasSuffix(" " + item.text) }
+        }
+        if isSaidBelow, list.count < lines.count { lines.removeLast(list.count) }
+        return words(of: lines)
+    }
+
+    /// Homebrew's words whole again, without the backticks it puts around commands.
+    private static func words(of lines: [(text: String, isSetIn: Bool)]) -> String {
+        lines.map { $0.isSetIn ? "  " + $0.text : $0.text }.joined(separator: "\n")
             .replacingOccurrences(of: "`", with: "")
     }
 
