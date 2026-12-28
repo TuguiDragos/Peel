@@ -261,7 +261,9 @@ import Testing
         let old = Homebrew.BrewToRun(executable: URL(filePath: "/org.example/old/bin/brew"))
         let new = Homebrew.BrewToRun(executable: brew.url)
         let (asked, ask) = AsyncStream<CheckedContinuation<Homebrew.BrewToRun?, Never>>.makeStream()
-        let homebrew = HomebrewLibrary(lookingForBrew: { await withCheckedContinuation { ask.yield($0) } })
+        let homebrew = Homebrew.$standIn.withValue(old.executable) {
+            HomebrewLibrary(lookingForBrew: { await withCheckedContinuation { ask.yield($0) } })
+        }
 
         await Homebrew.$standIn.withValue(brew.url) {
             var looks = asked.makeAsyncIterator()

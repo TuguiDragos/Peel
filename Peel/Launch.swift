@@ -10,6 +10,7 @@ enum Launch {
         #if DEBUG
         if PeelApp.isHostingTests {
             PeelFolder.keepForTheTestHost(in: TestHost.folder.appending(path: "Peel", directoryHint: .isDirectory))
+            TestHost.chooseNoBrewOfThisMac()
             TestHost.main()
             return
         }
@@ -38,6 +39,13 @@ extension TestHost {
         atexit { _ = try? FileManager.default.removeItem(at: TestHost.folder) }
         return folder
     }()
+
+    /// Chooses a `brew` that is not there, so Peel runs none for a test that gave no stand-in, or whose page asks again
+    /// once its stand-in no longer holds.
+    static func chooseNoBrewOfThisMac() {
+        let why = HomebrewChoice().save(folder.appending(path: "no-homebrew/bin/brew"))
+        precondition(why == nil, "The test host could not choose its brew")
+    }
 
     static let preferences: UserDefaults = {
         let file = folder.appending(path: "org.example.peel-test-host.plist").path(percentEncoded: false)

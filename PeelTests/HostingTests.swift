@@ -43,6 +43,13 @@ struct HostingTests {
         #expect(AppMemory.url(inHome: madeUp).path == "/Users/me/Library/Application Support/Peel/apps.json")
     }
 
+    /// A page asks Homebrew by itself, also once the stand-in a test gave it no longer holds.
+    @Test func theHostRunsNoBrewUnlessATestGivesOne() async {
+        let brew = await Homebrew.brewToRun()
+        #expect(brew?.executable == nil && Homebrew.executableURL == nil)
+        #expect(brew?.unrunnableChoice?.refusal == .missing)
+    }
+
     @Test func theHostKeepsPeelsCookiesInMemory() {
         #expect(PeelUpdater.cookies === TestHost.cookies)
     }
