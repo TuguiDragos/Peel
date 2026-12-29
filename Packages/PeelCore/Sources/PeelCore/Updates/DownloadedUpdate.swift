@@ -96,7 +96,7 @@ struct DownloadedUpdate {
         return nil
     }
 
-    /// The app an archive holds, whose Info.plist is the only one no other app is around.
+    /// The app an archive holds, read from the one Info.plist of an app that is not inside another app.
     private static func packedApp(in archive: URL) -> Self? {
         let info = ZipDirectory.file(in: archive) { path in
             let names = PathComponents.of(path)

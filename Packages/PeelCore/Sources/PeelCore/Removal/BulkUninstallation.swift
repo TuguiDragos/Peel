@@ -211,7 +211,6 @@ public struct BulkUninstallation: Sendable {
     /// What the page lists, each item counted once.
     public var foundSize: SizeTotal { Self.total(of: items, moving: Set(items.map(\.url)), freedTogether) }
 
-    /// The size of each of `urls` that was measured, as they move together (`Uninstallation.sizes(moving:)`).
     public func sizes(moving urls: Set<URL>) -> [URL: Int64] { Self.sizes(of: items, moving: urls, freedTogether) }
 
     public func size(ofApp app: Item, movedWith urls: Set<URL>?) -> Int64 {

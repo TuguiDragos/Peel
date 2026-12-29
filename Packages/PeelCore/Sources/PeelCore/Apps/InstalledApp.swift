@@ -52,8 +52,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let isPeelItself: Bool
     /// The browser's web app this is, or nil for any other app.
     public let webApp: WebApp?
-    /// Whether it is a browser: one declares that it opens both `http` and `https` (Apple's "Preparing your app to be
-    /// the default web browser").
+    /// Whether its `CFBundleURLTypes` says that it opens both `http` and `https`, as a browser's does.
     public let opensWebPages: Bool
     /// Whether the bundle carries a system extension, which macOS removes only when Finder moves the app.
     public let carriesSystemExtensions: Bool

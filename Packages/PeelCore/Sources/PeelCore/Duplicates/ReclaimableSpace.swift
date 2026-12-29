@@ -35,7 +35,6 @@ enum ReclaimableSpace {
         return file.names > 1 ? 0 : file.alone
     }
 
-    /// What `url` holds alone, whatever other names it has, and its full clones when there are others.
     static func file(at url: URL) -> (alone: Int64, names: Int, clones: Clones?) {
         let path = url.path(percentEncoded: false)
         var info = stat()

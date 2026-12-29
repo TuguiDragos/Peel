@@ -43,7 +43,6 @@ struct SharedBlocks: Sendable, Hashable {
 
     var freed: Int64 { counts.values.filter { $0.going >= $0.holders }.map(\.size).cappedSum }
 
-    /// Those a holder keeps on the disk.
     var kept: SharedBlocks {
         var kept = SharedBlocks()
         kept.counts = counts.filter { $0.value.going < $0.value.holders }
@@ -54,7 +53,6 @@ struct SharedBlocks: Sendable, Hashable {
 /// What several items hold together, free once they all go: an app and a clone of it.
 struct FreedTogether: Sendable, Hashable {
     let holders: Set<URL>
-    /// The holder it counts with.
     let first: URL
     let size: Int64
 
@@ -82,7 +80,6 @@ struct FreedTogether: Sendable, Hashable {
 }
 
 extension [FreedTogether] {
-    /// Whether `item` frees with `urls` what it holds with others.
     func frees(_ item: URL, moving urls: Set<URL>) -> Bool {
         contains { $0.first == item && $0.holders.isSubset(of: urls) }
     }

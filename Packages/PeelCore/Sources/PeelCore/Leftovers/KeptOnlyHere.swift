@@ -420,7 +420,8 @@ enum KeptOnlyHere {
         // TablePlus' "Connections" page: saved connections stay on this Mac unless a synced folder is chosen. Its
         // folder from its cask.
         ("Library/Application Support/com.tinyapp.TablePlus", nil, .holdsWorkMadeWithTheApp),
-        // Beekeeper Studio's "Data Storage Location", and Postico's and Sequel Pro's folders from their casks.
+        // Beekeeper Studio's "Data Storage Location", Postico's folder from its cask, and Sequel Pro's from Sequel
+        // Ace's "Migrating from Sequel Pro".
         ("Library/Application Support/Beekeeper Studio", "app.db", .holdsWorkMadeWithTheApp),
         ("Library/Application Support/beekeeper-studio", "app.db", .holdsWorkMadeWithTheApp),
         (
@@ -608,7 +609,6 @@ enum KeptOnlyHere {
         return held != nil && URL(filePath: path).isSymbolicLink ? nil : held
     }
 
-    /// Whether an app group's container holds documents, in `Documents` or, as an app's own container does, in `Data`.
     private static func holdsDocuments(_ group: String) -> Bool {
         ["Documents", "Data/Documents"].contains { folder in
             let names = try? FileManager.default.contentsOfDirectory(

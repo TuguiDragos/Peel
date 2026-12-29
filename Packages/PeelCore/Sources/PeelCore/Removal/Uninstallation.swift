@@ -646,7 +646,6 @@ public struct Uninstallation: Sendable {
         RemovalRequest(urls: urls, sizes: sizes(moving: urls)).total
     }
 
-    /// The app, when most of its storage stays with a copy that is not among `urls`.
     public func sharingStorage(moving urls: Set<URL>) -> Set<URL> {
         appSharesStorage && !freedTogether.frees(app.url, moving: urls) ? urls.intersection([app.url]) : []
     }
