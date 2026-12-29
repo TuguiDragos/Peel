@@ -233,7 +233,7 @@ private struct AppListNotice: View {
                 kind: .note
             ) {
                 StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
-                    library.startFoldersOver()
+                    await library.startFoldersOver()
                 }
             }
         case .foldersLeftOut:

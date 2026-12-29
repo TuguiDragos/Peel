@@ -1905,7 +1905,7 @@ private nonisolated final class TestClock: Sendable {
         library.addFolders([folder])
         #expect(library.couldNotSaveFolders && library.whyFoldersNotSaved == .damaged)
 
-        #expect(library.startFoldersOver() == .started)
+        #expect(await library.startFoldersOver() == .started)
         #expect(library.folders == [])
         #expect(!library.couldNotSaveFolders && library.whyFoldersNotSaved == nil)
         await library.refresh()

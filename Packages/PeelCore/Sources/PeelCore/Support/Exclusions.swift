@@ -529,6 +529,7 @@ public struct ExclusionStore: Sendable {
 
     /// Keeps a list that cannot be read beside a new, empty one. A list that reads stays as it is: starting it over
     /// would throw away what the person chose.
+    @concurrent
     public func startOver() async -> StartOver {
         FileLock.whileHeld(beside: url) {
             guard read().isUnreadable else { return .notNeeded }

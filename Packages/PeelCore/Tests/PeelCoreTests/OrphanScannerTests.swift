@@ -1416,7 +1416,7 @@ struct OrphanScannerTests {
         #expect(owners.load() == ["org.example.other": .formula("exampletool")])
     }
 
-    @Test func aListOfOwnersIsReadWithoutWritingAndADamagedOneIsStartedOver() throws {
+    @Test func aListOfOwnersIsReadWithoutWritingAndADamagedOneIsStartedOver() async throws {
         let directory = try TemporaryDirectory()
         let folder = directory.url.appending(path: "Peel", directoryHint: .isDirectory)
         let owners = OrphanOwners(url: folder.appending(path: "orphan-owners.json"))
@@ -1428,10 +1428,10 @@ struct OrphanScannerTests {
         #expect(owners.load() == nil, "a list that can't be read read as no choices")
         #expect(owners.whyUnreadable() == .damaged)
         #expect(owners.give("org.example.helper", to: .app("com.installed.app")) == .notSaved(.damaged))
-        #expect(owners.startOver() == .started)
+        #expect(await owners.startOver() == .started)
         #expect(owners.load() == [:])
         #expect(owners.whyUnreadable() == nil)
-        #expect(owners.startOver() == .notNeeded)
+        #expect(await owners.startOver() == .notNeeded)
         #expect(owners.give("org.example.helper", to: .app("com.installed.app")) == .saved)
     }
 

@@ -158,7 +158,7 @@ struct OrphanList: View {
                     EmptyStateActions {
                         if library.listOfFoldersUnreadable {
                             StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
-                                library.startFoldersOver()
+                                await library.startFoldersOver()
                             }
                         }
                         UnreadableFoldersActions(

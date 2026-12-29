@@ -430,9 +430,8 @@ final class AppLibrary {
     }
 
     /// Sets the list of folders aside when it cannot be read, so the folders can be chosen again.
-    @discardableResult
-    func startFoldersOver() -> StartOver {
-        let answer = appFolders.startOver()
+    func startFoldersOver() async -> StartOver {
+        let answer = await appFolders.startOver()
         if answer == .started {
             couldNotSaveFolders = false
             whyFoldersNotSaved = nil

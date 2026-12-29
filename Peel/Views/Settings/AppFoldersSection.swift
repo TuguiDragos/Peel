@@ -50,7 +50,7 @@ struct AppFoldersSection: View {
                     )
                     Spacer(minLength: 8)
                     StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
-                        library.startFoldersOver()
+                        await library.startFoldersOver()
                     }
                 }
             }

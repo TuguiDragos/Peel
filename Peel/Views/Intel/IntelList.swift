@@ -276,7 +276,7 @@ private struct IntelUnreadActions: View {
     var body: some View {
         if startsOver {
             StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
-                library.startFoldersOver()
+                await library.startFoldersOver()
             }
         }
         UnreadableFoldersActions(folders: folders, needsFullDiskAccess: needsFullDiskAccess)

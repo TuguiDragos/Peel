@@ -185,8 +185,8 @@ final class OrphanLibrary {
         return .saved
     }
 
-    func startOwnersOver() -> StartOver {
-        let answer = savedOwners.startOver()
+    func startOwnersOver() async -> StartOver {
+        let answer = await savedOwners.startOver()
         readOwners()
         return answer
     }

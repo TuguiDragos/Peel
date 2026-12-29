@@ -275,7 +275,7 @@ struct ExclusionsSettingsView: View {
                             file: OrphanOwners.defaultURL,
                             startedOver: "Started over the list of orphaned files that belong to an app or a tool."
                         ) {
-                            orphans.startOwnersOver()
+                            await orphans.startOwnersOver()
                         }
                     }
                 }

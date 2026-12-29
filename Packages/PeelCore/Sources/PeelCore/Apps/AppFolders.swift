@@ -161,8 +161,8 @@ public struct AppFolders: Sendable {
     }
 
     /// Sets a list that cannot be read aside, under another name, so the folders can be chosen again.
-    @discardableResult
-    public func startOver() -> StartOver {
+    @concurrent
+    public func startOver() async -> StartOver {
         FileLock.whileHeld(beside: url) {
             guard !url.isMissing, saved() == nil else { return .notNeeded }
             return .settingAside(url)

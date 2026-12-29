@@ -1401,6 +1401,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- Start Over in Exclusions, in App Folders, and for the files that belong to an app or a tool no longer freezes the
+  window while another program, such as `peel`, is using the same list.
 - A note with more to say has one circled i, at its start, and a click on it opens the rest. It had two, and the first
   did nothing.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every

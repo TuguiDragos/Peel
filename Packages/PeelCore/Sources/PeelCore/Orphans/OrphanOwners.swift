@@ -132,8 +132,8 @@ public struct OrphanOwners: Sendable {
     }
 
     /// Sets a list that cannot be read aside, under another name, so the person can say again what belongs to what.
-    @discardableResult
-    public func startOver() -> StartOver {
+    @concurrent
+    public func startOver() async -> StartOver {
         FileLock.whileHeld(beside: url) {
             guard !url.isMissing, read() == nil else { return .notNeeded }
             return .settingAside(url)

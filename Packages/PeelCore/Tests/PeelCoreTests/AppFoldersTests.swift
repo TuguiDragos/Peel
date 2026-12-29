@@ -325,29 +325,29 @@ struct AppFoldersTests {
         #expect(AppFolders(url: folder.appending(path: "app-folders.json")).add([tools]) == .notSaved(.failed(refusedWrite)))
     }
 
-    @Test func startsNothingOverWhileTheListCanBeRead() throws {
+    @Test func startsNothingOverWhileTheListCanBeRead() async throws {
         let directory = try TemporaryDirectory()
         let folders = AppFolders(url: try directory.file("app-folders.json", contents: Data("[]".utf8)))
 
-        #expect(folders.startOver() == .notNeeded)
-        #expect(AppFolders(url: directory.url.appending(path: "missing.json")).startOver() == .notNeeded)
+        #expect(await folders.startOver() == .notNeeded)
+        #expect(await AppFolders(url: directory.url.appending(path: "missing.json")).startOver() == .notNeeded)
     }
 
-    @Test(.permissionsHold) func saysWhyTheDamagedListCouldNotBeSetAside() throws {
+    @Test(.permissionsHold) func saysWhyTheDamagedListCouldNotBeSetAside() async throws {
         let directory = try TemporaryDirectory()
         let list = try directory.file("Peel/app-folders.json", contents: Data("not a list".utf8))
         try directory.setPermissions(0o500, of: "Peel")
         defer { try? directory.setPermissions(0o755, of: "Peel") }
 
         let refusedMove = SystemError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
-        #expect(AppFolders(url: list).startOver() == .couldNotSetAside(.failed(refusedMove)))
+        #expect(await AppFolders(url: list).startOver() == .couldNotSetAside(.failed(refusedMove)))
     }
 
-    @Test func startingOverKeepsTheDamagedListBesideAnEmptyOne() throws {
+    @Test func startingOverKeepsTheDamagedListBesideAnEmptyOne() async throws {
         let directory = try TemporaryDirectory()
         let folders = AppFolders(url: try directory.file("app-folders.json", contents: Data("not a list".utf8)))
 
-        #expect(folders.startOver() == .started)
+        #expect(await folders.startOver() == .started)
 
         #expect(folders.load()?.folders == [])
         let kept = try FileManager.default.contentsOfDirectory(atPath: directory.url.path(percentEncoded: false))
