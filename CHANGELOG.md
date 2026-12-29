@@ -545,6 +545,8 @@ Every change is below, in detail.
 - When macOS keeps an item in the Trash because Full Disk Access is off, Put Back says so, and the alert opens System
   Settings. It said the item needed administrator access. Without Full Disk Access, macOS lets an app take out of the
   Trash only what that app moved there. `peel restore` says so before it asks.
+- `peel restore` says before it asks that an app another account owns, such as one from the App Store, goes back only
+  with the Peel app. It said so only after it tried.
 - When the helper stops answering during a Put Back, what is already back counts as put back, and what is left stays in
   the Trash, with the reason, to put back again. Peel said that an item already back had not gone back, and waited up
   to two minutes for each of the others.

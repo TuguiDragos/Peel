@@ -89,6 +89,14 @@ public enum FileAccess {
         return access(path, needed) != 0 && errno == EACCES
     }
 
+    /// Whether its own permissions keep `url` from another folder: the right to delete it, and for a folder also the
+    /// right to write in it, since its `..` changes (`sys/unistd.h`).
+    static func isKeptByItsPermissions(_ url: URL) -> Bool {
+        let path = PathPattern.comparablePath(of: url)
+        let rights = isARealFolder(url) ? [_DELETE_OK, _APPEND_OK] : [_DELETE_OK]
+        return rights.contains { faccessat(AT_FDCWD, path, $0, AT_SYMLINK_NOFOLLOW) != 0 && errno == EACCES }
+    }
+
     /// Whether `url` is there and this process may not read it, as a file only its owner reads (`access(2)`).
     static func isClosedToReading(_ url: URL) -> Bool {
         access(url.path(percentEncoded: false), R_OK) != 0 && (errno == EACCES || errno == EPERM)

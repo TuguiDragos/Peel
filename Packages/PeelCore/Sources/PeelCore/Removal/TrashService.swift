@@ -478,7 +478,8 @@ public struct TrashService: Sendable {
     typealias ForgetDomains = @Sendable ([URL], _ owner: String?) async -> Void
     typealias MoveThroughHelper = @Sendable ([URL]) async -> PrivilegedHelper.Moved
     typealias PutBackThroughHelper = (
-        isEnabled: @Sendable () async -> Bool, restore: @Sendable ([TrashedItem]) async -> PrivilegedHelper.PutBack
+        isEnabled: @Sendable () async -> Bool, needsNoApproval: @Sendable () async -> Bool,
+        restore: @Sendable ([TrashedItem]) async -> PrivilegedHelper.PutBack
     )
     typealias PutBackDockTiles = @Sendable (_ items: [URL]) async -> Void
     typealias RunningInside = @Sendable (_ app: URL) async -> [LaunchdCleanup.Running]
@@ -538,7 +539,9 @@ public struct TrashService: Sendable {
             forgetDomains: { await PreferenceCleanup.forgetDomains(for: $0, ownedBy: $1) },
             moveThroughHelper: Self.moveThroughTheHelper,
             putBackThroughHelper: (
-                isEnabled: { await PrivilegedHelper.isEnabled() }, restore: { await PrivilegedHelper.restore($0) }
+                isEnabled: { await PrivilegedHelper.isEnabled() },
+                needsNoApproval: { await PrivilegedHelper.isAdministratorNow() },
+                restore: { await PrivilegedHelper.restore($0) }
             ),
             putBackDockTiles: { await DockTiles().putBack($0) },
             runningInside: { await LaunchdCleanup.running(inside: $0, environment: environment) },
@@ -567,7 +570,8 @@ public struct TrashService: Sendable {
         forgetDomains: @escaping ForgetDomains = { _, _ in },
         moveThroughHelper: @escaping MoveThroughHelper = Self.asIfThereWereNoHelper,
         putBackThroughHelper: PutBackThroughHelper = (
-            isEnabled: { false }, restore: { PrivilegedHelper.PutBack(left: $0.map { _ in nil }, request: .answered) }
+            isEnabled: { false }, needsNoApproval: { true },
+            restore: { PrivilegedHelper.PutBack(left: $0.map { _ in nil }, request: .answered) }
         ),
         putBackDockTiles: @escaping PutBackDockTiles = { _ in },
         runningInside: @escaping RunningInside = { _ in [] },
@@ -1695,9 +1699,11 @@ public struct TrashService: Sendable {
         return errno == ENOENT || errno == ENOTDIR
     }
 
-    /// Whether putting `item` back is the helper's to do: the person can't write to the folder it goes back into.
+    /// Whether putting `item` back is the helper's to do: the person can't write to the folder it goes back into, or
+    /// can't move the item itself, such as an app of another account.
     static func needsTheHelper(toPutBack item: TrashedItem) -> Bool {
         !FileManager.default.isWritableFile(atPath: folder(puttingBack: item))
+            || FileAccess.isKeptByItsPermissions(item.trashedURL)
     }
 
     private func moveBack(
@@ -1707,6 +1713,7 @@ public struct TrashService: Sendable {
             return refusal
         }
 
+        var kept: RestoreFailure?
         if !Self.needsTheHelper(toPutBack: item) {
             do {
                 try Self.putBack(item) { held in
@@ -1726,18 +1733,22 @@ public struct TrashService: Sendable {
             } catch {
                 let reason = Self.reason(for: error)
                 guard Self.isRefusal(reason) else { return .failed(error.localizedDescription) }
-                // Refused by macOS rather than by the permissions, the helper couldn't do it either.
-                if reason == .notPermitted, let kept = Self.whyMacOSKeeps(item) { return kept }
+                if reason == .notPermitted, let why = Self.whyMacOSKeeps(item) {
+                    // macOS lets a program take back what it moved to the Trash itself, and only the helper knows what
+                    // it moved. Nobody is asked for a password just to find out.
+                    guard canUseHelper, await putBackThroughHelper.needsNoApproval() else { return why }
+                    kept = why
+                }
             }
         }
-        if let stopped = helper.stopped { return .failed(stopped) }
+        if let stopped = helper.stopped { return kept ?? .failed(stopped) }
         guard canUseHelper else { return .needsHelper }
         if helper.isEnabled == nil { helper.isEnabled = await putBackThroughHelper.isEnabled() }
-        guard helper.isEnabled == true else { return .needsHelper }
+        guard helper.isEnabled == true else { return kept ?? .needsHelper }
         let reply = await putBackThroughHelper.restore([item])
         helper.stopped = Self.whyNothingMoreGoes(after: reply.request)
         guard let failure = reply.left.first ?? nil else { return nil }
-        return .failed(failure)
+        return kept ?? .failed(failure)
     }
 
     /// Why an item still to go back through the helper stays once a request went unanswered, or found the helper not

@@ -18,7 +18,7 @@ struct PutBackThroughTheHelperTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            putBackThroughHelper: (isEnabled: { true }, restore: { items in
+            putBackThroughHelper: (isEnabled: { true }, needsNoApproval: { true }, restore: { items in
                 sent.withLock { $0.append(items.map(\.originalURL)) }
                 let left = items.map { _ in PrivilegedHelper.saidNothing }
                 return PrivilegedHelper.PutBack(left: left, request: .unanswered)
@@ -59,7 +59,9 @@ struct PutBackThroughTheHelperTests {
             putBackThroughHelper: (isEnabled: {
                 asked.withLock { $0 += 1 }
                 return false
-            }, restore: { items in PrivilegedHelper.PutBack(left: items.map { _ in nil }, request: .answered) })
+            }, needsNoApproval: { true }, restore: { items in
+                PrivilegedHelper.PutBack(left: items.map { _ in nil }, request: .answered)
+            })
         ) { url in
             let destination = trash.appending(path: url.lastPathComponent)
             try FileManager.default.moveItem(at: url, to: destination)
@@ -105,7 +107,8 @@ struct PutBackThroughTheHelperTests {
         let alone = try places.folder(open: "alone")
         let last = try places.file(locked: "last")
         let service = places.service(answering: .unanswered)
-        let moved = try await places.trash([alone, last], with: service)
+        var moved = try await places.trash([alone, last], with: service)
+        moved[0] = moved[0].replaced(by: try places.folder(open: "alone", holding: "new"))
         try places.refuseMovingBack(moved[0])
 
         let result = await service.restore(moved, canUseHelper: true)
@@ -123,13 +126,76 @@ struct PutBackThroughTheHelperTests {
         let alone = try places.folder(open: "alone")
         let last = try places.file(locked: "last")
         let service = places.service(answering: .notSent)
-        let moved = try await places.trash([first, alone, last], with: service)
+        var moved = try await places.trash([first, alone, last], with: service)
+        moved[1] = moved[1].replaced(by: try places.folder(open: "alone", holding: "new"))
         try places.refuseMovingBack(moved[1])
 
         let result = await service.restore(moved, canUseHelper: true)
 
         #expect(places.sent.withLock { $0 } == [[first]])
         #expect(result.failures == [RestoreFailure?](repeating: .failed(PrivilegedHelper.unavailable), count: 3))
+    }
+
+    @Test func whatThePermissionsKeepFromThePersonIsTheHelpersToPutBack() async throws {
+        let places = try PutBackPlaces()
+        defer { places.allowAgain() }
+        let first = try places.file(locked: "first"), app = try places.folder(open: "app")
+        let own = try places.folder(open: "own")
+        let service = places.service(answering: .answered)
+        let moved = try await places.trash([first, app, own], with: service)
+        try places.refuseMovingBack(moved[1])
+
+        let result = await service.restore(moved, canUseHelper: true)
+
+        #expect(places.sent.withLock { $0 } == [[first, app]])
+        #expect(result.failures.last == .some(nil) && own.isThere)
+        #expect(service.refusal(ofPuttingBack: moved[1], canUseHelper: false) == .needsHelper)
+    }
+
+    /// Without Full Disk Access, macOS answers `EPERM` when a program takes out of the Trash what another one moved
+    /// there. No test can bring that about, so each item here is marked append only, which `EPERM` answers too.
+    @Test(arguments: [(true, true), (false, true), (true, false)])
+    func whatTheHelperMovedGoesBackThroughItWithoutFullDiskAccess(knowsIt: Bool, needsNoApproval: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let trash = try directory.directory("home/.Trash"), place = try directory.directory("home/Applications")
+        let sent = Mutex<[String]>([])
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            putBackThroughHelper: (isEnabled: { true }, needsNoApproval: { needsNoApproval }, restore: { items in
+                sent.withLock { $0 += items.map(\.originalURL.lastPathComponent) }
+                let left = items.map { item -> String? in
+                    chflags(item.trashedURL.path(percentEncoded: false), 0)
+                    let moves = knowsIt
+                        && (try? FileManager.default.moveItem(at: item.trashedURL, to: item.originalURL)) != nil
+                    return moves ? nil : HelperRefusal.notInRecord.rawValue
+                }
+                return PrivilegedHelper.PutBack(left: left, request: .answered)
+            })
+        ) { $0 }
+        func putBack(_ access: AccessState) async throws -> RestoreFailure? {
+            let app = try directory.directory("home/.Trash/Example.app")
+            #expect(chflags(app.path(percentEncoded: false), UInt32(UF_APPEND)) == 0)
+            defer { chflags(app.path(percentEncoded: false), 0) }
+            let item = TrashedItem(
+                originalURL: place.appending(path: "Example.app"), trashedURL: app, date: .now,
+                identity: .init(ofItemAt: app)
+            )
+            return await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([trash], closedWith: access)) {
+                await service.restore(item, canUseHelper: true)
+            }
+        }
+
+        if knowsIt && needsNoApproval {
+            #expect(try await putBack(.missing) == nil)
+            #expect(place.appending(path: "Example.app").isThere)
+        } else {
+            #expect(try await putBack(.missing) == .needsFullDiskAccess)
+            #expect(try await putBack(.granted) == .notPermitted)
+        }
+        #expect(sent.withLock { $0.isEmpty } == !needsNoApproval)
     }
 
     @Test func onlyAnAgentStartsAgainOnceTheHelperStoppedAnsweringThePutBack() async throws {
@@ -235,7 +301,7 @@ private final class PutBackPlaces: Sendable {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            putBackThroughHelper: (isEnabled: { true }, restore: { [self] items in
+            putBackThroughHelper: (isEnabled: { true }, needsNoApproval: { true }, restore: { [self] items in
                 sent.withLock { $0.append(items.map(\.originalURL)) }
                 let left = request == .notSent ? PrivilegedHelper.unavailable : PrivilegedHelper.saidNothing
                 return PrivilegedHelper.PutBack(left: items.map { _ in left }, request: request)

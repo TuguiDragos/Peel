@@ -437,6 +437,14 @@ Put Back in History reads its record as a request, not as a fact. An item return
   landed, and asked again of the item Put Back holds open)
 - through the helper, only if the helper ledger says the helper moved that very item from that very place
 
+What goes back through the helper:
+
+- What the person cannot move: an item whose folder they cannot write to, or a folder that is not theirs, such as an app
+  from the App Store, which root owns.
+- What macOS refuses to give to Peel, when the helper moved it. Without Full Disk Access, macOS lets a program take out
+  of the Trash only what that program moved there. So the helper is asked before Peel says what is missing, unless it
+  would first ask for the password of an administrator.
+
 Folders that are gone on the way come back like this:
 
 - A folder gone on the way that History holds in the Trash, and that went there empty, comes back itself first
