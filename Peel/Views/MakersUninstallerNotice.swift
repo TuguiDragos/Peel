@@ -11,7 +11,7 @@ struct MakersUninstallerNotice: View {
     /// The page's own words for why Peel leaves it, in place of the app page's, as on a job's page.
     var saying: Text?
     var isForWhatIsLeft = false
-    @State private var whyNotCopied: LocalizedStringResource?
+    @Environment(\.windowAlerts) private var alerts
 
     var body: some View {
         Notice(
@@ -27,14 +27,6 @@ struct MakersUninstallerNotice: View {
                     CopyButton(text: command, title: "Copy Command")
                 case .copyCommand(let command, let app?):
                     CopyButton(text: command, title: "Copy Command", onlyIf: { await mayCopy(whatRunsAScriptIn: app) })
-                        .alert(
-                            "Peel did not copy the command",
-                            isPresented: Binding(get: { whyNotCopied != nil }, set: { if !$0 { whyNotCopied = nil } })
-                        ) {
-                            Button("OK") {}
-                        } message: {
-                            whyNotCopied.map { Text($0) }
-                        }
                 case .openTerminal:
                     OpenTerminalButton()
                 case .openApp(let url):
@@ -49,12 +41,14 @@ struct MakersUninstallerNotice: View {
 
     /// Reads the whole signature of the app again, since a program can have changed the script after Peel read it.
     private func mayCopy(whatRunsAScriptIn app: URL) async -> Bool {
-        whyNotCopied = switch await VendorRemoval.opening(app, signedBy: uninstaller.team) {
+        let why: LocalizedStringResource? = switch await VendorRemoval.opening(app, signedBy: uninstaller.team) {
         case .allowed: nil
         case .gone: Self.isNotOnTheMac(uninstaller.maker)
         case .notVouchedFor: Self.isNotTrusted(uninstaller.maker)
         }
-        return whyNotCopied == nil
+        guard let why else { return true }
+        alerts.tell(.init(title: Text("Peel did not copy the command"), message: Text(why)))
+        return false
     }
 
     /// A button of the note, by the step it takes.

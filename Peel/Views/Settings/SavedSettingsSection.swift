@@ -11,8 +11,7 @@ struct SavedSettingsSection: View {
     @Environment(AppLibrary.self) private var library
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(ExclusionsStore.self) private var exclusions
-    @State private var workingOn: PreferenceBackup.Copy.ID?
-    @State private var failure: Failure?
+    @Environment(\.windowAlerts) private var alerts
     @State private var copyToTrash: PreferenceBackup.Copy?
     @State private var copyToPutBack: PreferenceBackup.Copy?
     /// The copies whose app, or a copy of it writing the same settings, is running. Stored and read again on every
@@ -62,11 +61,6 @@ struct SavedSettingsSection: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .alert(failure?.title ?? "", isPresented: isShowingFailure) {
-            Button("OK") {}
-        } message: {
-            Text(verbatim: failure?.message ?? "")
-        }
     }
 
     private func row(for copy: PreferenceBackup.Copy) -> some View {
@@ -95,7 +89,7 @@ struct SavedSettingsSection: View {
                     name: name
                 )))
             }
-            .disabled(workingOn != nil)
+            .disabled(SavedSettings.shared.workingOn != nil)
         }
     }
 
@@ -171,8 +165,8 @@ struct SavedSettingsSection: View {
     }
 
     private func putBack(_ copy: PreferenceBackup.Copy, named name: String) async {
-        workingOn = copy.id
-        defer { workingOn = nil }
+        SavedSettings.shared.workingOn = copy.id
+        defer { SavedSettings.shared.workingOn = nil }
         // Asked again at the moment of Put Back and before the settings in use are cleared: an app opened since the
         // row was drawn would write its own settings over these when it quits.
         let restored = await QuitGuard.shared.run {
@@ -191,32 +185,36 @@ struct SavedSettingsSection: View {
         case .complete:
             break
         case .incomplete(let clearedSome):
-            failure = Failure(
-                title: String(localized: "Not all of the settings saved for \(name) could be put back."),
-                message: PreferenceBackup.Restored.saidAfterIncomplete(clearedSome: clearedSome)
+            tell(
+                Text("Not all of the settings saved for \(name) could be put back."),
+                PreferenceBackup.Restored.saidAfterIncomplete(clearedSome: clearedSome)
             )
         case .notSaved(let why):
-            failure = Failure(title: String(localized: "Peel couldn’t save the settings \(name) has now, so it put nothing back."), message: why.sentence)
+            tell(Text("Peel couldn’t save the settings \(name) has now, so it put nothing back."), why.sentence)
         case .copyUnreadable(let why):
-            failure = Failure(title: String(localized: "Peel couldn’t read the settings saved for \(name), so it put nothing back."), message: why.sentence(about: copy.folder))
-        case .appIsOpen:
-            failure = Failure(title: String(localized: "Quit \(name) first, or it can write its own settings over these."), message: "")
-        case .exclusionsNotKnown:
-            failure = Failure(
-                title: String(localized: "Peel couldn’t read your exclusions"),
-                message: exclusions.nothingMovesUntilRead
+            tell(
+                Text("Peel couldn’t read the settings saved for \(name), so it put nothing back."),
+                why.sentence(about: copy.folder)
             )
+        case .appIsOpen:
+            tell(Text("Quit \(name) before putting its saved settings back."))
+        case .exclusionsNotKnown:
+            tell(Text("Peel couldn’t read your exclusions"), exclusions.nothingMovesUntilRead)
         case .excluded:
-            failure = Failure(
-                title: String(localized: "This app is excluded"),
-                message: String(localized: "Peel leaves its settings alone. Change that in the Exclusions tab.")
+            tell(
+                Text("\(name) is excluded"),
+                String(localized: "Peel leaves its settings alone. Change that in Settings > Exclusions.")
             )
         }
     }
 
+    private func tell(_ title: Text, _ message: String = "") {
+        alerts.tell(.init(title: title, message: Text(verbatim: message)))
+    }
+
     private func moveToTrash(_ copy: PreferenceBackup.Copy, named name: String) async {
-        workingOn = copy.id
-        defer { workingOn = nil }
+        SavedSettings.shared.workingOn = copy.id
+        defer { SavedSettings.shared.workingOn = nil }
         // Measured before the move, since nothing is left at that path after it.
         let size = await FileSize.reclaimableSize(of: copy.folder)
         await QuitGuard.shared.run {
@@ -228,7 +226,7 @@ struct SavedSettingsSection: View {
                 await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash([copy.folder])
             }
             if let reason = result.failures.first?.reason {
-                failure = Failure(title: String(localized: "The copy couldn’t be moved to the Trash."), message: reason.explanation)
+                tell(Text("The settings saved for \(name) could not be moved to the Trash."), reason.explanation)
             }
             await history.record(
                 result,
@@ -265,17 +263,5 @@ struct SavedSettingsSection: View {
             get: { copyToTrash != nil },
             set: { if !$0 { copyToTrash = nil } }
         )
-    }
-
-    private var isShowingFailure: Binding<Bool> {
-        Binding(
-            get: { failure != nil },
-            set: { if !$0 { failure = nil } }
-        )
-    }
-
-    private struct Failure {
-        let title: String
-        let message: String
     }
 }

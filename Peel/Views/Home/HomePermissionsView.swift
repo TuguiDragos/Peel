@@ -8,8 +8,8 @@ struct HomePermissionsContent: View {
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.windowAlerts) private var alerts
     @State private var pointingAt: HomeModel.Permission?
-    @State private var helperFailure: HelperModel.Failure?
 
     static let markSize: CGFloat = 36
     /// A whole number of points, so the mark's body (30) and edge (3 on each side) fall on whole pixels at
@@ -42,7 +42,6 @@ struct HomePermissionsContent: View {
             .padding(.top, 18)
         }
         .padding(EdgeInsets(HomeArrangement.permissionsMargins))
-        .helperFailureAlert($helperFailure)
     }
 
     /// A card for one section, a row under another. A strip of tape across `corner` names the section, so no heading
@@ -259,7 +258,7 @@ struct HomePermissionsContent: View {
                 commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {
-                    Button { Task { helperFailure = await home.act(on: step) } } label: {
+                    Button { Task { alerts.tell(HelperFailureAlert.alert(for: await home.act(on: step))) } } label: {
                         Text(button)
                             .keepsWordsWhole(String(localized: button))
                     }
@@ -306,9 +305,9 @@ struct HomePermissionsContent: View {
             if state == .pending {
                 home.openLoginItemsSettings()
             } else if helper.standing == .notAnswering {
-                Task { helperFailure = await helper.repair() }
+                Task { alerts.tell(HelperFailureAlert.alert(for: await helper.repair())) }
             } else {
-                Task { helperFailure = await helper.install() }
+                Task { alerts.tell(HelperFailureAlert.alert(for: await helper.install())) }
             }
         case .notifications: Task { await home.requestNotifications() }
         case .openAtLogin:

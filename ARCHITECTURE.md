@@ -733,6 +733,11 @@ Peel also reads the list each time it comes forward.
 What Peel read of an app is kept until something in the app changes, however deep (`AppCatalog.whatChanged(in:)`). The
 page of an app is made anew when a reading says anything else about it.
 
+A page can be gone by the time something it asked for ends. So an alert that follows a wait goes to the window, not to
+the page (`WindowAlerts`, shown by `showsAlerts` at the root of the main window and of Settings), and what a removal
+could not do goes to `RemovalOutcome`. The main window shows what comes once Settings has closed. A popover shows
+alerts of its own (`showsAlertsOfItsOwn`), since one of its window would close it.
+
 On the pages that free space (Orphaned Files, Space, Developer, Build Artifacts, Installers and Backups, Duplicates,
 and File Search) the selection travels. What is selected on every such page the person has opened stays selected, and
 Move to Trash on any of them moves it all as one removal. The part of each page is moved by its own tool, with the

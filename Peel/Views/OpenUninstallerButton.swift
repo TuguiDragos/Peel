@@ -6,26 +6,20 @@ struct OpenUninstallerButton: View {
     let uninstaller: URL
     /// The team that signs the app the uninstaller removes.
     let team: String?
+    @Environment(\.windowAlerts) private var alerts
     @State private var isChecking = false
-    @State private var why: Text?
 
     var body: some View {
         Button("Open Uninstaller") {
             isChecking = true
             Task {
-                why = await Self.open(uninstaller, signedBy: team)
+                if let why = await Self.open(uninstaller, signedBy: team) {
+                    alerts.tell(.init(title: Text("Peel did not open the uninstaller"), message: why))
+                }
                 isChecking = false
             }
         }
         .disabled(isChecking)
-        .alert(
-            "Peel did not open the uninstaller",
-            isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } })
-        ) {
-            Button("OK") {}
-        } message: {
-            why
-        }
     }
 
     /// Opens the uninstaller, or says why it didn't.
@@ -50,7 +44,7 @@ struct OpenUninstallerButton: View {
 
 /// Opens a new Terminal window at the home folder, where a command is pasted, and says why when it can't.
 struct OpenTerminalButton: View {
-    @State private var why: String?
+    @Environment(\.windowAlerts) private var alerts
 
     var body: some View {
         Button("Open Terminal") {
@@ -59,16 +53,11 @@ struct OpenTerminalButton: View {
                 do {
                     try await TerminalLibrary.openNewWindow(isTerminalOpen: isTerminalOpen)
                 } catch {
-                    why = error.localizedDescription
+                    alerts.tell(.init(
+                        title: Text("Peel could not open Terminal"), message: Text(verbatim: error.localizedDescription)
+                    ))
                 }
             }
-        }
-        .alert(
-            "Peel could not open Terminal", isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } })
-        ) {
-            Button("OK") {}
-        } message: {
-            Text(verbatim: why ?? "")
         }
     }
 }
@@ -77,7 +66,7 @@ struct OpenTerminalButton: View {
 struct OpenAppButton: View {
     let app: URL
     let name: String
-    @State private var why: String?
+    @Environment(\.windowAlerts) private var alerts
 
     /// What VoiceOver calls it: the words it shows, which Voice Control goes by, then the app.
     static func spokenName(of name: String) -> String {
@@ -92,17 +81,12 @@ struct OpenAppButton: View {
                         at: app, configuration: NSWorkspace.OpenConfiguration()
                     )
                 } catch {
-                    why = error.localizedDescription
+                    alerts.tell(.init(
+                        title: Text("Peel could not open \(name)"), message: Text(verbatim: error.localizedDescription)
+                    ))
                 }
             }
         }
         .accessibilityLabel(Text(verbatim: Self.spokenName(of: name)))
-        .alert(
-            Text("Peel could not open \(name)"), isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } })
-        ) {
-            Button("OK") {}
-        } message: {
-            Text(verbatim: why ?? "")
-        }
     }
 }

@@ -858,7 +858,7 @@ struct HelperSettingsView: View {
 
     @Environment(HelperModel.self) private var helper
     @Environment(HomeModel.self) private var home
-    @State private var failure: HelperModel.Failure?
+    @Environment(\.windowAlerts) private var alerts
     @State private var isConfirmingUninstall = false
 
     var body: some View {
@@ -883,10 +883,9 @@ struct HelperSettingsView: View {
         .task {
             await helper.checkConnection()
         }
-        .helperFailureAlert($failure)
         .confirmationDialog("Uninstall Peel’s helper?", isPresented: $isConfirmingUninstall) {
             Button("Uninstall Helper", role: .destructive) {
-                Task { failure = await helper.uninstall() }
+                Task { alerts.tell(HelperFailureAlert.alert(for: await helper.uninstall())) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -922,7 +921,7 @@ struct HelperSettingsView: View {
             case .notInstalled:
                 if standing.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy) {
                     Button("Install Helper") {
-                        Task { failure = await helper.install() }
+                        Task { alerts.tell(HelperFailureAlert.alert(for: await helper.install())) }
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(helper.isChanging)
@@ -938,7 +937,7 @@ struct HelperSettingsView: View {
                 EmptyView()
             case .notAnswering:
                 Button("Repair Helper") {
-                    Task { failure = await helper.repair() }
+                    Task { alerts.tell(HelperFailureAlert.alert(for: await helper.repair())) }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(helper.isChanging)

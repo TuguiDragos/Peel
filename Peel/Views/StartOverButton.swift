@@ -9,27 +9,25 @@ struct StartOverButton: View {
     let file: URL
     let startedOver: LocalizedStringResource
     let startOver: () async -> StartOver
-    @State private var notSetAside: FileProblem?
+    @Environment(\.windowAlerts) private var alerts
 
     var body: some View {
         Button("Start Over") {
             Task {
                 switch await startOver() {
                 case .started: AccessibilityNotification.Announcement(AttributedString(localized: startedOver)).post()
-                case .couldNotSetAside(let why): notSetAside = why
+                case .couldNotSetAside(let why): alerts.tell(notSetAside(why))
                 case .notNeeded: break
                 }
             }
         }
-        .alert(
-            "Peel couldn’t set the old file aside",
-            isPresented: Binding(get: { notSetAside != nil }, set: { if !$0 { notSetAside = nil } })
-        ) {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-            Button("OK") {}
-                .keyboardShortcut(.defaultAction)
-        } message: {
-            Text(verbatim: notSetAside.said(after: String(localized: "Nothing changed."), about: file))
-        }
+    }
+
+    private func notSetAside(_ why: FileProblem) -> WindowAlerts.Alert {
+        WindowAlerts.Alert(
+            title: Text("Peel couldn’t set the old file aside"),
+            message: Text(verbatim: why.said(after: String(localized: "Nothing changed."), about: file)),
+            step: .init(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+        )
     }
 }

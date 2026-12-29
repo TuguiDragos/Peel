@@ -8,10 +8,9 @@ import SwiftUI
 struct CloudView: View {
     @Environment(CloudLibrary.self) private var cloud
     @Environment(HomeModel.self) private var home
+    @Environment(\.windowAlerts) private var alerts
     @State private var isConfirming = false
     @State private var freed: BarNotice?
-    /// What the last Remove Downloads left as it was, which an alert tells, since the list moves on without it.
-    @State private var leftAlone: LeftAlone?
     @State private var searchText = ""
     /// Opened while browsing; during a search every folder with a match is open unless closed.
     @State private var opened: Set<URL> = []
@@ -246,9 +245,7 @@ struct CloudView: View {
             Button("Remove Downloads") {
                 Task {
                     let bytes = await cloud.freeSelected()
-                    if !cloud.refusals.isEmpty {
-                        leftAlone = LeftAlone(freed: bytes, refusals: cloud.refusals)
-                    }
+                    alerts.tell(Self.alert(for: cloud.refusals, freed: bytes))
                     guard bytes > 0 else { return }
                     freed = BarNotice(figure: bytes.byteCount, words: "Freed")
                     AccessibilityNotification.Announcement(AttributedString(localized: "Freed \(bytes.byteCount) on this Mac.")).post()
@@ -257,15 +254,6 @@ struct CloudView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This frees \(cloud.selectedSize.byteCount). Nothing is deleted from iCloud: the files stay there, Finder still lists them, and they download again when you open them, which takes an internet connection.")
-        }
-        .alert(
-            leftAlone?.freed == 0 ? Text("No downloads were removed.") : Text("Some downloads couldn’t be removed."),
-            isPresented: Binding(get: { leftAlone != nil }, set: { if !$0 { leftAlone = nil } }),
-            presenting: leftAlone
-        ) { _ in
-            Button("OK") {}
-        } message: { leftAlone in
-            Text(verbatim: leftAlone.message)
         }
         .task {
             guard cloud.files == nil, !cloud.scanRun.isWaitedFor, !cloud.scanRun.wasStopped else { return }
@@ -279,6 +267,18 @@ struct CloudView: View {
             guard !Task.isCancelled else { return }
             freed = nil
         }
+    }
+
+    /// The first few files a Remove Downloads left, under the reasons they stayed. Still Here, on the page, lists all.
+    private static func alert(for refusals: [CloudRefusal], freed: Int64) -> WindowAlerts.Alert? {
+        guard !refusals.isEmpty else { return nil }
+        let reasons = RemovalFailureAlert.underTheirReasons(
+            refusals.map { ($0.url.abbreviatedPath, $0.explanation(for:)) }
+        )
+        return WindowAlerts.Alert(
+            title: freed == 0 ? Text("No downloads were removed.") : Text("Some downloads couldn’t be removed."),
+            message: Text(verbatim: reasons.joined(separator: "\n\n"))
+        )
     }
 
     static let aboutCloud: LocalizedStringResource = "Files in iCloud that are also downloaded to this Mac. Remove Downloads takes away only the copy here; each file stays in iCloud and downloads again when you open it."
@@ -440,19 +440,6 @@ struct CloudView: View {
                 }
             }
         }
-    }
-}
-
-/// The files one Remove Downloads left as they were, and what it freed.
-private struct LeftAlone {
-    let freed: Int64
-    let refusals: [CloudRefusal]
-
-    /// The first few files with the reason each stayed, as the alert after a removal lists them. Still Here, at the
-    /// top of the page, lists them all.
-    var message: String {
-        RemovalFailureAlert.underTheirReasons(refusals.map { ($0.url.abbreviatedPath, $0.explanation(for:)) })
-            .joined(separator: "\n\n")
     }
 }
 

@@ -580,6 +580,7 @@ Every change is below, in detail.
   `ZDOTDIR` names, or, for bash, the first of `~/.bash_profile`, `~/.bash_login`, and `~/.profile` that is there. It also
   follows the shell chosen in the settings of Terminal.
 - In Exclusions, an app's identifier stands on the baseline of its name.
+- The buttons of Saved Settings stay off while a copy is put back or moved, also after you leave the tab and come back.
 - A setting a configuration profile sets, such as Check for app updates, says Locked by a profile and can no longer be
   changed there. It looked as if it could.
 - While Only apps that are running is on, the question before Remove Peel says to turn it off first, since Peel holds
@@ -1405,6 +1406,9 @@ Every change is below, in detail.
 
 #### Every page
 
+- When something takes a while and then fails, such as installing the helper, putting saved settings back, adding a
+  folder, or removing downloads, Peel says why even if you have gone to another page or tab meanwhile. It said nothing
+  then.
 - Start Over in Exclusions, in App Folders, and for the files that belong to an app or a tool no longer freezes the
   window while another program, such as `peel`, is using the same list.
 - A note with more to say has one circled i, at its start, and a click on it opens the rest. It had two, and the first

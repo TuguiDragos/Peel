@@ -12,6 +12,8 @@ final class SavedSettings {
     private(set) var copies = PreferenceBackup.copies()
     /// What macOS answered while `copies` is nil.
     private(set) var whyUnreadable: SystemError?
+    /// The copy being put back or moved, whichever page of Settings asked.
+    var workingOn: PreferenceBackup.Copy.ID?
 
     private init() {
         whyUnreadable = copies == nil ? PreferenceBackup.whyCopiesCannotBeRead() : nil

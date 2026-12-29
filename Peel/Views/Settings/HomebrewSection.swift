@@ -8,10 +8,8 @@ struct HomebrewSection: View {
     static let note: LocalizedStringResource = "Peel runs the `brew` in /opt/homebrew or /usr/local. If your Homebrew is elsewhere, choose its `brew`: Peel and `peel` then run that one, and its upgrades and uninstalls go to Terminal."
 
     @Environment(HomebrewLibrary.self) private var homebrew
+    @Environment(\.windowAlerts) private var alerts
     @State private var isChoosing = false
-    @State private var confirming: URL?
-    @State private var refusal: HomebrewChoice.Refusal?
-    @State private var whyNotSaved: FileProblem?
 
     var body: some View {
         let unrunnable = homebrew.brew.unrunnableChoice
@@ -51,8 +49,8 @@ struct HomebrewSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if let whyNotSaved {
-                StatusLabel(title: Text(notSaved(whyNotSaved)))
+            if let why = homebrew.whyChoiceNotSaved {
+                StatusLabel(title: Text(notSaved(why)))
             }
         } header: {
             titled("Homebrew", Self.note)
@@ -61,38 +59,30 @@ struct HomebrewSection: View {
             guard let file = try? result.get() else { return }
             Task {
                 let (brew, why) = await HomebrewChoice.judged(file)
-                (confirming, refusal) = (why == nil ? brew : nil, why)
+                alerts.tell(why.map(Self.refusal) ?? question(about: brew))
             }
         }
         .fileDialogDefaultDirectory(URL(filePath: "/opt", directoryHint: .isDirectory))
-        .alert("Peel can’t run this file.", isPresented: isShowingRefusal) {
-            Button("OK") {}
-        } message: {
-            refusal?.alertMessage ?? Text(verbatim: "")
-        }
-        .alert("Use this brew?", isPresented: isConfirming, presenting: confirming) { brew in
-            Button("Use It") { use(brew) }
-            Button("Cancel", role: .cancel) {}
-        } message: { brew in
-            Text("Peel runs \(brew.abbreviatedPath) whenever it asks Homebrew something, and so does `peel`. Choose it only if it belongs to your Homebrew.")
-        }
+    }
+
+    private static func refusal(_ why: HomebrewChoice.Refusal) -> WindowAlerts.Alert {
+        WindowAlerts.Alert(title: Text("Peel can’t run this file."), message: why.alertMessage)
+    }
+
+    private func question(about brew: URL) -> WindowAlerts.Alert {
+        WindowAlerts.Alert(
+            title: Text("Use this brew?"),
+            message: Text("Peel runs \(brew.abbreviatedPath) whenever it asks Homebrew something, and so does `peel`. Choose it only if it belongs to your Homebrew."),
+            step: .init(title: "Use It") { use(brew) }, isAQuestion: true
+        )
     }
 
     private func notSaved(_ why: FileProblem) -> AttributedString {
         why.said(after: AttributedString(localized: "Peel couldn’t save which `brew` to run."), about: HomebrewChoice().url)
     }
 
-    private var isShowingRefusal: Binding<Bool> {
-        Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })
-    }
-
-    private var isConfirming: Binding<Bool> {
-        Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
-    }
-
     private func use(_ brew: URL?) {
-        whyNotSaved = HomebrewChoice().save(brew)
-        Task.immediate { await homebrew.readAnotherBrew() }
+        Task.immediate { await homebrew.use(brew) }
     }
 }
 

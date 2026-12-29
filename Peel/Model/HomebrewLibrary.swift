@@ -129,6 +129,7 @@ final class HomebrewLibrary {
 
     /// Looked for again on every refresh, so Homebrew installed while Peel is open is found without a relaunch.
     private(set) var brew = Homebrew.brewAtOnce()
+    private(set) var whyChoiceNotSaved: FileProblem?
     @ObservationIgnored private var looksForBrew = OverlappingChecks()
     var isInstalled: Bool { brew.executable != nil }
     /// How the last reading failed, which is not the same as nothing being installed.
@@ -547,6 +548,12 @@ final class HomebrewLibrary {
         leavesChangesToTerminal = Homebrew.leavesChangesToTerminal
         wordForTerminal = Homebrew.wordForTerminal(running: brew.executable)
         (unreadSettingsFile, settingsFolders) = places
+    }
+
+    /// Keeps `brew` as the one to run, or the one in the usual places when it is nil, and reads it.
+    func use(_ brew: URL?) async {
+        whyChoiceNotSaved = HomebrewChoice().save(brew)
+        await readAnotherBrew()
     }
 
     /// Reads the `brew` the person just chose, keeping nothing the other one said, as when Homebrew leaves the Mac.

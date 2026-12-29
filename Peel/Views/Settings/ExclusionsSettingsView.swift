@@ -6,13 +6,12 @@ struct ExclusionsSettingsView: View {
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(AppLibrary.self) private var library
     @Environment(OrphanLibrary.self) private var orphans
+    @Environment(\.windowAlerts) private var alerts
     @State private var isChoosingPaths = false
     @State private var isChoosingApp = false
-    @State private var refused: [String] = []
     @State private var selectedPaths: Set<URL> = []
     @State private var selectedApps: Set<String> = []
     @State private var selectedGroups: Set<String> = []
-    @State private var notForgotten: ListChange?
 
     private var paths: [URL] {
         exclusions.exclusions.paths.sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) }
@@ -81,10 +80,6 @@ struct ExclusionsSettingsView: View {
     static func unreadableEntriesNote(_ count: Int) -> String? {
         guard count > 0 else { return nil }
         return String(inflecting: "Peel could not read ^[\(count) entry](inflect: true) of the saved list, so it does not protect what is written there. Add what you need again below.")
-    }
-
-    private var isShowingRefusal: Binding<Bool> {
-        Binding(get: { !refused.isEmpty }, set: { if !$0 { refused = [] } })
     }
 
     static let filesAndFoldersNote: LocalizedStringResource = "Peel never moves these, what is inside them, or a folder that holds one, and never puts anything back into them. Applications and Homebrew still list what is inside, but leave it alone. Clean Up on the Homebrew page still deletes the downloads Homebrew keeps."
@@ -194,7 +189,7 @@ struct ExclusionsSettingsView: View {
                                 if let identifier = app.bundleIdentifier {
                                     await exclusions.add(bundleIdentifier: identifier)
                                 } else {
-                                    refused = await exclusions.add(paths: [app.url]).map(\.abbreviatedPath)
+                                    alerts.tell(Self.alert(refusing: await exclusions.add(paths: [app.url])))
                                 }
                             }
                         }
@@ -294,23 +289,24 @@ struct ExclusionsSettingsView: View {
             guard let urls = try? result.get() else { return }
             // Excluding a folder as broad as the home folder or `/Applications` would leave the tools with little
             // or nothing to show, without saying why. A bare `/` would protect nothing: `Exclusions` ignores it.
-            Task { refused = await exclusions.add(paths: urls).map(\.abbreviatedPath) }
+            Task { alerts.tell(Self.alert(refusing: await exclusions.add(paths: urls))) }
         }
-        .alert(
-            "Peel couldn’t list these files again",
-            isPresented: Binding(get: { notForgotten != nil }, set: { if !$0 { notForgotten = nil } })
-        ) {
-            Button("OK") {}
-        } message: {
-            if case .notSaved(let why) = notForgotten { Text(verbatim: orphans.ownersNotSaved(why)) }
-        }
-        .alert(refused.count == 1 ? "That folder can’t be excluded." : "These folders can’t be excluded.", isPresented: isShowingRefusal) {
-            Button("OK") {}
-        } message: {
-            let paths = RemovalFailureAlert.firstItems(refused).joined(separator: "\n")
-            refused.count == 1
-                ? Text("That would hide too much from Peel. Choose the folders inside it that matter to you.\n\n\(paths)")
-                : Text("That would hide too much from Peel. Choose the folders inside them that matter to you.\n\n\(paths)")
+    }
+
+    private static func alert(refusing refused: [URL]) -> WindowAlerts.Alert? {
+        let paths = RemovalFailureAlert.firstItems(refused.map(\.abbreviatedPath)).joined(separator: "\n")
+        return switch refused.count {
+        case 0: nil
+        case 1:
+            WindowAlerts.Alert(
+                title: Text("That folder can’t be excluded."),
+                message: Text("That would hide too much from Peel. Choose the folders inside it that matter to you.\n\n\(paths)")
+            )
+        default:
+            WindowAlerts.Alert(
+                title: Text("These folders can’t be excluded."),
+                message: Text("That would hide too much from Peel. Choose the folders inside them that matter to you.\n\n\(paths)")
+            )
         }
     }
 }
@@ -320,8 +316,12 @@ extension ExclusionsSettingsView {
         let forgotten = Array(selectedGroups)
         selectedGroups = []
         Task {
-            let change = await orphans.forget(forgotten, from: library)
-            if change != .saved { notForgotten = change }
+            if case .notSaved(let why) = await orphans.forget(forgotten, from: library) {
+                alerts.tell(.init(
+                    title: Text("Peel couldn’t list these files again"),
+                    message: Text(verbatim: orphans.ownersNotSaved(why))
+                ))
+            }
         }
     }
 }

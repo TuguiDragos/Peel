@@ -8,13 +8,9 @@ struct AppFoldersSection: View {
     static let unreadableNote: LocalizedStringResource = "Orphaned Files lists nothing until it can. Starting over keeps the old list beside the new one."
 
     @Environment(AppLibrary.self) private var library
+    @Environment(\.windowAlerts) private var alerts
     @State private var isChoosing = false
     @State private var selected: Set<URL> = []
-    @State private var refused: [AppFolders.LeftOut] = []
-
-    private var isShowingRefusal: Binding<Bool> {
-        Binding(get: { !refused.isEmpty }, set: { if !$0 { refused = [] } })
-    }
 
     var body: some View {
         Section {
@@ -88,20 +84,20 @@ struct AppFoldersSection: View {
             guard let urls = try? result.get() else { return }
             Task {
                 let refusals = await AppFolders.refusals(of: urls)
-                refused = refusals
+                alerts.tell(Self.alert(for: refusals))
                 let adding = urls.filter { url in !refusals.contains { $0.folder == url } }
                 guard !adding.isEmpty else { return }
                 library.addFolders(adding)
             }
         }
-        .alert(
-            refused.count == 1 ? "That folder can’t be added." : "These folders can’t be added.",
-            isPresented: isShowingRefusal
-        ) {
-            Button("OK") {}
-        } message: {
-            Self.message(for: refused)
-        }
+    }
+
+    private static func alert(for refused: [AppFolders.LeftOut]) -> WindowAlerts.Alert? {
+        guard !refused.isEmpty else { return nil }
+        return WindowAlerts.Alert(
+            title: Text(refused.count == 1 ? "That folder can’t be added." : "These folders can’t be added."),
+            message: message(for: refused)
+        )
     }
 
     static func notLookedIn(_ count: Int) -> LocalizedStringResource {

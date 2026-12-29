@@ -90,6 +90,8 @@ struct PeelApp: App {
     @State private var selfUninstall: SelfUninstall
     @State private var textEditing = TextEditing()
     @State private var sheetInFront = SheetInFront()
+    @State private var alerts = WindowAlerts()
+    @State private var settingsAlerts = WindowAlerts()
     @State private var hasLaunched = false
     private let exclusions = ExclusionsStore.shared
 
@@ -469,6 +471,7 @@ struct PeelApp: App {
                 .windowFullScreenBehavior(.disabled)
                 // Above every page, because removing an app takes its page away, along with any alert attached to it.
                 .removalFailureAlert()
+                .showsAlerts(alerts)
                 .alert("Peel couldn’t reopen itself", isPresented: $home.couldNotRelaunch) {
                     Button("OK") {}
                 } message: {
@@ -589,6 +592,7 @@ struct PeelApp: App {
         Settings {
             SettingsView()
                 .disabled(selfUninstall.isRunning)
+                .showsAlerts(settingsAlerts, leavingTheRestTo: alerts)
                 .windowFullScreenBehavior(.disabled)
                 .buttonBorderShape(.capsule)
                 .environment(helper)

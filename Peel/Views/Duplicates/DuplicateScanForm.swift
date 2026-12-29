@@ -14,8 +14,8 @@ struct DuplicateScanForm: View {
     }
 
     @Environment(DuplicateLibrary.self) private var duplicates
+    @Environment(\.windowAlerts) private var alerts
     @State private var isChoosingFolders = false
-    @State private var rejectedFolders: [DuplicateScan.FolderSetAside] = []
     let onScan: () -> Void
 
     var body: some View {
@@ -78,22 +78,15 @@ struct DuplicateScanForm: View {
             allowsMultipleSelection: true
         ) { result in
             guard case .success(let urls) = result else { return }
-            Task { rejectedFolders = await duplicates.add(urls) }
-        }
-        .alert(
-            rejectedFolders.count == 1 ? "Peel can’t look for duplicates in this folder." : "Peel can’t look for duplicates in these folders.",
-            isPresented: isShowingRejectedFolders
-        ) {
-            Button("OK") {}
-        } message: {
-            Text(verbatim: DuplicateList.reasons(rejectedFolders))
+            Task { alerts.tell(Self.alert(rejecting: await duplicates.add(urls))) }
         }
     }
 
-    private var isShowingRejectedFolders: Binding<Bool> {
-        Binding(
-            get: { !rejectedFolders.isEmpty },
-            set: { if !$0 { rejectedFolders = [] } }
+    private static func alert(rejecting folders: [DuplicateScan.FolderSetAside]) -> WindowAlerts.Alert? {
+        guard !folders.isEmpty else { return nil }
+        return WindowAlerts.Alert(
+            title: Text(folders.count == 1 ? "Peel can’t look for duplicates in this folder." : "Peel can’t look for duplicates in these folders."),
+            message: Text(verbatim: DuplicateList.reasons(folders))
         )
     }
 }

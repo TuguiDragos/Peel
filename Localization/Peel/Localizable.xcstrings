@@ -8161,6 +8161,7 @@
         }
       }
     },
+    "%@ is excluded" : {},
     "%@ is in the Trash" : {
       "localizations" : {
         "cs" : {
@@ -204718,7 +204719,9 @@
         }
       }
     },
+    "Peel leaves its settings alone. Change that in Settings > Exclusions." : {},
     "Peel leaves its settings alone. Change that in the Exclusions tab." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -223805,6 +223808,7 @@
         }
       }
     },
+    "Quit %@ before putting its saved settings back." : {},
     "Quit %@ before removing it." : {
       "localizations" : {
         "cs" : {
@@ -274030,6 +274034,7 @@
       }
     },
     "The copy couldn’t be moved to the Trash." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -282006,6 +282011,7 @@
         }
       }
     },
+    "The settings saved for %@ could not be moved to the Trash." : {},
     "The settings that didn’t go back were cleared first, so the app starts them from scratch. The copy is still here to try again." : {
       "localizations" : {
         "cs" : {

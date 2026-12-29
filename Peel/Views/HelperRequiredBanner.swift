@@ -6,7 +6,7 @@ import SwiftUI
 struct HelperRequiredBanner: View {
     @Environment(HelperModel.self) private var helper
     @Environment(HomeModel.self) private var home
-    @State private var failure: HelperModel.Failure?
+    @Environment(\.windowAlerts) private var alerts
 
     /// What the page needs the helper for.
     enum Need {
@@ -26,13 +26,14 @@ struct HelperRequiredBanner: View {
                 commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {
-                    Button { Task { failure = await home.act(on: step) } } label: { Text(button) }
-                        .disabled(helper.isChanging)
+                    Button(button) {
+                        Task { alerts.tell(HelperFailureAlert.alert(for: await home.act(on: step))) }
+                    }
+                    .disabled(helper.isChanging)
                 }
             }
             .noticeRoom()
             .listRowSeparator(.hidden)
-            .helperFailureAlert($failure)
         }
     }
 }

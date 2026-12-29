@@ -39,6 +39,7 @@ struct DuplicateList: View {
                                 isShowingSettings = false
                                 requestScan()
                             }
+                            .showsAlertsOfItsOwn()
                         }
                 }
                 ToolbarItem {
