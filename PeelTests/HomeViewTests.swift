@@ -47,6 +47,24 @@ struct HomeViewTests {
         #expect(first == still, "the halves were drawn on their way from where they stand without the title bar")
     }
 
+    /// The strip of tape is tilted, so a longer word reaches higher over the card it names.
+    @Test func theRoomOverTheFirstCardGrowsWithTheWordOnItsTape() async throws {
+        func measured(_ word: String) async throws -> (room: CGFloat, tape: CGSize) {
+            let tape = TapeHeader(title: Text(verbatim: word), angle: HomePermissionsContent.tapeAngle)
+            let room = RoomForATape(angle: HomePermissionsContent.tapeAngle) { tape }
+            return (try await OwnSize.of(room).height, try await OwnSize.of(tape))
+        }
+        func clear(_ measured: (room: CGFloat, tape: CGSize)) -> CGFloat {
+            let tilt = HomePermissionsContent.tapeAngle * .pi / 180
+            return measured.room - measured.tape.width / 2 * sin(tilt) - measured.tape.height / 2 * cos(tilt)
+        }
+        let short = try await measured("Required"), long = try await measured("Рекомендуется")
+
+        #expect(abs(short.room - 42) <= 1, "\(short.room) points")
+        #expect(long.room > short.room + 10, "\(long.room) points")
+        #expect(abs(clear(short) - clear(long)) <= 1)
+    }
+
     @Observable final class Bar {
         var height: CGFloat?
     }

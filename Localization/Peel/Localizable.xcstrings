@@ -43351,7 +43351,18 @@
         }
       }
     },
+    "Click %@ and turn on Peel, or add it with +.\nWhen macOS offers folders, click %@, then %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Click %1$@ and turn on Peel, or add it with +.\nWhen macOS offers folders, click %2$@, then %3$@."
+          }
+        }
+      }
+    },
     "Click %@ and turn on Peel.\nWhen macOS offers folders, click %@, then %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -93954,6 +93965,7 @@
       }
     },
     "If you chose folders, Peel did not get it. Try again and click %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -94059,6 +94071,7 @@
         }
       }
     },
+    "If you chose folders, Peel still cannot look in the Trash. Try again and click %@." : {},
     "If you quit now, Homebrew stops, and a package it is in the middle of installing may be left half installed. A cask’s app can stay in Homebrew’s folder until you reinstall the cask." : {
       "localizations" : {
         "cs" : {
@@ -94908,7 +94921,9 @@
         }
       }
     },
+    "In Privacy & Security, click Full Disk Access and turn on Peel, or add it with +. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access." : {},
     "In Privacy & Security, click Full Disk Access and turn on Peel. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -129972,7 +129987,9 @@
         }
       }
     },
+    "Lets Peel look inside the Trash and the private folders where apps keep their data. Without it, Peel cannot watch the Trash or find everything an app leaves behind." : {},
     "Lets Peel look inside the Trash and the private folders where apps keep their data. Without it, Peel can’t find everything an app leaves behind." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -226658,6 +226675,18 @@
         }
       }
     },
+    "Recommended (permissions)" : {
+      "comment" : "On a strip of tape over the card on Home of the permissions Peel recommends, beside a card named Optional.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recommended"
+          }
+        }
+      }
+    },
     "Red after a failed command" : {
       "localizations" : {
         "cs" : {
@@ -231006,6 +231035,7 @@
       }
     },
     "Required" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

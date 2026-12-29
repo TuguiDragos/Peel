@@ -12,7 +12,8 @@ struct HomeBannerTests {
         for release in [PermissionStep.Release.macOS26, .macOS27] {
             #expect(fullDiskAccess.line(on: release)?.key == "In the list that opens, turn on Peel. If macOS asks, click %@.")
         }
-        #expect(fullDiskAccess.line(on: .macOS27Point3)?.key == "Click %@ and turn on Peel.\nWhen macOS offers folders, click %@, then %@.")
+        #expect(fullDiskAccess.line(on: .macOS27Point3)?.key == "Click %@ and turn on Peel, or add it with +.\nWhen macOS offers folders, click %@, then %@.")
+        #expect(PermissionStep.fullDiskAccessStillOff.line(on: .macOS27Point3)?.key == "If you chose folders, Peel still cannot look in the Trash. Try again and click %@.")
 
         #expect(PermissionStep.allowTheHelper.line(on: .macOS26)?.key == "In the list that opens, turn on the switch beside Peel.")
         #expect(PermissionStep.allowTheHelper.line(on: .macOS27Point3)?.key == "In the list that opens, under %@, turn on the switch beside Peel.")
@@ -240,6 +241,7 @@ struct HomeBannerTests {
     }
 
     @Test func theCircledINotesSayWhatEachPermissionDoes() {
+        #expect(HomeModel.Permission.fullDiskAccess.detail.key == "Lets Peel look inside the Trash and the private folders where apps keep their data. Without it, Peel cannot watch the Trash or find everything an app leaves behind.")
         #expect(HomeModel.Permission.helper.detail.key == "Moves the leftovers that sit in folders only an administrator can change. macOS asks you to approve it once, in Login Items & Extensions.")
         #expect(HomeModel.Permission.notifications.detail.key == "Tells you about app updates and Homebrew upgrades and, if you turn them on in Settings, about apps you move to the Trash and a disk that is almost full.")
     }

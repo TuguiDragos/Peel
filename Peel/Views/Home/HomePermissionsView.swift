@@ -17,14 +17,17 @@ struct HomePermissionsContent: View {
     static let markEdge: CGFloat = 3
     static let markBody: CGFloat = markSize - markEdge * 2
     static let tapeAngle: Double = 28
+    /// A key of its own, since the same word heads what Peel recommends to remove.
+    static let recommended = LocalizedStringResource(
+        "Recommended (permissions)", defaultValue: "Recommended",
+        comment: "On a strip of tape over the card on Home of the permissions Peel recommends, beside a card named Optional."
+    )
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             banner
-            // The tape is rotated, so it reaches above the card it sits on. The gap leaves room for it under
-            // the banner, so the tape and the banner don't look stuck together.
-            card(HomeModel.Permission.allCases.filter(\.isRequired), named: "Required", tapedAt: .topTrailing)
-                .padding(.top, 42)
+            RoomForATape(angle: Self.tapeAngle) { TapeHeader(title: Text(Self.recommended)).hidden() }
+            card(HomeModel.Permission.allCases.filter(\.isRequired), named: Self.recommended, tapedAt: .topTrailing)
             card(
                 HomeModel.Permission.allCases.filter { !$0.isRequired },
                 named: "Optional",
@@ -314,6 +317,24 @@ struct HomePermissionsContent: View {
         // Its `CopyButton` copies the command by itself, so `perform` is never called for it.
         case .commandLine: break
         }
+    }
+}
+
+/// The room over a card for the strip of tape across its corner: what the tilted strip reaches above the card, and a
+/// gap, so it never looks stuck to what stands above. In whole points, so what is under it stays on whole pixels.
+struct RoomForATape: Layout {
+    let angle: Double
+    private static let gap: CGFloat = 9
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let tape = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        let tilt = angle * .pi / 180
+        let reach = tape.width / 2 * sin(tilt) + tape.height / 2 * cos(tilt)
+        return CGSize(width: 0, height: (reach + Self.gap).rounded(.up))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .unspecified)
     }
 }
 

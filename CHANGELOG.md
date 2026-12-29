@@ -203,6 +203,10 @@ Every change is below, in detail.
 
 - A card at the top shows the one step to take now, with its button and a line that says what to do once the button
   is clicked, in the words macOS shows on your version. It takes the place of the banner that sent you to the rows.
+- The card of the permissions Peel asks for reads Recommended, where it read Required: Peel works without them, and
+  does more with each one.
+- On macOS 27.3, the step for Full Disk Access says to add Peel with + when the list does not have it, in Settings too.
+  After folders were chosen instead, it says that Peel still cannot look in the Trash.
 - Each row says its state in a few words, and a row that is off has a button, the optional rows included. App
   Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
   administrator, that the helper moves its apps. The circled i of a row says why Peel needs that permission.

@@ -1035,6 +1035,28 @@ cannot see everything an app leaves behind. [PRIVACY.md](PRIVACY.md) lists the o
 </details>
 
 <details>
+<summary><strong>Why does macOS warn me when I give Peel Full Disk Access?</strong></summary>
+
+<br>
+
+Since macOS 27.3, macOS shows that window for some apps that ask for it. macOS writes the lines in it, and they say what
+any app could do with the access, such as seeing your hidden photos or browsing as you. They do not say what Peel does.
+Peel has no code that reads what is in your photo library or your browsing history.
+
+Peel uses the access to find what an app leaves behind in the folders macOS protects, and to notice an app you move to
+the Trash yourself. You can leave it off. Peel then works with what it can read, and says which folders it could not.
+
+macOS offers to choose folders instead. For Peel that is not enough: the Trash is not among the folders you can choose,
+and macOS turns down the ones that hold the files of every app, such as Library and Application Support. If you still
+want to give Peel the access, click Bypass System Protections, then Turn On Full Disk Access. You can turn it off again
+at any time in System Settings > Privacy & Security.
+
+Apple explains both choices in
+[If an app asks for Full Disk Access or System & App Protection Override on your Mac](https://support.apple.com/en-us/149699).
+
+</details>
+
+<details>
 <summary><strong>Is Peel really free?</strong></summary>
 
 <br>

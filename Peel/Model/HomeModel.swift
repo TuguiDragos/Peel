@@ -48,7 +48,7 @@ final class HomeModel {
 
         var detail: LocalizedStringResource {
             switch self {
-            case .fullDiskAccess: "Lets Peel look inside the Trash and the private folders where apps keep their data. Without it, Peel can’t find everything an app leaves behind."
+            case .fullDiskAccess: "Lets Peel look inside the Trash and the private folders where apps keep their data. Without it, Peel cannot watch the Trash or find everything an app leaves behind."
             case .helper: "Moves the leftovers that sit in folders only an administrator can change. macOS asks you to approve it once, in Login Items & Extensions."
             case .appManagement: "macOS stops an app from moving an app by another developer to the Trash unless you allow it. Without this, macOS may refuse to move an app, and Peel then leaves the files of that app where they are too."
             case .notifications: "Tells you about app updates and Homebrew upgrades and, if you turn them on in Settings, about apps you move to the Trash and a disk that is almost full."
@@ -297,7 +297,7 @@ final class HomeModel {
     /// Privacy & Security and macOS first offers folders instead. Nil before 27.3, where it opens the list itself.
     static var fullDiskAccessSteps: String? {
         if #available(macOS 27.3, *) {
-            String(localized: "In Privacy & Security, click Full Disk Access and turn on Peel. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access.")
+            String(localized: "In Privacy & Security, click Full Disk Access and turn on Peel, or add it with +. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access.")
         } else {
             nil
         }

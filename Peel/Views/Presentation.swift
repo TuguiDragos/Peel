@@ -245,10 +245,10 @@ extension PermissionStep {
         let quitAndReopen = MacOSName.kept(MacOSName.quitAndReopen)
         return switch self {
         case .turnOnFullDiskAccess where release == .macOS27Point3:
-            "Click \(fullDiskAccess) and turn on Peel.\nWhen macOS offers folders, click \(bypass), then \(MacOSName.kept(MacOSName.turnOnFullDiskAccess))."
+            "Click \(fullDiskAccess) and turn on Peel, or add it with +.\nWhen macOS offers folders, click \(bypass), then \(MacOSName.kept(MacOSName.turnOnFullDiskAccess))."
         case .turnOnFullDiskAccess: "In the list that opens, turn on Peel. If macOS asks, click \(quitAndReopen)."
         case .reopenForFullDiskAccess: "If you turned on \(fullDiskAccess), macOS gives it to Peel only after Peel reopens."
-        case .fullDiskAccessStillOff: "If you chose folders, Peel did not get it. Try again and click \(bypass)."
+        case .fullDiskAccessStillOff: "If you chose folders, Peel still cannot look in the Trash. Try again and click \(bypass)."
         case .checkFullDiskAccess: nil
         case .installTheHelper(.administrator): "It moves what needs an administrator. macOS asks you to allow it once."
         case .installTheHelper(.peelAsks): "It moves what needs an administrator. Peel first asks for an administrator name and password."
