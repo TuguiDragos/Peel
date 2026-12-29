@@ -56,6 +56,21 @@ struct HistoryCommandTests {
         #expect(Output.fitting(rows, cutting: 2, in: 200) == rows)
     }
 
+    @Test func cutsTheNameInATerminalTooNarrowForTheOtherColumnsToo() {
+        let heading = ["ID", "WHEN", "WHAT", "ITEMS", "SIZE", "STATE"]
+        func fitted(in columns: Int) -> [[String]] {
+            let away = "on a disk that isn't connected"
+            let removal = ["0123abcd", "2026-11-26", "app27, app26, and 26 more pages", "30", "1.2 MB", away]
+            return Output.fitting([heading, removal], cutting: 2, in: columns)
+        }
+
+        #expect(fitted(in: 80)[1][2] == "app27, a...")
+        for columns in [40, 70, 75] {
+            #expect(fitted(in: columns)[1][2] == "app27...")
+            #expect(fitted(in: columns)[0] == heading)
+        }
+    }
+
     @Test func writesEveryColumnOfARemoval() throws {
         let directory = try TemporaryDirectory()
         let removal = try removal(in: directory)

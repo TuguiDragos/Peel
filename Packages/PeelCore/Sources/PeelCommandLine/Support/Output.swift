@@ -116,7 +116,7 @@ enum Output {
     }
 
     /// `rows` with the cells of `column` cut so that the table `table(_:)` prints fits in `columns` terminal cells,
-    /// though never narrower than the column's heading.
+    /// though never to fewer than eight cells, which still tell one name from another.
     static func fitting(_ rows: [[String]], cutting column: Int, in columns: Int) -> [[String]] {
         let locale = newlocale(LC_CTYPE_MASK, "UTF-8", nil)
         defer { if let locale { freelocale(locale) } }
@@ -125,10 +125,8 @@ enum Output {
         let widest = (0..<count).map { index in widths.map { index < $0.count ? $0[index] : 0 }.max() ?? 0 }
         guard column < count else { return rows }
         let others = widest.enumerated().filter { $0.offset != column }.map(\.element).reduce(0, +) + 2 * (count - 1)
-        let room = columns - others
-        guard widest[column] > room, room >= widths.first.map({ column < $0.count ? $0[column] : 0 }) ?? 0 else {
-            return rows
-        }
+        let room = max(columns - others, 8)
+        guard widest[column] > room else { return rows }
         return rows.map { row in
             row.enumerated().map { $0.offset == column ? cut(plain($0.element), toCells: room) : $0.element }
         }
