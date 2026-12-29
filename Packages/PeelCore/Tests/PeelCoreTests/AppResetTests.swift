@@ -382,6 +382,30 @@ struct AppResetTests {
         }
     }
 
+    @Test func neverOffersAFolderWhereABrowserItDoesNotKnowSavedPasswords() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["reef", "shoal"] {
+            let library = "Library/Containers/org.example.\(name)/Data/Library"
+            try directory.file("Library/Application Support/org.example.\(name)/Default/Login Data", bytes: 4096)
+            try directory.file("Library/Preferences/org.example.\(name).plist", bytes: 4096)
+            try directory.file("\(library)/Caches/Default/Login Data", bytes: 4096)
+            try directory.file("\(library)/Logs/app.log", bytes: 4096)
+        }
+        let app = { (name: String, opensWebPages: Bool) in
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: "org.example.\(name)", name: name,
+                opensWebPages: opensWebPages
+            )
+        }
+        let apps = [app("reef", true), app("shoal", false)]
+
+        let browser = await AppReset.prepare(apps[0], installedApps: apps, environment: home(directory))
+        let player = await AppReset.prepare(apps[1], installedApps: apps, environment: home(directory))
+
+        #expect(Set(browser.items.map(\.kind)) == [.preferences, .logs])
+        #expect(Set(player.items.map(\.kind)) == [.preferences, .logs, .applicationSupport, .caches])
+    }
+
     @Test func aResetLooksInsideNoContainerTheWholeOfWhichMayKeepWhatExistsOnlyHere() {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         let root = URL(filePath: "/", directoryHint: .isDirectory)

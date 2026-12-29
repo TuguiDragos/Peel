@@ -789,7 +789,8 @@ Every change is below, in detail.
     Cyberduck, OpenVPN Connect, and Clash Verge
   - for media, games, and backups, Jellyfin, Kodi, Blender, Godot, Duplicati, and Vorta
 - The passwords saved in a browser stay unselected at its uninstall whichever browser it is, as long as it is built on
-  Chromium or Firefox. Peel knew only the browsers on its list, and selected the profile of any other.
+  Chromium or Firefox, and a reset does not offer them. Peel knew only the browsers on its list, and selected the
+  profile of any other.
 - The saves of any game or emulator stay unselected at its uninstall when they are in a folder called `saves`,
   `SaveGames`, `savestates`, or `memcards`, however deep that folder is. A game from the App Store went with its saves
   selected.

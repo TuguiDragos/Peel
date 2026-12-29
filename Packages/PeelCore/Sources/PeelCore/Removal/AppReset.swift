@@ -242,6 +242,7 @@ public struct AppReset: Sendable {
         let scanner = LeftoverScanner(environment: environment, exclusions: exclusions)
         let scan = await scanner.scan(app, installedApps: installedApps)
             .holdingBack(whatStaysWith: scanner.sharedUpdaters(besides: app))
+            .holdingBack(theLoginsSavedIn: app)
         let keepsAppData = app.bundleIdentifier.map(dataIsNeverOffered.contains) ?? false
         // Only `certain`, never `likely`: a reset ends in `defaults delete`, and a display name or an unlisted
         // prefix may also belong to something else (an app called Yarn, and the Yarn command-line tool). Another
@@ -318,11 +319,13 @@ public struct AppReset: Sendable {
             guard isReached(folder.path, throughRealFoldersOf: container), !exclusions.excludes(url),
                   !exclusions.holds(url), !holdsKeys(url, home: home), !isKeptOnlyHere(url, home: home, root: root)
             else { continue }
-            // What the uninstall would hold back is never offered: a wallet, a repository, backups, or a virtual
-            // machine inside, or a folder that was not measured or not read.
+            // What the uninstall would hold back is never offered: a wallet, a repository, backups, a virtual machine,
+            // or a browser's passwords inside, or a folder that was not measured or not read.
             let identity = ScanIdentity(ofItemAt: url)
             let seen = await measure(url)
-            guard let seen, HoldBack.seen(in: seen) == nil, KeptOnlyHere.reason(seenIn: seen) == nil else { continue }
+            guard let seen, HoldBack.seen(in: seen) == nil, KeptOnlyHere.reason(seenIn: seen) == nil,
+                  !app.opensWebPages || !seen.holdsSavedLogins
+            else { continue }
             items.append(Item(
                 url: url, kind: folder.kind, group: folder.group, size: seen.size, foundBelow: foundBelow,
                 scanIdentity: identity, whyNobodyCanMove: FileAccess.whyNobodyCanMove(url)

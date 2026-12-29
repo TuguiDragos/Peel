@@ -1776,8 +1776,9 @@ A reset clears the settings of an app and never the app itself.
 - **Inside the container of a sandboxed app,** a reset touches only the preferences, saved state, caches, logs, and
   web data of the app, never `Documents`, `Application Support`, or `Autosave Information`
 - **Web data,** which signs you out of websites, is offered but never selected for you.
-- **Never offered, even among those:** a folder that holds the keys of a wallet, a repository, backups, or a virtual
-  machine, and a folder Peel could not measure or read. BlueWallet keeps its wallet in the caches of its container.
+- **Never offered, even among those:** a folder that holds the keys of a wallet, the passwords saved in a browser, a
+  repository, backups, or a virtual machine, and a folder Peel could not measure or read. BlueWallet keeps its wallet
+  in the caches of its container.
 - **Where an app may keep what exists only on this Mac anywhere in its container,** as BBEdit does, nothing in the
   container is offered.
 - **Nothing that needs an administrator** is offered either.
