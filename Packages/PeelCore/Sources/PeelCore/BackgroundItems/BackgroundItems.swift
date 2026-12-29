@@ -432,7 +432,7 @@ public enum BackgroundItems {
                     unusualCommand: UnusualCommand(arguments: job.arguments)
                 )
                 item.loadsInTheBackgroundSession = kind == .agent && job.loadsInTheBackground
-                item.loadsOnlyAtTheLoginWindow = kind == .agent && job.loadsOnlyAtTheLoginWindow
+                item.loadsOnlyIn = kind == .agent ? job.loadsOnlyIn : nil
                 item.isProgramOnDisk = job.program.map(ownership.isOnDisk) ?? false
                 let left = ownership.appThatLeft(running: job)
                 item.appThatLeft = left?.app
@@ -751,9 +751,9 @@ struct JobDefinition {
     /// True when `LimitLoadToSessionType`, a string or an array (`man launchd.plist`), names Background: launchd
     /// keeps such an agent in the user's own domain, whatever other sessions it names.
     let loadsInTheBackground: Bool
-    /// True when `LimitLoadToSessionType` names only LoginWindow: launchd loads such an agent only at the login window,
-    /// never in the person's own session.
-    let loadsOnlyAtTheLoginWindow: Bool
+    /// Set when `LimitLoadToSessionType` names neither Aqua nor Background, the two launchd loads for a person who logs
+    /// in: it refuses such an agent there.
+    let loadsOnlyIn: BackgroundItem.OtherSession?
     let watchPaths: [String]
     let exitTimeOut: Int?
     let workingDirectory: String?
@@ -806,7 +806,11 @@ struct JobDefinition {
         let sessions = plist["LimitLoadToSessionType"]
         let types = (sessions as? String).map { [$0] } ?? (sessions as? [Any])?.compactMap { $0 as? String } ?? []
         loadsInTheBackground = types.contains("Background")
-        loadsOnlyAtTheLoginWindow = !types.isEmpty && types.allSatisfy { $0 == "LoginWindow" }
+        loadsOnlyIn = if types.isEmpty || types.contains("Aqua") || loadsInTheBackground {
+            nil
+        } else {
+            types.contains("LoginWindow") ? .loginWindow : .another
+        }
         watchPaths = (plist["WatchPaths"] as? [Any])?.compactMap { $0 as? String } ?? []
         exitTimeOut = plist["ExitTimeOut"] as? Int
         workingDirectory = plist["WorkingDirectory"] as? String

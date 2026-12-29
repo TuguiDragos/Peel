@@ -137,19 +137,34 @@ struct BackgroundItemActionsTests {
         #expect(rows.map(\.canMoveToTrash) == [false, true])
     }
 
-    @Test func anAgentForTheLoginWindowIsNeverLoadedInThePersonsSession() throws {
-        let loginWindow = try #require(JobDefinition([
-            "Label": "org.example.remote.loginwindow", "Program": "/bin/sleep", "LimitLoadToSessionType": "LoginWindow",
+    /// What `launchctl bootstrap` answers for each session type, asked for the person's session and for their account.
+    @Test(arguments: [
+        ("", nil), ("Aqua", nil), ("Background", nil), ("Aqua LoginWindow", nil), ("StandardIO Aqua", nil),
+        ("LoginWindow", .loginWindow), ("StandardIO LoginWindow", .loginWindow), ("StandardIO", .another),
+        ("CryptexContainer", .another), ("Nonsense", .another),
+    ] as [(String, BackgroundItem.OtherSession?)])
+    func anAgentForAnotherSessionIsNeverLoadedInThePersons(
+        types: String, session: BackgroundItem.OtherSession?
+    ) throws {
+        let names = types.split(separator: " ").map(String.init)
+        let job = try #require(JobDefinition([
+            "Label": "org.example.remote", "Program": "/bin/sleep", "RunAtLoad": true, "LimitLoadToSessionType": names,
         ]))
-        let both = try #require(JobDefinition([
-            "Label": "org.example.remote", "Program": "/bin/sleep", "LimitLoadToSessionType": ["Aqua", "LoginWindow"],
-        ]))
-        #expect(loginWindow.loadsOnlyAtTheLoginWindow)
-        #expect(!both.loadsOnlyAtTheLoginWindow)
+        #expect(job.loadsOnlyIn == session)
+        if names.count == 1 {
+            let alone = JobDefinition(["Label": "org.example.remote", "LimitLoadToSessionType": types])
+            #expect(alone?.loadsOnlyIn == session)
+        }
 
-        var agent = item(state: .notLoaded, plist: URL(filePath: "/Library/LaunchAgents/remote.plist"))
-        agent.loadsOnlyAtTheLoginWindow = true
-        #expect(agent.controls.isEmpty)
+        var agent = BackgroundItem(
+            label: job.label, kind: .agent, source: .systemLibrary,
+            plistURL: URL(filePath: "/Library/LaunchAgents/remote.plist"), program: job.program,
+            runsAtLoad: job.runsAtLoad, keepsAlive: job.keepsAlive, ownerBundleIdentifier: nil, ownerName: nil,
+            ownerURL: nil, isOrphan: false, state: .notLoaded, isDisabled: false
+        )
+        agent.loadsOnlyIn = job.loadsOnlyIn
+        #expect(agent.controls == (session == nil ? [.load] : []))
+        #expect(agent.startsByLaunchd == (session == nil))
     }
 
     @Test func eachStateOffersTheControlsThatChangeIt() {

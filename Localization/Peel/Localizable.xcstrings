@@ -116992,6 +116992,7 @@
         }
       }
     },
+    "Its file says macOS loads it only in another kind of session, so it does not start when you log in, and Peel does not load it." : {},
     "Its file was removed while it was loaded, so macOS runs it until the Mac restarts and nothing starts it again. Stop takes it out now." : {
       "localizations" : {
         "cs" : {
@@ -146419,6 +146420,7 @@
         }
       }
     },
+    "Never loaded in your session" : {},
     "Never opened" : {
       "localizations" : {
         "cs" : {

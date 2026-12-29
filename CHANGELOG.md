@@ -1353,6 +1353,8 @@ Every change is below, in detail.
   as for other apps their makers remove themselves.
 - A job whose file runs an unsigned script that starts its maker's signed program, as ZeroTier's does, is tied to that
   maker's app while it runs.
+- An agent whose file limits it to a session that is not yours no longer offers Load, which macOS refuses, and its page
+  says so. Like an agent for the login window alone, it no longer says that it starts at login.
 
 #### Extensions
 

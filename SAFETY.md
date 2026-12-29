@@ -1648,8 +1648,8 @@ open it, which takes an internet connection.
 - **An agent of an organization.** A job of an agent that an organization uses to manage its Macs offers no control
   and no Move to Trash, since its IT administrator removes it. On a Mac no organization enrolled, the Elastic Agent
   job names the command Elastic gives instead. On any other Mac it says that whoever installed the agent removes it.
-- **The login window.** An agent whose file limits it to the login window offers no Load, since macOS loads it only
-  there.
+- **Another session.** An agent whose file limits it to the login window, or to any other session than yours, offers no
+  Load, since macOS never loads it in yours.
 - **Turned off in System Settings.** A job turned off in System Settings > General > Login Items & Extensions, or
   waiting for approval there, is only ever stopped here, never started, not even when its file comes back from
   History.

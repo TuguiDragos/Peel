@@ -119,7 +119,7 @@ struct BackgroundItemDetailView: View {
                     .labeledContentStyle(.leadingWhenWrapped)
                 }
                 LabeledContent {
-                    answer(item.runsAtLoad)
+                    answer(item.startsByLaunchd)
                 } label: {
                     // A daemon is loaded when the Mac starts up, and an agent when the user logs in.
                     item.kind == .daemon ? Text("Starts at boot") : Text("Starts at login")
@@ -306,11 +306,10 @@ struct BackgroundItemDetailView: View {
                         kind: .note
                     ) {}
                 }
-            } else if item.loadsOnlyAtTheLoginWindow {
+            } else if let session = item.loadsOnlyIn {
                 Section {
                     Notice(
-                        title: Text("Loaded only at the login window"),
-                        detail: Text("Its file says macOS loads it only at the login window, before anyone logs in, so it is not loaded in your session, and Peel does not load it there."),
+                        title: Text(Self.title(ofAnAgentFor: session)), detail: Text(Self.note(ofAnAgentFor: session)),
                         kind: .note
                     ) {}
                 }
@@ -730,6 +729,21 @@ extension BackgroundItemDetailView {
         case .aJobWithoutAFile: "macOS runs a job with the same name that was added without a file, so this file is not loaded."
         }
     }
+
+    static func title(ofAnAgentFor session: BackgroundItem.OtherSession) -> LocalizedStringResource {
+        switch session {
+        case .loginWindow: "Loaded only at the login window"
+        case .another: "Never loaded in your session"
+        }
+    }
+
+    static func note(ofAnAgentFor session: BackgroundItem.OtherSession) -> LocalizedStringResource {
+        switch session {
+        case .loginWindow: "Its file says macOS loads it only at the login window, before anyone logs in, so it is not loaded in your session, and Peel does not load it there."
+        case .another: "Its file says macOS loads it only in another kind of session, so it does not start when you log in, and Peel does not load it."
+        }
+    }
+
     static let systemExtensionNote: LocalizedStringResource = "Only System Settings > General > Login Items & Extensions changes it."
     static let doesNotChangeIt: LocalizedStringResource = "Peel does not change this job"
 

@@ -21,6 +21,12 @@ struct BackgroundItemTextTests {
         #expect(BackgroundItemDetailView.macOSJobNameNote.key == "macOS runs a job by this name, but it did not install this file. Look at the file to see what put it there.")
     }
 
+    @Test func anAgentForAnotherSessionSaysWhichOne() {
+        #expect(BackgroundItemDetailView.title(ofAnAgentFor: .loginWindow).key == "Loaded only at the login window")
+        #expect(BackgroundItemDetailView.title(ofAnAgentFor: .another).key == "Never loaded in your session")
+        #expect(BackgroundItemDetailView.note(ofAnAgentFor: .another).key == "Its file says macOS loads it only in another kind of session, so it does not start when you log in, and Peel does not load it.")
+    }
+
     @Test func whyTheStateIsNotKnownIsShort() {
         let lists = "Peel could not read from launchctl which jobs are loaded or turned off."
         #expect(BackgroundItemDetailView.whyStateIsNotKnown(.jobsNotListed).key == lists)
