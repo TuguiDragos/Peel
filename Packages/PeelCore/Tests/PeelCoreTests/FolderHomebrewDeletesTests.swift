@@ -10,20 +10,23 @@ struct FolderHomebrewDeletesTests {
         let folder: URL
         let cask: HomebrewPackage
 
-        init(in directory: borrowing TemporaryDirectory, receipt: String? = #"{"time": 1790000000}"#) throws {
-            folder = try directory.directory("Applications/Tide 5.1")
+        init(
+            in directory: borrowing TemporaryDirectory, at place: String = "Applications/Tide 5.1",
+            receipt: String? = #"{"time": 1790000000}"#
+        ) throws {
+            folder = try directory.directory(place)
             for path in ["Tide.app/Contents/MacOS/Tide", "Patterns/Life/Glider.rle", "ReadMe.html"] {
-                try directory.file("Applications/Tide 5.1/\(path)")
+                try directory.file("\(place)/\(path)")
             }
             let inside = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
             for case let item as URL in inside { try Self.date(item, 1_790_000_000.6) }
             try Self.date(folder, 1_780_000_000)
             if let receipt {
-                try directory.file("Caskroom/tide/.metadata/INSTALL_RECEIPT.json", contents: Data(receipt.utf8))
+                try directory.file("brew/Caskroom/tide/.metadata/INSTALL_RECEIPT.json", contents: Data(receipt.utf8))
             }
             cask = HomebrewPackage(name: "tide", kind: .cask, installedVersion: "5.1")
                 .placing(suites: [folder.path(percentEncoded: false)], takingAway: [])
-                .kept(inCaskroom: directory.url.appending(path: "Caskroom", directoryHint: .isDirectory))
+                .kept(inCaskroom: directory.url.appending(path: "brew/Caskroom", directoryHint: .isDirectory))
         }
 
         /// Says that `item` arrived in its folder, and last changed, at `time`.
@@ -82,6 +85,17 @@ struct FolderHomebrewDeletesTests {
             folder: installed.folder,
             added: ["linked", "Patterns/Life/notes.txt", "Patterns/My drawing.rle", "projects", "ReadMe.html"]
         )])
+    }
+
+    /// Flutter writes its cache there each time it runs.
+    @Test func aToolsFolderAmongHomebrewsOwnIsNotNamed() async throws {
+        let directory = try TemporaryDirectory()
+        let installed = try Installed(in: directory, at: "brew/share/tide")
+        try installed.add("bin/cache/engine.stamp")
+        #expect(await installed.found().isEmpty)
+
+        let unread = try Installed(in: directory, at: "brew/share/tide", receipt: "not json")
+        #expect(await unread.found().isEmpty)
     }
 
     @Test(arguments: [nil, "not json", "{}", #"{"time": 99999999999}"#])

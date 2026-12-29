@@ -1,4 +1,5 @@
 public import Foundation
+import PeelPrivileged
 
 /// A folder Homebrew installed whole, which it also deletes whole, at an uninstall and at an upgrade, with what was
 /// added to it since.
@@ -27,12 +28,21 @@ public struct FolderHomebrewDeletes: Sendable, Hashable {
         for package in packages where package.installedVersion != nil {
             let installed = package.caskroomFolder.flatMap(installDate)
             let folders = package.suites.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            for folder in folders where folder.isRealFolder {
+            for folder in folders where folder.isRealFolder && !isAmongHomebrewsOwn(folder, of: package) {
                 let added = await SlowRead.answer(within: budget) { read(folder, installed, $0) } ?? nil
                 if added?.isEmpty != true { found.append(FolderHomebrewDeletes(folder: folder, added: added)) }
             }
         }
         return found
+    }
+
+    /// A tool Homebrew keeps in its own prefix, such as Flutter, writes in its folder as it runs.
+    private static func isAmongHomebrewsOwn(_ folder: URL, of package: HomebrewPackage) -> Bool {
+        guard let caskroom = package.caskroomFolder?.deletingLastPathComponent() else { return false }
+        return PathComponents.isPath(
+            PathPattern.comparablePath(of: folder),
+            inside: PathPattern.comparablePath(of: caskroom.deletingLastPathComponent())
+        )
     }
 
     /// The end of the second Homebrew wrote down in `caskroom` once everything of the cask was in place.

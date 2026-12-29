@@ -135,10 +135,10 @@ Every change is below, in detail.
 - A cask whose uninstall deletes your Python environments for good, as Miniconda, Miniforge, and Anaconda do with the
   ones in their `envs`, names that folder and says how to save the packages of one first. The casks of MAMP and XAMPP
   name the folder your sites are in.
-- Before Homebrew uninstalls or upgrades a cask that installed a whole folder, such as openFrameworks, Fiji, or Golly,
-  Peel names what you added to that folder or changed in it since, which Homebrew deletes with it. The page of an app in
-  such a folder, the alert once the app has moved, and `peel uninstall` say it too, beside the command that has Homebrew
-  delete the folder.
+- Before Homebrew uninstalls or upgrades a cask that installed a whole folder in Applications, such as openFrameworks,
+  Fiji, or Golly, Peel names what you added to that folder or changed in it since, which Homebrew deletes with it. The
+  page of an app in such a folder, the alert once the app has moved, and `peel uninstall` say it too, beside the command
+  that has Homebrew delete the folder.
 
 #### Space
 

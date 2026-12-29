@@ -476,8 +476,8 @@ download. Each of the 3 also uninstalls the formulae nothing needs anymore, and 
 
 - **Homebrew deletes for good.** Uninstall and the cleanups delete for good, as Homebrew does. A cask upgrade
   does too, since it deletes the version of the app it replaces. Peel says so before you confirm each, on the
-  page of an app too. Where a cask installed a whole folder, such as Fiji, Peel also names what you added to it since,
-  which Homebrew deletes with it.
+  page of an app too. Where a cask installed a whole folder in Applications, such as Fiji, Peel also names what you
+  added to it since, which Homebrew deletes with it.
 - **A cask that asks for an administrator password.** The page gives the command to run in Terminal instead, and says
   beside it what Homebrew deletes for good.
 - **A cask that you install by hand.** Homebrew does not upgrade a cask that comes as an installer you open yourself.
