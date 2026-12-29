@@ -457,6 +457,9 @@ struct HomebrewReceiptTests {
         let shared = try await receipt(beside: [viewer])
         #expect(shared.row.match.sharedWith == ["org.example.viewer"] && !shared.isSuggested)
 
+        try FileManager.default.removeItem(at: viewer.url)
+        let aloneAgain = try await receipt()
+        #expect(aloneAgain.row.match.heldBack == nil && aloneAgain.isSuggested)
         _ = try installed.directory.file("root/Applications/Example/bin/tide")
         let withMore = try await receipt()
         #expect(withMore.row.match.heldBack == .homebrewLeftMore && !withMore.isSuggested)
