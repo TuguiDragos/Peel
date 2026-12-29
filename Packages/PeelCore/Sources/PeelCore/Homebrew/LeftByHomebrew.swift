@@ -6,6 +6,7 @@ public struct LeftByHomebrew: Sendable, Equatable {
     public var commandToRunFirst: CommandToRunFirst?
     /// Deleted with the app, at an upgrade too.
     public var dataInsideItsApps: [DataInsideTheApp] = []
+    public var folders: [FolderHomebrewDeletes] = []
     public var deletedForGood = HomebrewPackage.DeletedForGood()
 
     public init() {}
@@ -17,6 +18,7 @@ public struct LeftByHomebrew: Sendable, Equatable {
         var left = LeftByHomebrew()
         let itsApps = package.apps(among: apps, under: environment.rootDirectory)
         left.dataInsideItsApps = itsApps.compactMap(DataInsideTheApp.of)
+        left.folders = await FolderHomebrewDeletes.of([package])
         // Another copy of the app, which Homebrew leaves in place, uses what the app keeps in the system.
         let staysElsewhere = itsApps
             .contains { AppInspector.anotherCopyIsInstalled(of: $0, among: apps, knownCopies: environment.knownCopies) }

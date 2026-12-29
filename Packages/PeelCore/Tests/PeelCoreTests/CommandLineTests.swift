@@ -196,6 +196,17 @@ struct CommandLineTests {
         ])
         let movingIt = UninstallPlan.make(editor, keepLeftovers: false) { _ in nil }
         #expect(UninstallCommand.whatStays(movingIt, app: app, homebrew: homebrew, scan: scan).isEmpty)
+        let folder = URL(filePath: "/Applications/Editor 2", directoryHint: .isDirectory)
+        let said = [["Themes/Mine", "a", "b", "c", "d", "e"], nil].map { added in
+            UninstallCommand.whatStays(
+                keepingIt, app: app, homebrew: homebrew, scan: scan,
+                foldersHomebrewDeletes: [FolderHomebrewDeletes(folder: folder, added: added)]
+            ).last
+        }
+        #expect(said == [
+            "Homebrew then deletes the whole folder /Applications/Editor 2, with what was added to it or changed in it since it was installed: Themes/Mine, a, b, c, and 2 more items. Copy what you want to keep somewhere else first.",
+            "Homebrew then deletes the whole folder /Applications/Editor 2, with anything you added to it or changed in it. Copy what you want to keep somewhere else first.",
+        ])
         let elsewhere = CaskLookup.Answer(casks: [cask], brew: "'/opt/my brew/bin/brew'")
         #expect(UninstallCommand.whatStays(keepingIt, app: app, homebrew: elsewhere, scan: scan).first?
             .contains("run `'/opt/my brew/bin/brew' uninstall --cask editor`:") == true)

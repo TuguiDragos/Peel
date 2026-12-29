@@ -789,6 +789,13 @@ struct UninstallCommand: AsyncParsableCommand {
         return "\(app) leaves \(Output.list(left.paths)) on this Mac after it goes, which only an administrator can remove.\(rule)\(identity) To remove \(them), run `\(left.command)`."
     }
 
+    static func deletedByHomebrew(_ folder: FolderHomebrewDeletes) -> String {
+        let added = folder.added.map {
+            "what was added to it or changed in it since it was installed: \(Output.list(Output.named($0, "more item", "more items")))"
+        }
+        return "Homebrew then deletes the whole folder \(Output.path(folder.folder)), with \(added ?? "anything you added to it or changed in it"). Copy what you want to keep somewhere else first."
+    }
+
     /// Said after the step of a product Homebrew may have installed (`MakersUninstaller.thenTakingOffHomebrew`).
     static func takingOffHomebrew(_ command: String) -> String {
         "Homebrew installed it, so once that is done, run `\(command)` to take it off the list of what Homebrew installed."
@@ -1059,7 +1066,10 @@ struct UninstallCommand: AsyncParsableCommand {
             let leftEmpty = Self.leftEmptyNote(uninstallation.foldersLeftEmpty(by: moving))
             (warnings + [dock, webApp, leftEmpty].compactMap(\.self)).forEach(output.json ? Output.note : Output.line)
         }
-        Self.whatStays(plan, app: target, homebrew: homebrew, scan: uninstallation.scan).forEach(Output.note)
+        Self.whatStays(
+            plan, app: target, homebrew: homebrew, scan: uninstallation.scan,
+            foldersHomebrewDeletes: uninstallation.foldersHomebrewDeletes
+        ).forEach(Output.note)
 
         guard !dryRun else {
             if output.json {
@@ -1167,7 +1177,8 @@ struct UninstallCommand: AsyncParsableCommand {
         _ plan: UninstallPlan,
         app: InstalledApp,
         homebrew: CaskLookup.Answer,
-        scan: LeftoverScan
+        scan: LeftoverScan,
+        foldersHomebrewDeletes: [FolderHomebrewDeletes] = []
     ) -> [String] {
         var notes: [String] = []
         if let note = homebrew.note {
@@ -1178,6 +1189,7 @@ struct UninstallCommand: AsyncParsableCommand {
         if moving.contains(app.url), moving.isDisjoint(with: records),
            let cask = CaskEvidence.installedCask(for: app, in: homebrew.casks) {
             notes.append("Homebrew installed \(Output.plain(app.name)) and will keep listing it as installed. To take it off that list, run `\(homebrew.brew) uninstall --cask \(Homebrew.lastWord(naming: cask.name))`: Homebrew then carries out the cask's own uninstall steps, which can delete files for good.")
+            notes += foldersHomebrewDeletes.map(deletedByHomebrew)
         }
         if !scan.unreadableLocations.isEmpty {
             let folders = scan.unreadableLocations.map(\.url)

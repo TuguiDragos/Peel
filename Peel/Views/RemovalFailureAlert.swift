@@ -272,7 +272,7 @@ struct RemovalFailureAlert: ViewModifier {
     /// The commands still to run, each after its app's name, under the sentence that says so unless the title does.
     private static func commandLines(_ outcome: RemovalOutcome, saying: Bool) -> [String] {
         guard !outcome.commandsLeft.isEmpty else { return [] }
-        let commands = outcome.commandsLeft.map { String(localized: "\($0.app): \($0.command)") }
+        let commands = outcome.commandsLeft.flatMap { [String(localized: "\($0.app): \($0.command)")] + $0.deletes }
         return (saying ? [runToFinish(outcome)] : []) + commands
     }
 

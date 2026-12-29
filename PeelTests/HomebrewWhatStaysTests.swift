@@ -56,7 +56,7 @@ struct HomebrewWhatStaysTests {
     @Test func aCaskWhoseAppKeepsYourDataSaysItIsDeletedAndHowToKeepIt() {
         let data = DataInsideTheApp(app: URL(filePath: "/Applications/MultiMC.app"), appName: "MultiMC", folder: "Data")
 
-        #expect(HomebrewDetailView.WhatStays(name: "multimc", dataInsideItsApps: [data]).lines
+        #expect(HomebrewDetailView.WhatStays(name: "multimc", goingToo: data.whatHomebrewDoes).lines
             == [Text(data.isDeletedByHomebrew), Text(data.stepToKeepIt)])
     }
 

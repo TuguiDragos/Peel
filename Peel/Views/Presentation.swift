@@ -421,6 +421,31 @@ extension DataInsideTheApp {
     var whatHomebrewDoes: [LocalizedStringResource] { [isDeletedByHomebrew, stepToKeepIt] }
 }
 
+extension FolderHomebrewDeletes {
+    var whatHomebrewDoes: [LocalizedStringResource] {
+        let place = folder.abbreviatedPath
+        let deletes: LocalizedStringResource = if let added {
+            "Homebrew deletes the whole folder \(place), with what was added to it or changed in it since it was installed: \(RemovalFailureAlert.listedItems(added))."
+        } else {
+            "Homebrew deletes the whole folder \(place), with anything you added to it or changed in it."
+        }
+        return [deletes, "Copy what you want to keep somewhere else first."]
+    }
+}
+
+extension LeftByHomebrew {
+    var whatHomebrewDeletesToo: [LocalizedStringResource] {
+        dataInsideItsApps.flatMap(\.whatHomebrewDoes) + folders.flatMap(\.whatHomebrewDoes)
+    }
+}
+
+extension Uninstallation {
+    var whatHomebrewDeletesToo: [LocalizedStringResource] {
+        (dataInsideTheApp(moving: [app.url])?.whatHomebrewDoes ?? [])
+            + foldersHomebrewDeletes.flatMap(\.whatHomebrewDoes)
+    }
+}
+
 /// What Peel says beside a kernel extension it lists.
 enum KernelExtensionNotes {
     static func lines(onAppleSilicon: Bool = HostArchitecture.isAppleSilicon) -> [String] {

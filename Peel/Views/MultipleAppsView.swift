@@ -543,7 +543,8 @@ struct MultipleAppsView: View {
             return CommandToRun.of(
                 app, first: uninstallation.commandToRunFirst(moving: urls),
                 leftInTheSystem: uninstallation.leftInTheSystem(moving: urls),
-                cask: movesItsReceipt ? nil : library.cask(for: app), brew: homebrew.wordForTerminal,
+                cask: movesItsReceipt ? nil : library.cask(for: app),
+                folders: uninstallation.foldersHomebrewDeletes, brew: homebrew.wordForTerminal,
                 isAdministrator: helper.isAdministrator, naming: list([app]),
                 uninstallsItself: uninstallation.uninstallsItself
             )
@@ -608,7 +609,7 @@ struct MultipleAppsView: View {
                     shellReferences: await ShellReferences.find(naming: result.trashed.map(\.originalURL)),
                     dockIcons: dockIcons,
                     commandsLeft: commands(moving: Set(result.trashed.map(\.originalURL))).filter(\.isForAfterwards)
-                        .map { RemovalOutcome.CommandLeft(app: $0.app, command: $0.command) }
+                        .map(\.left)
                 )
                 if let state = await AppManagement.state(
                     after: result,

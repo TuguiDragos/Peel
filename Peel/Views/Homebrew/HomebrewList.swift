@@ -25,7 +25,7 @@ struct HomebrewList: View {
     /// One of the deeper clean ups, or the repair, waiting for its confirmation.
     @State private var confirming: HomebrewLibrary.Command?
     @State private var isConfirmingUpgradeAll = false
-    @State private var dataAnUpgradeDeletes: [DataInsideTheApp] = []
+    @State private var whatAnUpgradeDeletesToo: [LocalizedStringResource] = []
     @State private var casksToForget: [HomebrewPackage]?
 
     var body: some View {
@@ -60,7 +60,8 @@ struct HomebrewList: View {
 
     private func confirmUpgradeAll() {
         Task {
-            dataAnUpgradeDeletes = await DataInsideTheApp.of(homebrew.upgradable, apps: library.apps)
+            whatAnUpgradeDeletesToo = await HomebrewUpgradeWarning
+                .whatGoesToo(with: homebrew.upgradable, apps: library.apps)
             isConfirmingUpgradeAll = true
         }
     }
@@ -176,7 +177,7 @@ struct HomebrewList: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             HomebrewUpgradeWarning.text(
-                deletesAnApp: homebrew.upgradable.contains { $0.kind == .cask }, with: dataAnUpgradeDeletes
+                deletesAnApp: homebrew.upgradable.contains { $0.kind == .cask }, and: whatAnUpgradeDeletesToo
             )
         }
         .forgetCasksDialog(for: $casksToForget)

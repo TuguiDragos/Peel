@@ -48992,6 +48992,7 @@
         }
       }
     },
+    "Copy what you want to keep somewhere else first." : {},
     "Could not check" : {
       "localizations" : {
         "cs" : {
@@ -84040,6 +84041,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew會永久刪除此套件：不會丟到「垃圾桶」，「歷史記錄」也無法還原。若有其他套件需要它，Homebrew就不會執行此操作。"
+          }
+        }
+      }
+    },
+    "Homebrew deletes the whole folder %@, with anything you added to it or changed in it." : {},
+    "Homebrew deletes the whole folder %@, with what was added to it or changed in it since it was installed: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Homebrew deletes the whole folder %1$@, with what was added to it or changed in it since it was installed: %2$@."
           }
         }
       }

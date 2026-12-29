@@ -44,13 +44,31 @@ struct CommandsToRunTests {
         let outcome = RemovalOutcome()
         outcome.report(
             TrashResult(),
-            commandsLeft: commands.filter(\.isForAfterwards).map { .init(app: $0.app, command: $0.command) }
+            commandsLeft: commands.filter(\.isForAfterwards).map(\.left)
         )
         #expect(!outcome.isEmpty)
         #expect(RemovalFailureAlert.message(for: outcome) == "battery: \(left.command)\n\nbattery: brew uninstall --cask battery")
         #expect(!RemovalFailureAlert.offersDetails(for: outcome))
         #expect(RemovalFailureAlert.commandsToCopy(for: outcome) == "\(left.command)\nbrew uninstall --cask battery")
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
+    }
+
+    @Test func theCommandThatDeletesAFolderSaysWhatGoesWithItBeforeAndAfterTheMove() {
+        let app = InstalledApp(url: URL(filePath: "/Applications/Tide 5.1/Tide.app"), bundleIdentifier: nil, name: "Tide")
+        let cask = HomebrewPackage(name: "tide", kind: .cask, installedVersion: "5.1")
+        let folder = FolderHomebrewDeletes(folder: URL(filePath: "/Applications/Tide 5.1"), added: ["projects"])
+        let command = { (folders: [FolderHomebrewDeletes]) in
+            CommandToRun.of(
+                app, first: nil, leftInTheSystem: nil, cask: cask, folders: folders, brew: "brew", isAdministrator: true
+            )[0]
+        }
+        let outcome = RemovalOutcome()
+        outcome.report(TrashResult(), commandsLeft: [command([folder]).left])
+
+        #expect(command([folder]).said != command([]).said && command([]).left.deletes.isEmpty)
+        #expect(RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
+            == ["Tide: brew uninstall --cask tide"] + folder.whatHomebrewDoes.map { String(localized: $0) })
+        #expect(RemovalFailureAlert.commandsToCopy(for: outcome) == "brew uninstall --cask tide")
     }
 
     @Test func aStepBeforeTheMoveThatRunsSudoSaysWhoRunsIt() {

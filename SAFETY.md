@@ -1004,6 +1004,11 @@ question Select All asks. Each holds for the page of an app and the page of seve
   itself. Ryujinx and Blender do so with everything they keep, once you make a folder named `portable` inside them.
   While such a folder holds something of yours, Peel says before the app goes that your data goes to the Trash too, and
   names the folder to copy first. The Homebrew page says before an uninstall or an upgrade that Homebrew deletes it.
+- **What you added to a folder Homebrew installed goes with it.** Some casks install a whole folder, such as
+  openFrameworks, Fiji, and Golly, and Homebrew deletes all of it at an uninstall and at an upgrade. Before either,
+  Peel names what was added to that folder or changed in it since it was installed, by the dates macOS keeps. When
+  they cannot tell, Peel says that anything you added goes too. `peel uninstall` and the page of the app say the same
+  beside the command that has Homebrew delete the folder.
 - **Lines that still point to what moved.** After a removal, Peel reads the files your shell runs when it starts
   (`.zshrc` and the others zsh, bash, tcsh, and fish read). It names each line that still points to what moved, such
   as a `PATH` entry or an alias into the app. Once you edit that line, a new shell stops printing an error. Peel

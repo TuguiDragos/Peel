@@ -16,7 +16,7 @@ struct AppPageHeader: View {
     let privacyReset: PrivacyReset.Result?
     @Binding var isShowingReset: Bool
     @Binding var isConfirmingPrivacyReset: Bool
-    @Binding var isConfirmingUpgrade: Bool
+    let confirmUpgrade: () -> Void
     let upgradesConfirmed: Int
     @Binding var upgradeOutput: HomebrewLibrary.CommandResult?
     @Binding var receiptToForget: PackageReceipt?
@@ -111,7 +111,7 @@ struct AppPageHeader: View {
                 if let upgrade = library.upgrade(of: plan.app) {
                     outcome(of: upgrade)
                 } else {
-                    SentenceLines(updateExplanation(for: source))
+                    SentenceLines(paragraphs: [updateExplanation(for: source)] + whatItsCommandDeletesToo(for: source))
                 }
             } action: {
                 updateAction(for: source, version: version)
@@ -253,6 +253,13 @@ struct AppPageHeader: View {
         }
     }
 
+    /// Said here for an upgrade left to Terminal, where nothing asks first.
+    private func whatItsCommandDeletesToo(for source: UpdateSource) -> [LocalizedStringResource] {
+        let givesTheCommand = source == .homebrew && upgradeNeedsTerminal && upgradeRefusal == nil
+            && library.cask(for: plan.app) != nil
+        return givesTheCommand ? plan.uninstallation?.whatHomebrewDeletesToo ?? [] : []
+    }
+
     /// Whether the cask's upgrade is left to Terminal: only Terminal can run it, or Homebrew would clean up after it.
     private var upgradeNeedsTerminal: Bool {
         library.cask(for: plan.app)?.upgradeNeedsTerminal == true || homebrew.overrides.contains(.cleansUp)
@@ -284,9 +291,7 @@ struct AppPageHeader: View {
                 )
             }
         case .homebrew:
-            Button {
-                isConfirmingUpgrade = true
-            } label: {
+            Button(action: confirmUpgrade) {
                 if isUpgrading {
                     HStack(spacing: 6) {
                         ProgressView()

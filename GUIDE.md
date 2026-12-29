@@ -125,6 +125,7 @@ Before and after a removal, Peel tells you what else you may want to do:
 - run the command that removes what the app left in `/etc` or `/opt`
 - run the command of the app that undoes a setting it changed
 - copy first the data an app keeps inside itself, such as the worlds of MultiMC
+- copy first what you added to a folder Homebrew installed, which its command deletes whole
 - choose again a macOS setting the maker of the app asked you to change, as TimeMachineEditor asks you to set Time
   Machine to back up manually
 - edit the lines that still point to what moved, in the files your shell runs when it starts
@@ -475,7 +476,8 @@ download. Each of the 3 also uninstalls the formulae nothing needs anymore, and 
 
 - **Homebrew deletes for good.** Uninstall and the cleanups delete for good, as Homebrew does. A cask upgrade
   does too, since it deletes the version of the app it replaces. Peel says so before you confirm each, on the
-  page of an app too.
+  page of an app too. Where a cask installed a whole folder, such as Fiji, Peel also names what you added to it since,
+  which Homebrew deletes with it.
 - **A cask that asks for an administrator password.** The page gives the command to run in Terminal instead, and says
   beside it what Homebrew deletes for good.
 - **A cask that you install by hand.** Homebrew does not upgrade a cask that comes as an installer you open yourself.

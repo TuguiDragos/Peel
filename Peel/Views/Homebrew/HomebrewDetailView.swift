@@ -244,8 +244,8 @@ struct HomebrewDetailView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
-                    if upgradePlace == .terminal, !left.dataInsideItsApps.isEmpty {
-                        SentenceLines(paragraphs: left.dataInsideItsApps.flatMap(\.whatHomebrewDoes))
+                    if upgradePlace == .terminal, uninstallPlace != .terminal, !left.whatHomebrewDeletesToo.isEmpty {
+                        SentenceLines(paragraphs: left.whatHomebrewDeletesToo)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -320,7 +320,7 @@ struct HomebrewDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            HomebrewUpgradeWarning.text(deletesAnApp: package.kind == .cask, with: left.dataInsideItsApps)
+            HomebrewUpgradeWarning.text(deletesAnApp: package.kind == .cask, and: left.whatHomebrewDeletesToo)
         }
         .forgetCasksDialog(for: $casksToForget)
         .task(id: package.fullName) { await readWhatTheCommandDoes() }
@@ -488,7 +488,7 @@ struct HomebrewDetailView: View {
 
     private var whatStays: WhatStays {
         WhatStays(
-            name: package.name, deletesForGood: left.deletedForGood, dataInsideItsApps: left.dataInsideItsApps,
+            name: package.name, deletesForGood: left.deletedForGood, goingToo: left.whatHomebrewDeletesToo,
             dataFolders: inUse?.dataFolders ?? [],
             trustedRoot: TrustedRoot.of(package), commandToRunFirst: left.commandToRunFirst,
             leftInTheSystem: left.inTheSystem,
@@ -506,7 +506,7 @@ struct HomebrewDetailView: View {
     struct WhatStays: Equatable {
         let name: String
         var deletesForGood = HomebrewPackage.DeletedForGood()
-        var dataInsideItsApps: [DataInsideTheApp] = []
+        var goingToo: [LocalizedStringResource] = []
         var dataFolders: [URL] = []
         var trustedRoot: TrustedRoot?
         var commandToRunFirst: CommandToRunFirst?
@@ -519,7 +519,7 @@ struct HomebrewDetailView: View {
                 let places = deletesForGood.places.map(\.abbreviatedPath).formatted(.list(type: .and))
                 lines.append(Text("Homebrew also deletes \(places) for good, which may hold what you made with the app."))
             }
-            lines += dataInsideItsApps.flatMap(\.whatHomebrewDoes).map { Text($0) }
+            lines += goingToo.map { Text($0) }
             if !deletesForGood.environments.isEmpty {
                 lines.append(Text(Self.environmentsNote(deletesForGood.environments)))
             }

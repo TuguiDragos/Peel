@@ -325,14 +325,17 @@ enum Output {
             : "Their permissions don't let your account read them."
     }
 
-    private static let mostNamedFolders = 4
+    private static let mostNamed = 4
 
     /// The folders to name in a list: the first four, and then how many more, as the Peel app names them.
     static func named(_ folders: [URL]) -> [String] {
-        let paths = folders.map { plain(path($0)) }
-        guard paths.count > mostNamedFolders else { return paths }
-        let more = count(paths.count - mostNamedFolders, "more folder", "more folders")
-        return Array(paths.prefix(mostNamedFolders)) + [more]
+        named(folders.map(path), "more folder", "more folders")
+    }
+
+    static func named(_ paths: [String], _ singular: String, _ plural: String) -> [String] {
+        let named = paths.prefix(mostNamed).map(plain)
+        let left = paths.count - named.count
+        return left > 0 ? named + [count(left, singular, plural)] : named
     }
 
     /// What a reading of the apps could not read, so the apps in it are missing from what is written, or nil when it

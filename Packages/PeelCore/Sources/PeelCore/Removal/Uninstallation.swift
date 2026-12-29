@@ -32,6 +32,8 @@ public struct Uninstallation: Sendable {
     /// The command its maker gives to undo what the app changed in the Mac's own settings, said before it goes.
     var commandToRunFirst: CommandToRunFirst?
     var dataInsideTheApp: DataInsideTheApp?
+    /// The folder of the cask that installed the app, which the command that takes it off Homebrew's list deletes.
+    public var foldersHomebrewDeletes: [FolderHomebrewDeletes] = []
     /// The app's other copies that stay installed, which share its privacy permissions: macOS keeps one set of them
     /// for every copy of an identifier.
     public var otherCopies: [URL] = []
@@ -83,6 +85,8 @@ public struct Uninstallation: Sendable {
             )
         }
         async let bundle = FileSize.contents(of: app.url)
+        let cask = CaskEvidence.installedCask(for: app, in: casks)
+        async let foldersHomebrewDeletes = FolderHomebrewDeletes.of([cask].compactMap(\.self))
         // `pkgutil` takes about as long as the search of the folders, and neither needs the other.
         async let receiptFiles = receiptLeftovers(
             for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
@@ -176,6 +180,7 @@ public struct Uninstallation: Sendable {
             leftInTheSystem: LeftInTheSystem.of(app, environment: environment),
             commandToRunFirst: CommandToRunFirst.of(app, environment: environment),
             dataInsideTheApp: DataInsideTheApp.of(app),
+            foldersHomebrewDeletes: await foldersHomebrewDeletes,
             otherCopies: matcher.otherCopies.filter(AppInspector.staysInstalled)
         )
     }

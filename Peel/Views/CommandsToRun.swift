@@ -11,8 +11,14 @@ struct CommandToRun: Identifiable {
     var isInsteadOfTheMove = false
     /// What more there is to know, in the circled i beside `said`.
     var more: Text?
+    /// What of the person's the command deletes, which `said` ends with and the alert says again.
+    var deletes: [LocalizedStringResource] = []
 
     var id: String { "\(app)\n\(command)" }
+
+    var left: RemovalOutcome.CommandLeft {
+        .init(app: app, command: command, deletes: deletes.map { String(localized: $0) })
+    }
 
     /// The commands of `app` going, in the order its page lists them: the step for its root certificate,
     /// `first`, what it leaves in the system, and Homebrew's uninstall for `cask`, which is nil while Homebrew's
@@ -20,7 +26,8 @@ struct CommandToRun: Identifiable {
     /// sentence, which doesn't say which app it is.
     static func of(
         _ app: InstalledApp, first: CommandToRunFirst?, leftInTheSystem: LeftInTheSystem?, cask: HomebrewPackage?,
-        brew: String, isAdministrator: Bool, naming: String? = nil, uninstallsItself: UninstallsItself? = nil
+        folders: [FolderHomebrewDeletes] = [], brew: String, isAdministrator: Bool, naming: String? = nil,
+        uninstallsItself: UninstallsItself? = nil
     ) -> [CommandToRun] {
         let name = naming ?? app.name
         var commands: [CommandToRun] = []
@@ -51,10 +58,11 @@ struct CommandToRun: Identifiable {
             commands.append(leaving(left, app: app, naming: name, isAdministrator: isAdministrator))
         }
         if let cask {
-            let said = Text(homebrewKeepsListingIt)
+            let said = Text(homebrewKeepsListingIt), deletes = folders.flatMap(\.whatHomebrewDoes)
             commands.append(CommandToRun(
-                app: name, said: naming.map { Text("\($0): \(said)") } ?? said,
-                command: takingOffHomebrewsList(cask, brew: brew), isForAfterwards: true
+                app: name,
+                said: deletes.reduce(naming.map { Text("\($0): \(said)") } ?? said) { Text("\($0)\n\n\(Text($1))") },
+                command: takingOffHomebrewsList(cask, brew: brew), isForAfterwards: true, deletes: deletes
             ))
         }
         return commands

@@ -16,6 +16,7 @@ final class RemovalOutcome {
     struct CommandLeft: Hashable {
         let app: String
         let command: String
+        var deletes: [String] = []
     }
 
     struct PutBackFailure: Hashable {

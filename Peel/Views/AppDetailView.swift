@@ -21,6 +21,7 @@ struct AppDetailView: View {
     @State private var progress = MoveProgress()
     @State private var isConfirmingPrivacyReset = false
     @State private var isConfirmingUpgrade = false
+    @State private var whatTheUpgradeDeletesToo: [LocalizedStringResource] = []
     /// Counts the upgrades confirmed, which the header starts: the question sits on the page, not in its list.
     @State private var upgradesConfirmed = 0
     @State private var moreAboutOpen: Set<MoreAboutSection.Row> = []
@@ -62,9 +63,7 @@ struct AppDetailView: View {
             Button("Upgrade") { upgradesConfirmed += 1 }
             Button("Cancel", role: .cancel) {}
         } message: {
-            HomebrewUpgradeWarning.text(
-                deletesAnApp: true, with: [dataInsideTheApp].compactMap(\.self), on: .appPage
-            )
+            HomebrewUpgradeWarning.text(deletesAnApp: true, and: whatTheUpgradeDeletesToo, on: .appPage)
         }
         .alert(quitTitle, isPresented: Bindable(quitting).isAsking) {
             Button("Quit \(plan.app.name)") { quitting.quit() }
@@ -134,7 +133,7 @@ struct AppDetailView: View {
                 privacyReset: privacyReset,
                 isShowingReset: $isShowingReset,
                 isConfirmingPrivacyReset: $isConfirmingPrivacyReset,
-                isConfirmingUpgrade: $isConfirmingUpgrade,
+                confirmUpgrade: confirmUpgrade,
                 upgradesConfirmed: upgradesConfirmed,
                 upgradeOutput: $upgradeOutput,
                 receiptToForget: $receiptToForget,
@@ -637,9 +636,18 @@ struct AppDetailView: View {
         return CommandToRun.of(
             plan.app, first: plan.uninstallation?.commandToRunFirst(moving: urls),
             leftInTheSystem: plan.uninstallation?.leftInTheSystem(moving: urls), cask: caskStillListing(after: urls),
+            folders: plan.uninstallation?.foldersHomebrewDeletes ?? [],
             brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator,
             uninstallsItself: plan.uninstallation?.uninstallsItself
         )
+    }
+
+    private func confirmUpgrade() {
+        guard let cask = library.cask(for: plan.app) else { return }
+        Task {
+            whatTheUpgradeDeletesToo = await HomebrewUpgradeWarning.whatGoesToo(with: [cask], apps: [plan.app])
+            isConfirmingUpgrade = true
+        }
     }
 
     /// What the uninstaller of the maker leaves in the system, for an app left to it, or nil for any other app.
@@ -705,7 +713,7 @@ struct AppDetailView: View {
                     shellReferences: await ShellReferences.find(naming: result.trashed.map(\.originalURL)),
                     dockIcons: dockIcons,
                     commandsLeft: commands(moving: Set(result.trashed.map(\.originalURL))).filter(\.isForAfterwards)
-                        .map { RemovalOutcome.CommandLeft(app: $0.app, command: $0.command) }
+                        .map(\.left)
                 )
                 if let state = await AppManagement.state(
                     after: result,
