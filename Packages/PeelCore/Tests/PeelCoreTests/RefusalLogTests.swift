@@ -442,6 +442,11 @@ struct RefusalLogTests {
         #expect(await RefusalLog(url: url).clear(through: service) == false)
         #expect(FileManager.default.fileExists(atPath: url.appending(path: "kept.txt").path(percentEncoded: false)))
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)).isEmpty)
+
+        let copy = try #require(DamagedFile.setAside(url))
+        #expect(await RefusalLog(url: url).holdsNothing())
+        #expect(await RefusalLog(url: url).clear(through: service))
+        #expect(FileManager.default.fileExists(atPath: copy.appending(path: "kept.txt").path(percentEncoded: false)))
     }
 
     private static let everyReason: [TrashFailure.Reason] = [

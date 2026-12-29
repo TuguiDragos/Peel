@@ -189,6 +189,7 @@ final class RemovalHistoryStore {
     private(set) var writeProblem: HistoryWriteProblem?
     /// The copies of History and of its journal a read set aside, by this process or another, while they are there.
     private(set) var setAsideCopies: [URL] = []
+    private(set) var setAsideJournals: [URL] = []
     private(set) var isRestoring = false
     var selection: RemovalBatch.ID?
     /// By record, not by path: Space and Developer move the same cache folders again and again, so one path
@@ -342,15 +343,19 @@ final class RemovalHistoryStore {
         if self.writeProblem != writeProblem { self.writeProblem = writeProblem }
         let copies = RemovalLog.setAsideCopies(of: log.url)
         if setAsideCopies != copies { setAsideCopies = copies }
+        let journals = RemovalLog.setAsideJournals(of: log.url)
+        if setAsideJournals != journals { setAsideJournals = journals }
     }
 
     /// The copies set aside that the page doesn't name already, as the problem of a read that just made one.
     var untoldSetAsideCopies: [URL] {
-        let named: URL? = switch shownProblem {
-        case .damaged(let copy)?, .journalSetAside(let copy)?: copy
-        default: nil
-        }
+        guard case .damaged(let named) = shownProblem else { return setAsideCopies }
         return setAsideCopies.filter { $0 != named }
+    }
+
+    /// The same of its journal, said once: the notice of one set aside just now holds for those before it.
+    var untoldSetAsideJournals: [URL] {
+        if case .journalSetAside = shownProblem { [] } else { setAsideJournals }
     }
 
     /// Keeps a History that cannot be read beside a new one, and records again.

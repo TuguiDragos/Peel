@@ -23,8 +23,8 @@ public enum DamagedFile {
         return destination
     }
 
-    /// The files `setAside` made of `url`, or nil when their folder can't be listed. Only regular files named exactly
-    /// as it names them count, so nothing else in the folder is taken for one.
+    /// What `setAside` made of `url`, known by the name it gives, or nil when the folder can't be listed. A folder or a
+    /// link that stood in the place of the file is renamed as it is, so a copy can be either.
     public static func copies(of url: URL) -> [URL]? {
         let folder = url.deletingLastPathComponent()
         let path = folder.path(percentEncoded: false)
@@ -37,10 +37,7 @@ public enum DamagedFile {
         return names.filter { name in
             guard name.hasPrefix(prefix), name.hasSuffix(suffix) else { return false }
             let stamp = name.dropFirst(prefix.count).dropLast(suffix.count)
-            var info = stat()
             return stamp.wholeMatch(of: /[0-9]{4,}-[0-9]{2}-[0-9]{2}-[0-9]{6}(-[0-9]+)?/) != nil
-                && lstat(folder.appending(path: name).path(percentEncoded: false), &info) == 0
-                && info.st_mode & S_IFMT == S_IFREG
         }.map { folder.appending(path: $0) }
     }
 

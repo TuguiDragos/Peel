@@ -153,6 +153,30 @@ struct RemovalHistoryStoreTests {
         #expect(history.untoldSetAsideCopies.isEmpty, "the read that set it aside says so itself")
     }
 
+    @Test func tellsOfAJournalSetAsideAsOfAJournal() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let copy = folder.appending(path: "removals-damaged-2026-11-09-231205.journal")
+        try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+
+        await history.load()
+
+        #expect(history.untoldSetAsideJournals.map(\.lastPathComponent) == [copy.lastPathComponent])
+        #expect(history.untoldSetAsideCopies.isEmpty)
+        let journal = folder.appending(path: "removals.journal")
+        try FileManager.default.createDirectory(at: journal, withIntermediateDirectories: true)
+
+        await history.load()
+
+        #expect(history.setAsideJournals.count == 2)
+        #expect(history.untoldSetAsideJournals.isEmpty, "the page said the same twice")
+    }
+
     @Test func aJournalThatCannotBeReadHoldsNothingBackOnceChecked() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

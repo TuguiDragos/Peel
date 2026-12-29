@@ -103,8 +103,13 @@ struct RemovalHistoryTests {
         _ = try directory.file("Peel/removals-notes.json", contents: Data())
         let historyCopy = try #require(DamagedFile.setAside(history))
         let journalCopy = try #require(DamagedFile.setAside(journal))
+        try FileManager.default.createSymbolicLink(at: history, withDestinationURL: historyCopy)
+        try directory.directory("Peel/removals.journal")
+        let link = try #require(DamagedFile.setAside(history))
+        let folder = try #require(DamagedFile.setAside(journal))
 
-        #expect(Set(RemovalLog.setAsideCopies(of: history)) == [historyCopy, journalCopy])
+        #expect(Set(RemovalLog.setAsideCopies(of: history)) == [historyCopy, link])
+        #expect(Set(RemovalLog.setAsideJournals(of: history)) == [journalCopy, folder])
     }
 
     /// Every installed copy of Peel keeps its History at this path. Moving it would leave every existing record

@@ -289,6 +289,9 @@ struct HistoryCommand: AsyncParsableCommand {
         for copy in RemovalLog.setAsideCopies(of: log.url) where copy != named {
             Output.note("Peel kept a copy of History it couldn't read as \(Output.path(copy)).")
         }
+        for journal in RemovalLog.setAsideJournals(of: log.url) where journal != named {
+            Output.note(RemovalLogProblem.journalSetAside(journal).summary)
+        }
     }
 
     static func rows(for batches: [Batch]) -> [[String]] {

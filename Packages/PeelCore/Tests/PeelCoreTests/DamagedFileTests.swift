@@ -31,11 +31,11 @@ struct DamagedFileTests {
         try directory.file("Peel/refusals-damaged-by-hand.json")
         try directory.file("Peel/removals-damaged-2026-10-01-090000.json")
         try directory.file("Peel/refusals-damaged-2026-10-01-090000.json.bak")
-        try directory.directory("Peel/refusals-damaged-2026-10-02-090000.json")
+        let folder = try directory.directory("Peel/refusals-damaged-2026-10-02-090000.json")
 
         let copies = try #require(DamagedFile.copies(of: directory.url.appending(path: "Peel/refusals.json")))
 
-        #expect(Set(copies.map(\.lastPathComponent)) == [made.lastPathComponent, again.lastPathComponent])
+        #expect(Set(copies.map(\.lastPathComponent)) == Set([made, again, folder].map(\.lastPathComponent)))
         #expect(copies.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Peel" })
         #expect(DamagedFile.copies(of: directory.url.appending(path: "Missing/refusals.json")) == [])
     }

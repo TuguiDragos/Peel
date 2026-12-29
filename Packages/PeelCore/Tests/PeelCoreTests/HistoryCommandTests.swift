@@ -626,10 +626,13 @@ struct HistoryCommandTests {
         let logs = logs(in: directory)
         _ = try directory.file("Peel/removals.json", contents: Data("[]".utf8))
         let copy = try directory.file("Peel/removals-damaged-2026-11-09-231205.json", contents: Data("{".utf8))
+        let journal = try directory.directory("Peel/removals-damaged-2026-11-09-231206.journal")
 
         let notes = try await noted(["history"], from: logs)
 
         #expect(notes.contains("Peel kept a copy of History it couldn't read as \(Output.path(copy))."))
+        #expect(notes.contains("a removal under way, so it kept it as \(Output.path(journal))."))
+        #expect(!notes.contains("History it couldn't read as \(Output.path(journal))"))
     }
 
     @Test func refusesAnIdentifierThatNamesNothing() async throws {

@@ -195,7 +195,14 @@ public actor RefusalLog {
     /// Whether nothing is left to forget: no refusal written down, no file that can't be read, and no copy set aside.
     public func holdsNothing() async -> Bool {
         await afterAnyClear()
-        return FileLock.whileReading(beside: url) { current() == [] && DamagedFile.copies(of: url) == [] }
+        return FileLock.whileReading(beside: url) { current() == [] && copies == [] }
+    }
+
+    private var copies: [URL]? { DamagedFile.copies(of: url)?.filter(Self.isAFile) }
+
+    private static func isAFile(_ url: URL) -> Bool {
+        var info = stat()
+        return lstat(url.path(percentEncoded: false), &info) == 0 && info.st_mode & S_IFMT == S_IFREG
     }
 
     /// Moves the file and the copies set aside to the Trash, so every refusal is forgotten and can still be taken back
@@ -216,12 +223,9 @@ public actor RefusalLog {
 
     private func movingToTheTrash(through service: TrashService) async -> Bool {
         await FileLock.whileHeld(beside: url, waitingFor: {
-            guard var files = DamagedFile.copies(of: url) else { return false }
+            guard var files = copies else { return false }
             if !url.isMissing {
-                var info = stat()
-                guard lstat(url.path(percentEncoded: false), &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
-                    return false
-                }
+                guard Self.isAFile(url) else { return false }
                 files.insert(url, at: 0)
             }
             guard !files.isEmpty else { return true }

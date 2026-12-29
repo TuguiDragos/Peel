@@ -539,6 +539,9 @@ Every change is below, in detail.
 
 - Peel no longer quits as History opens when an entry about Homebrew is in its file twice, as another program may
   write it. The entry is listed once.
+- When Peel kept aside its record of a removal under way, which it could not read, History and `peel history` go on
+  saying that a removal may be missing. Later they called that file a copy of History, and said that History had started
+  again. They now also name a folder or a link that Peel found in the place of its file.
 - In Not Moved, every item that is still there has Show in Finder on its row. It was missing at times.
 - Forgetting one item on a disk that is not connected says that History stops listing it, where it spoke of several.
 - When the helper moved an item after Peel stopped waiting for its answer, Not Moved no longer counts it once History

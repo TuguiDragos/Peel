@@ -40,7 +40,7 @@ struct HistoryList: View {
     private var hasNotices: Bool {
         history.shownProblem != nil || history.refusalProblem != nil || history.homebrewDeletionProblem != nil
             || history.untoldNoLongerListed != nil || history.untoldRefusalsNoLongerListed != nil
-            || !history.untoldSetAsideCopies.isEmpty
+            || !history.untoldSetAsideCopies.isEmpty || !history.untoldSetAsideJournals.isEmpty
     }
 
     /// Whether a section shows its heading, read from what History holds and never from what a search leaves: a new
@@ -155,7 +155,6 @@ struct HistoryList: View {
                     HomebrewDeletionProblemNotice(problem: problem)
                         .transition(.opacity)
                 }
-                // Said once: the page has said it when it goes away.
                 let copies = history.untoldSetAsideCopies
                 if !copies.isEmpty {
                     Notice(
@@ -167,6 +166,12 @@ struct HistoryList: View {
                     }
                     .transition(.opacity)
                 }
+                let journals = history.untoldSetAsideJournals
+                if !journals.isEmpty {
+                    JournalSetAsideNotice(copies: journals, isANote: true)
+                        .transition(.opacity)
+                }
+                // Said once: the page has said it when it goes away.
                 if let count = history.untoldNoLongerListed {
                     Notice(
                         title: Text("History no longer lists ^[\(count) older removal](inflect: true)"),
@@ -193,6 +198,7 @@ struct HistoryList: View {
             .motion(.settle, .movement, value: history.homebrewDeletionProblem != nil)
             .motion(.settle, .movement, value: history.untoldNoLongerListed != nil)
             .motion(.settle, .movement, value: history.untoldSetAsideCopies.isEmpty)
+            .motion(.settle, .movement, value: history.untoldSetAsideJournals.isEmpty)
         }
         .navigationTitle(Text(Tool.history.title))
         // Every tool has a button in the toolbar, so the window keeps one height from page to page.
@@ -391,14 +397,22 @@ private struct HistoryProblemNotice: View {
                 detail: Text(verbatim: why.said(after: String(localized: "What you put back or forgot may still be listed here, because the record couldn’t be saved."), about: history.historyFile))
             ) { EmptyView() }
         case .journalSetAside(let setAside):
-            Notice(
-                title: Text(HistoryList.journalSetAside),
-                detail: Text(HistoryList.journalSetAsideNote)
-            ) {
-                Button("Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([setAside])
-                }
-            }
+            JournalSetAsideNotice(copies: [setAside])
+        }
+    }
+}
+
+private struct JournalSetAsideNotice: View {
+    let copies: [URL]
+    var isANote = false
+
+    var body: some View {
+        Notice(
+            title: Text(HistoryList.journalSetAside),
+            detail: Text(HistoryList.journalSetAsideNote),
+            kind: isANote ? .note : .problem
+        ) {
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(copies) }
         }
     }
 }

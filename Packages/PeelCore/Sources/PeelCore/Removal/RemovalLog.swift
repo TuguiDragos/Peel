@@ -164,11 +164,13 @@ public actor RemovalLog {
         url.isMissing ? nil : BoundedRead.whyUnreadable(url, maximum: maximumBytes)
     }
 
-    /// The copies of History and of its journal that a read set aside as `DamagedFile` names them, whoever made them,
-    /// oldest first.
+    /// The copies of History a read set aside, whichever process did, oldest first.
     public static func setAsideCopies(of history: URL) -> [URL] {
-        [history, RemovalJournal(beside: history).url].flatMap { DamagedFile.copies(of: $0) ?? [] }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        (DamagedFile.copies(of: history) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    public static func setAsideJournals(of history: URL) -> [URL] {
+        setAsideCopies(of: RemovalJournal(beside: history).url)
     }
 
     /// Why a removal couldn't be recorded in History at `url` now, or nil when it could: the folder it is written
