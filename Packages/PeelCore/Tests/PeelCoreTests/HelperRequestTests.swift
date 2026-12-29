@@ -27,6 +27,25 @@ struct HelperRequestTests {
         #expect(asked == 0)
     }
 
+    /// Peel calls every helper that answers its own number, so a method that changes here raises the number too.
+    @Test func theNumberOfTheProtocolStandsForTheseMethods() {
+        var count: UInt32 = 0
+        let methods = protocol_copyMethodDescriptionList((any PeelHelperProtocol).self, true, true, &count)
+        defer { free(methods) }
+        let names = UnsafeBufferPointer(start: methods, count: Int(count)).compactMap(\.name).map(NSStringFromSelector)
+
+        #expect(HelperIdentity.protocolVersion >= 32)
+        #expect(Set(names) == [
+            "protocolVersionWithReply:",
+            "moveItemsToTrashWithVersion:sentAt:approval:atPaths:withReply:",
+            "runDaemonCommandWithVersion:sentAt:approval:command:label:withReply:",
+            "restoreItemsWithVersion:sentAt:approval:fromTrashPaths:toPaths:withReply:",
+            "moveLedgerToTrashWithVersion:sentAt:withReply:",
+            "makeTrashWithVersion:sentAt:approval:withReply:",
+            "teamsOfDaemonProgramsWithVersion:labels:withReply:",
+        ])
+    }
+
     @Test func refusesTooManyItemsBeforeAskingWhoIsCalling() {
         var asked = 0
         #expect(throws: HelperRefusal.tooManyItems) {
