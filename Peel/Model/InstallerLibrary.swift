@@ -143,8 +143,7 @@ extension InstallerLibrary: CarriesSelection {
         }
     }
 
-    /// An app a selected update is for, while it runs: it may install the update when it quits, and would download it
-    /// again.
+    /// An app that runs and may still install a selected update when it quits, and would download it again.
     func appToQuit(for part: CarriedSelection.Part) -> String? {
         guard let kind = InstallerItem.Kind(rawValue: part.page.scope) else { return nil }
         return selected(in: kind).filter { part.sizes.keys.contains($0.url) }.compactMap(\.updatesApp).first { app in
@@ -195,7 +194,7 @@ nonisolated extension InstallerItem.Kind {
         case .firmware: "Firmware for restoring an iPhone, an iPad, or a Mac, downloaded again when a device needs it."
         case .deviceBackup: "Almost all the data and settings of a device, backed up to this Mac. Peel shows what is here and never touches it."
         case .incompleteDownload: "Downloads that never finished, still named .crdownload, .part, or .download."
-        case .updateDownload: "Updates an app downloaded and keeps until it installs them. If one is gone, the app downloads it again."
+        case .updateDownload: "Updates your apps downloaded. Some apps keep their last update even after they install it, so that the next one downloads only what changed. Without it, the next update is a full download."
         }
     }
 

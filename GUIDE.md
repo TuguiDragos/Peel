@@ -298,11 +298,14 @@ it looks in Desktop, Documents, Downloads, Pictures, Movies, and Music.
 ### Installers and Backups
 
 Installers and Backups lists disk images and packages, macOS installers, device firmware, downloads never finished,
-and updates that apps downloaded and are keeping until they install them. It looks in Downloads, Desktop,
-Documents, Public, and Shared, and in the folders directly inside them.
+and updates your apps downloaded. It looks in Downloads, Desktop, Documents, Public, and Shared, and in the folders
+directly inside them.
 
 - **Select Recommended takes only what you can download again.** A disk image can also be one you made to keep files
   in, so look before you select it.
+- **A downloaded update says its version,** and whether the app already installed it, when Peel can read that from the
+  update. Some apps keep their last update even after they install it, so that the next one downloads only what changed.
+  If you move it, nothing breaks: the next update is a full download.
 - **Your iPhone and iPad backups** are listed with their size once Peel has Full Disk Access, and never moved. You
   delete one in System Settings, which their page opens.
 - **An installer, download, or update smaller than 20 MB is not listed.**

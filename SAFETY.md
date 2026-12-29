@@ -1452,10 +1452,11 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
   - a macOS installer
   - device firmware
   - a download a browser never finished, once it has not changed for a day
-  - an update whose app is closed
+  - an update the app has already installed, or one older than the app you have
+  - an update Peel cannot compare with the app, once the app is closed
 - **What Select Recommended passes by,** with the reason on the row:
   - an installer package an app keeps in Application Support, which the app may still need
-  - an update whose app is running, which may install it when the app quits
+  - an update the app has not installed yet, which it would download again, or may install when it quits
   - a `.part` file no browser left, which a torrent client or another program that resumes downloads may still
     finish
   - an encrypted disk image

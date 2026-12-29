@@ -13,7 +13,8 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
         case deviceBackup
         /// A download a browser never finished, still under the name it writes to until the end.
         case incompleteDownload
-        /// An update an app downloaded with Sparkle, Squirrel, or electron-updater, kept until it is installed.
+        /// An update an app downloaded with Sparkle, Squirrel, electron-updater, or Velopack, which some keep after
+        /// they install it.
         case updateDownload
     }
 
@@ -39,7 +40,9 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
     public var syncedBy: SyncKeeper? = nil
     /// The programs that hold it open, when it is held back as `openInAProgram`.
     public var openBy: [String] = []
-    /// The app a downloaded update is for, which has to quit before the update moves from under it.
+    /// What a downloaded update holds, as far as it tells, when the app it is for is known.
+    public var update: Update? = nil
+    /// The app a downloaded update is for, which has to quit before an update it may still install moves from under it.
     public var updatesApp: UpdatedApp? = nil
     /// What the item takes on disk, when moving it frees less than that: another file shares its storage, as a copy
     /// made on the same disk does.
@@ -47,6 +50,20 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
     /// The home folder, or the disk's root, it sits below with no link on the way, so a link put there since the scan
     /// stops the move.
     public var foundBelow: URL? = nil
+
+    public struct Update: Sendable, Hashable {
+        public enum Standing: Sendable {
+            case installed, notInstalledYet, older
+        }
+
+        public let app: String
+        public let version: String?
+        public let standing: Standing?
+
+        public init(app: String, version: String? = nil, standing: Standing? = nil) {
+            (self.app, self.version, self.standing) = (app, version, standing)
+        }
+    }
 
     public struct UpdatedApp: Sendable, Hashable {
         public let identifier: String
@@ -74,8 +91,6 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
         /// A name a backup gives for its device or system, such as "iPhone" or "iOS 17.2", shown as is.
         case name(String)
         case encrypted
-        /// The installed app that downloaded an update, which it keeps until it installs it.
-        case downloadedBy(String)
         /// A restore image in VirtualBuddy's library that none of its machines was installed from.
         case unusedByAnyVirtualMachine
     }
@@ -93,16 +108,16 @@ extension InstallerItem {
         return item
     }
 
-    /// Whether `query` matches what the row shows: the name, the app it is for, and its notes, such as the app that
-    /// downloaded an update, whose own name is the updater's.
+    /// Whether `query` matches what the row shows: the name, the app it is for, its notes, and what an update holds.
     public func matches(_ query: String) -> Bool {
         guard !query.isEmpty else { return true }
-        let shown = [name, installedApp].compactMap(\.self) + notes.compactMap { note -> String? in
-            switch note {
-            case .version(let text), .name(let text), .downloadedBy(let text): text
-            case .encrypted, .unusedByAnyVirtualMachine: nil
+        let shown = [name, installedApp, update?.app, update?.version].compactMap(\.self)
+            + notes.compactMap { note -> String? in
+                switch note {
+                case .version(let text), .name(let text): text
+                case .encrypted, .unusedByAnyVirtualMachine: nil
+                }
             }
-        }
         return shown.contains { SearchText.matches($0, query) }
     }
 }
@@ -735,26 +750,30 @@ public enum Installers {
         let updaters = Dictionary(
             installedApps.compactMap { app in app.updaterFolder.map { ($0.lowercased(), app) } }
         ) { first, _ in first }
-        var found: [(url: URL, identifier: String?, app: InstalledApp?)] = []
+        var found: [UpdateFolder] = []
         // A folder an installed app's settings name, or one named as electron-builder names them all.
         let addIfElectronUpdaters = { (url: URL) in
             let name = url.lastPathComponent.lowercased()
             let app = updaters[name]
             guard app != nil || name.hasSuffix("-updater"), ElectronUpdater.holdsADownload(url) else { return }
-            found.append((url, app?.bundleIdentifier, app))
+            found.append(UpdateFolder(url: url, updater: .electronUpdater, identifier: app?.bundleIdentifier, app: app))
         }
         for url in await entries(of: caches) where url.isRealFolder {
             let name = url.lastPathComponent
             guard !developers.contains("library/caches/" + name.lowercased()) else { continue }
             if name.hasSuffix(Squirrel.folderSuffix) {
                 let identifier = String(name.dropLast(Squirrel.folderSuffix.count))
-                found.append((url, identifier, installed(identifier)))
+                found.append(
+                    UpdateFolder(url: url, updater: .squirrel, identifier: identifier, app: installed(identifier))
+                )
             }
             let sparkle = url.appending(path: "org.sparkle-project.Sparkle", directoryHint: .isDirectory)
             let identifier = name.removingSuffix(".sparkle")
             // Peel's own update is Peel's to install, when the person chooses Install Update.
             if sparkle.isRealFolder, !Identifier.isPeels(identifier) {
-                found.append((sparkle, identifier, installed(identifier)))
+                found.append(
+                    UpdateFolder(url: sparkle, updater: .sparkle, identifier: identifier, app: installed(identifier))
+                )
             }
             addIfElectronUpdaters(url)
         }
@@ -764,7 +783,7 @@ public enum Installers {
         for url in await entries(of: home.appending(path: Velopack.place, directoryHint: .isDirectory))
         where url.isRealFolder && Velopack.holdsAnUpdate(url) {
             let app = velopacks[url.lastPathComponent.lowercased()]
-            found.append((url, app?.bundleIdentifier, app))
+            found.append(UpdateFolder(url: url, updater: .velopack, identifier: app?.bundleIdentifier, app: app))
         }
         let former = home.appending(path: ElectronUpdater.formerPlace, directoryHint: .isDirectory)
         for url in await entries(of: former) where url.isRealFolder {
@@ -774,38 +793,53 @@ public enum Installers {
             addIfElectronUpdaters(url)
         }
         let place = Folder(url: caches, isSharedWithEveryone: false)
-        let elsewhere = found.contains { $0.identifier == nil } ? electronAppsRunning(openFiles) : [:]
+        let elsewhere = found.contains { $0.identifier == nil } ? appsRunning(openFiles) : [:]
         var items: [InstallerItem] = []
-        for (url, identifier, app) in found {
+        for var folder in found {
             guard !Task.isCancelled else { return items }
-            guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
-            // An excluded app's update stays with the app, whatever the updater named its folder.
-            let isAnExcludedApps = app.map(exclusions.excludes)
-                ?? identifier.map(exclusions.excludes(bundleIdentifier:))
-            guard isAnExcludedApps != true else { continue }
-            let (size, taken, seen, _) = await measured(url, by: measure)
+            guard !exclusions.excludes(folder.url), !exclusions.holds(folder.url), !folder.isAnExcludedApps(exclusions)
+            else { continue }
+            let (size, taken, seen, _) = await measured(folder.url, by: measure)
             guard isWorthARow(taken, minimumSize) else { continue }
-            let isElectrons = url.lastPathComponent.lowercased().hasSuffix("-updater")
-            let fromElsewhere = identifier == nil && isElectrons ? elsewhere[url.lastPathComponent.lowercased()] : nil
-            let running = identifier.map(NSRunningApplication.runningApplications(withBundleIdentifier:)) ?? []
-            let name = app?.name ?? fromElsewhere?.name ?? running.first.flatMap {
+            let update = DownloadedUpdate.newest(in: folder.url, keptBy: folder.updater)
+            let fromElsewhere = folder.identifier == nil ? elsewhere[folder.key] : nil
+            if folder.identifier == nil {
+                // A folder no app names may still hold the update of one.
+                let inside = folder.updater == .electronUpdater ? update?.app : nil
+                folder.identifier = fromElsewhere?.identifier ?? inside
+                folder.app = folder.identifier.flatMap(installed)
+                guard !folder.isAnExcludedApps(exclusions) else { continue }
+            }
+            let running = folder.identifier.map(NSRunningApplication.runningApplications(withBundleIdentifier:)) ?? []
+            let listed = installedApps.filter { folder.identifier != nil && $0.bundleIdentifier == folder.identifier }
+            let copies = (listed.map(\.url) + running.map(\.bundleURL) + [fromElsewhere?.url]).compactMap(\.self)
+            let isItsOwn = update?.app?.lowercased() == folder.nameOfItsApp?.lowercased()
+            let standing = isItsOwn ? update?.standing(beside: copies, keptBy: folder.updater) : nil
+            // No app installs when it quits what it has installed already, or what is older.
+            let mayStillBeInstalled = standing == nil || standing == .notInstalledYet
+            let isRunning = !running.isEmpty || fromElsewhere != nil
+            let name = folder.app?.name ?? fromElsewhere?.name ?? running.first.flatMap {
                 AppInspector.name(ofRunningAppAt: $0.bundleURL, calledByItself: $0.localizedName)
             }
             items.append(InstallerItem(
-                url: url,
+                url: folder.url,
                 kind: .updateDownload,
-                name: url.lastPathComponent,
+                name: folder.url.lastPathComponent,
                 size: size,
-                date: (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+                date: (try? folder.url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                 installedApp: nil,
                 isReadOnly: false,
-                notes: (app?.name ?? fromElsewhere?.name).map { [.downloadedBy($0)] } ?? [],
-                requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url),
+                notes: [],
+                requiresPrivileges: FileAccess.requiresPrivilegesToRemove(folder.url),
                 heldBack: heldBack(
-                    url, seen: seen, in: place, syncKeeper: syncKeeper, openFiles: openFiles
+                    folder.url, seen: seen, in: place, syncKeeper: syncKeeper, openFiles: openFiles
                 )
-                    ?? (!running.isEmpty || fromElsewhere != nil ? .appIsRunning : nil),
-                updatesApp: (identifier ?? fromElsewhere?.identifier).flatMap { identifier in
+                    ?? (isRunning && mayStillBeInstalled ? .appIsRunning : nil)
+                    ?? (standing == .notInstalledYet ? .notInstalledYet : nil),
+                update: (name ?? update?.name).map {
+                    InstallerItem.Update(app: $0, version: isItsOwn ? update?.version.text : nil, standing: standing)
+                },
+                updatesApp: !mayStillBeInstalled ? nil : folder.identifier.flatMap { identifier in
                     name.map { InstallerItem.UpdatedApp(identifier: identifier, name: $0) }
                 }
             ).taking(taken))
@@ -813,18 +847,42 @@ public enum Installers {
         return items
     }
 
-    /// The Electron apps running now, listed or not, by the folder each names for its updates in `app-update.yml`.
-    private static func electronAppsRunning(
-        _ openFiles: OpenFiles
-    ) -> [String: (identifier: String?, name: String)] {
-        var apps: [String: (identifier: String?, name: String)] = [:]
+    /// A folder an app's updater keeps, and the app, when its name or an installed app tells it.
+    private struct UpdateFolder {
+        let url: URL
+        let updater: DownloadedUpdate.Updater
+        var identifier: String?
+        var app: InstalledApp?
+
+        var key: String { Self.key(url.lastPathComponent, updater) }
+
+        /// What the update inside calls its app: Velopack's id, else the bundle identifier.
+        var nameOfItsApp: String? { updater == .velopack ? url.lastPathComponent : identifier }
+
+        static func key(_ name: String, _ updater: DownloadedUpdate.Updater) -> String {
+            (updater == .velopack ? "velopack/" : "") + name.lowercased()
+        }
+
+        /// An excluded app's update stays with the app, whatever the updater named its folder.
+        func isAnExcludedApps(_ exclusions: Exclusions) -> Bool {
+            app.map(exclusions.excludes) ?? identifier.map(exclusions.excludes(bundleIdentifier:)) ?? false
+        }
+    }
+
+    /// The apps running now, listed or not, by the folder each names for its updates: electron-updater's in
+    /// `app-update.yml`, and Velopack's, its id.
+    private static func appsRunning(_ openFiles: OpenFiles) -> [String: (identifier: String?, name: String, url: URL)] {
+        var apps: [String: (identifier: String?, name: String, url: URL)] = [:]
         for app in openFiles.runningApps() {
             let contents = app.appending(path: "Contents", directoryHint: .isDirectory)
-            guard let folder = ElectronUpdater.configuration(in: contents)
+            let electron = ElectronUpdater.configuration(in: contents)
                 .flatMap(ElectronUpdater.downloadsFolder(fromConfiguration:))
-            else { continue }
+                .map { UpdateFolder.key($0, .electronUpdater) }
+            guard let key = electron ?? Velopack.id(in: contents).map({ UpdateFolder.key($0, .velopack) }) else {
+                continue
+            }
             let identifier = AppInspector.stated(AppInspector.infoDictionary(in: contents)?["CFBundleIdentifier"])
-            apps[folder.lowercased()] = (identifier, app.deletingPathExtension().lastPathComponent)
+            apps[key] = (identifier, app.deletingPathExtension().lastPathComponent, app)
         }
         return apps
     }

@@ -46,6 +46,7 @@ struct InstallerDetailView: View {
                             url: item.url,
                             name: shown?.name,
                             folder: shown?.folder,
+                            contents: item.update?.words,
                             icon: .file(item.url),
                             detail: detail(for: item),
                             kind: Self.day(of: item, showsDays: showsDays),
@@ -191,8 +192,19 @@ extension InstallerItem.Note {
         case .version(let version): "Version \(version)"
         case .name(let name): "\(name)"
         case .encrypted: "Encrypted"
-        case .downloadedBy(let app): "An update \(app) downloaded"
         case .unusedByAnyVirtualMachine: "Not used by any virtual machine"
+        }
+    }
+}
+
+extension InstallerItem.Update {
+    var words: String {
+        guard let version else { return String(localized: "An update \(app) downloaded") }
+        return switch standing {
+        case .installed: String(localized: "\(app) \(version), already installed")
+        case .notInstalledYet: String(localized: "\(app) \(version), not installed yet")
+        case .older: String(localized: "\(app) \(version), older than the one installed")
+        case nil: "\(app) \(version)"
         }
     }
 }

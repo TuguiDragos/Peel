@@ -141,11 +141,12 @@ struct InstallersTests {
                 installedApp: app, isReadOnly: false, notes: notes
             )
         }
-        let update = item("org.sparkle-project.Sparkle", kind: .updateDownload, notes: [.downloadedBy("Firefox")])
+        var update = item("org.sparkle-project.Sparkle", kind: .updateDownload)
+        update.update = InstallerItem.Update(app: "Firefox", version: "152.0.1")
         let installer = item("Setup.dmg", kind: .appInstaller, for: "Slack")
         let backup = item("00008030-001", kind: .deviceBackup, notes: [.name("Ana’s iPhone"), .encrypted])
 
-        #expect(update.matches("firefox"))
+        #expect(update.matches("firefox") && update.matches("152.0"))
         #expect(installer.matches("slack") && installer.matches("setup"))
         #expect(backup.matches("ana’s"))
         #expect(!update.matches("slack") && !installer.matches("firefox"))
@@ -1037,8 +1038,8 @@ struct InstallersTests {
             "org.example.studio.ShipIt", "org.sparkle-project.Sparkle", "com.apple.finder.ShipIt",
         ])
         #expect(items["org.example.studio.ShipIt"]?.installedApp == .some(nil))
-        #expect(items["org.example.studio.ShipIt"]?.notes == [.downloadedBy("Studio")])
-        #expect(items["org.sparkle-project.Sparkle"]?.notes == [.downloadedBy("Notes")])
+        #expect(items["org.example.studio.ShipIt"]?.update == InstallerItem.Update(app: "Studio"))
+        #expect(items["org.sparkle-project.Sparkle"]?.update == InstallerItem.Update(app: "Notes"))
         #expect(items["org.example.studio.ShipIt"]?.heldBack == .some(nil))
         #expect(items["com.apple.finder.ShipIt"]?.heldBack == .appIsRunning)
     }
@@ -1109,10 +1110,166 @@ struct InstallersTests {
 
         let updates = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
         #expect(updates["chat-updater"]?.heldBack == .appIsRunning)
-        #expect(updates["chat-updater"]?.notes == [.downloadedBy("Chat")])
+        #expect(updates["chat-updater"]?.update == InstallerItem.Update(app: "Chat"))
         #expect(updates["chat-updater"]?.updatesApp?.identifier == "org.example.chat")
         #expect(updates["other-updater"]?.heldBack == nil)
         #expect(updates["other-updater"]?.updatesApp == nil)
+    }
+
+    @Test func aVelopackAppRunningFromElsewhereKeepsItsUpdate() async throws {
+        let directory = try TemporaryDirectory()
+        for id in ["TideTables", "Other"] {
+            try directory.file("Library/Caches/velopack/\(id)/packages/\(id)-2.0-full.nupkg", bytes: 400_000)
+        }
+        try directory.file(
+            "Elsewhere/Tide.app/Contents/Resources/sq.version",
+            contents: Data("<package><metadata><id>TideTables</id><version>1.0</version></metadata></package>".utf8)
+        )
+        try bundle("Tide", "org.example.tide", "1.0", in: "Elsewhere", of: directory)
+        let process = try directory.runningProgram("Elsewhere/Tide.app/Contents/MacOS/Tide")
+        defer { process.terminate() }
+        // Beside the program only once it is signed, since a bundle with an unsigned program inside takes no signature.
+        try directory.file("Elsewhere/Tide.app/Contents/MacOS/UpdateMac")
+        try directory.directory("Applications")
+
+        let scan = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, exclusions: .none, minimumSize: 100_000,
+            measure: LeftoverScanner.walk, openFiles: OpenFiles(excluding: nil)
+        )
+
+        let updates = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
+        #expect(updates["TideTables"]?.heldBack == .appIsRunning)
+        #expect(updates["TideTables"]?.update == InstallerItem.Update(app: "Tide"))
+        #expect(updates["TideTables"]?.updatesApp?.identifier == "org.example.tide")
+        #expect(updates["Other"]?.heldBack == .some(nil) && updates["Other"]?.update == nil)
+    }
+
+    /// Packs an app at `version`, padded past the size a row takes, as the update an updater downloaded.
+    private func packUpdate(
+        _ name: String, _ identifier: String, _ version: String, build: String? = nil, as archive: String,
+        in directory: borrowing TemporaryDirectory
+    ) throws {
+        let build = try bundle(
+            name, identifier, version, build: build, in: "Build-\(UUID().uuidString)", of: directory
+        ).deletingLastPathComponent()
+        try randomData(count: 400_000).write(to: build.appending(path: "\(name).app/Contents/Resources.bin"))
+        let target = directory.url.appending(path: archive)
+        try FileManager.default.createDirectory(
+            at: target.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try run("/usr/bin/zip", ["-qr", target.path(percentEncoded: false), "\(name).app"], in: build)
+    }
+
+    @discardableResult
+    private func bundle(
+        _ name: String, _ identifier: String, _ version: String, build: String? = nil, in folder: String,
+        of directory: borrowing TemporaryDirectory
+    ) throws -> URL {
+        var info = ["CFBundleIdentifier": identifier, "CFBundleShortVersionString": version]
+        info["CFBundleVersion"] = build
+        try directory.file(
+            "\(folder)/\(name).app/Contents/Info.plist",
+            contents: try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        )
+        return directory.url.appending(path: "\(folder)/\(name).app", directoryHint: .isDirectory)
+    }
+
+    @Test func saysWhichVersionADownloadedUpdateHoldsAndRecommendsOnlyOneTheAppIsPast() async throws {
+        let directory = try TemporaryDirectory()
+        var installed: [InstalledApp] = []
+        for (name, version, download) in [
+            ("Notes", "1.2", "1.2"), ("Studio", "1.2", "1.10"), ("Tide", "2.0", "1.9"), ("Chat", "3.0", nil),
+        ] as [(String, String, String?)] {
+            let identifier = "org.example.\(name.lowercased())", folder = "\(name.lowercased())-updater"
+            installed.append(InstalledApp(
+                url: try bundle(name, identifier, version, in: "Applications", of: directory),
+                bundleIdentifier: identifier, name: name, version: "0", updaterFolder: folder
+            ))
+            if let download {
+                try packUpdate(name, identifier, download, as: "Library/Caches/\(folder)/update.zip", in: directory)
+            } else {
+                try directory.file("Library/Caches/\(folder)/update.zip", bytes: 400_000)
+            }
+        }
+        // The update of another app, in the folder that Chat names.
+        try packUpdate(
+            "Other", "org.example.other", "3.1", as: "Library/Caches/chat-updater/pending/Other.zip", in: directory
+        )
+        try directory.file(
+            "Library/Caches/chat-updater/pending/update-info.json", contents: Data(#"{"fileName":"Other.zip"}"#.utf8)
+        )
+
+        let scan = await Installers.scan(
+            installedApps: installed, home: directory.url, root: directory.url, exclusions: .none,
+            minimumSize: 100_000, measure: LeftoverScanner.walk, openFiles: OpenFiles(excluding: nil)
+        )
+
+        let updates = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
+        #expect(updates.mapValues(\.update) == [
+            "notes-updater": InstallerItem.Update(app: "Notes", version: "1.2", standing: .installed),
+            "studio-updater": InstallerItem.Update(app: "Studio", version: "1.10", standing: .notInstalledYet),
+            "tide-updater": InstallerItem.Update(app: "Tide", version: "1.9", standing: .older),
+            "chat-updater": InstallerItem.Update(app: "Chat"),
+        ])
+        #expect(updates.mapValues(\.heldBack) == [
+            "notes-updater": nil, "studio-updater": .notInstalledYet, "tide-updater": nil, "chat-updater": nil,
+        ])
+        #expect(updates.filter { $0.value.updatesApp != nil }.keys.sorted() == ["chat-updater", "studio-updater"])
+    }
+
+    /// Finder always runs, so it stands for an app that runs from a place Peel does not list.
+    @Test func aRunningAppKeepsOnlyAnUpdateItMayStillInstall() async throws {
+        let directory = try TemporaryDirectory()
+        let finder = try #require(AppInspector.infoDictionary(
+            in: URL(filePath: "/System/Library/CoreServices/Finder.app/Contents", directoryHint: .isDirectory)
+        ))
+        let version = try #require(finder["CFBundleShortVersionString"] as? String)
+        for (folder, download) in [("same-updater", version), ("next-updater", "\(version).1")] {
+            try packUpdate(
+                "Finder", "com.apple.finder", download, build: finder["CFBundleVersion"] as? String,
+                as: "Library/Caches/\(folder)/update.zip", in: directory
+            )
+        }
+        try directory.directory("Applications")
+
+        let scan = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, exclusions: .none, minimumSize: 100_000,
+            measure: LeftoverScanner.walk, openFiles: OpenFiles(excluding: nil)
+        )
+
+        let updates = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
+        #expect(updates["same-updater"]?.update?.standing == .installed)
+        #expect(updates["same-updater"]?.heldBack == .some(nil) && updates["same-updater"]?.updatesApp == nil)
+        #expect(updates["next-updater"]?.update?.standing == .notInstalledYet)
+        #expect(updates["next-updater"]?.heldBack == .appIsRunning && updates["next-updater"]?.updatesApp != nil)
+    }
+
+    @Test func knowsByWhatIsInTheArchiveTheAppOfAFolderNoAppNames() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["Notes", "Chat", "Gone"] {
+            try packUpdate(
+                name, "org.example.\(name.lowercased())", "2.0",
+                as: "Library/Caches/old-\(name.lowercased())-updater/update.zip", in: directory
+            )
+        }
+        let installed = try ["Notes", "Chat"].map { name in
+            InstalledApp(
+                url: try bundle(name, "org.example.\(name.lowercased())", "2.0", in: "Applications", of: directory),
+                bundleIdentifier: "org.example.\(name.lowercased())", name: name
+            )
+        }
+
+        let scan = await Installers.scan(
+            installedApps: installed, home: directory.url, root: directory.url,
+            exclusions: Exclusions(bundleIdentifiers: ["org.example.chat"]), minimumSize: 100_000,
+            measure: LeftoverScanner.walk, openFiles: OpenFiles(excluding: nil)
+        )
+
+        let updates = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0.update) })
+        #expect(updates == [
+            "old-notes-updater": InstallerItem.Update(app: "Notes", version: "2.0", standing: .installed),
+            "old-gone-updater": InstallerItem.Update(app: "Gone", version: "2.0"),
+        ])
     }
 
     @Test func aKindShowsWhatCanMoveAndABackupWhatIsThere() {
@@ -1157,10 +1314,10 @@ struct InstallersTests {
 
         let items = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
         #expect(Set(items.keys) == ["notes-updater", "studio-updater", "finder-updater", "gone-updater", "tide"])
-        #expect(items["notes-updater"]?.notes == [.downloadedBy("Notes")])
-        #expect(items["studio-updater"]?.notes == [.downloadedBy("Studio")])
-        #expect(items["tide"]?.notes == [.downloadedBy("Tide")])
-        #expect(items["gone-updater"]?.notes == [])
+        #expect(items["notes-updater"]?.update == InstallerItem.Update(app: "Notes"))
+        #expect(items["studio-updater"]?.update == InstallerItem.Update(app: "Studio"))
+        #expect(items["tide"]?.update == InstallerItem.Update(app: "Tide"))
+        #expect(items["gone-updater"]?.update == nil)
         #expect(items.values.allSatisfy { $0.installedApp == nil })
         #expect(items["notes-updater"]?.heldBack == .some(nil))
         #expect(items["finder-updater"]?.heldBack == .appIsRunning)
@@ -1184,9 +1341,9 @@ struct InstallersTests {
 
         let items = Dictionary(uniqueKeysWithValues: scan.items(in: .updateDownload).map { ($0.name, $0) })
         #expect(Set(items.keys) == ["TidewaterStudio", "GoneApp"])
-        #expect(items["TidewaterStudio"]?.notes == [.downloadedBy("Tidewater Studio")])
+        #expect(items["TidewaterStudio"]?.update == InstallerItem.Update(app: "Tidewater Studio"))
         #expect(items["TidewaterStudio"]?.updatesApp?.identifier == "org.example.tidewater")
-        #expect(items["GoneApp"]?.notes == [])
+        #expect(items["GoneApp"]?.update == nil)
     }
 
     @Test func aDownloadAProgramStillHasOpenIsLeftForThePersonToChoose() async throws {

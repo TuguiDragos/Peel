@@ -250,6 +250,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case packageLeftMore
     /// An update whose app is running, which may install it when it quits.
     case appIsRunning
+    /// An update its app has not installed yet, which it would download again.
+    case notInstalledYet
     /// An installer that is no installed app's and says nowhere where it was downloaded from: it may be the only copy.
     case mayBeTheOnlyCopy
     /// An encrypted disk image, which holds what the person put in it.

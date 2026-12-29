@@ -18,7 +18,7 @@ struct InstallerTextTests {
         #expect(InstallerItem.Kind.appInstaller.explanation.key == "Disk images, packages, and archives holding an app or an installer, in Downloads and the other places installers are usually left. A disk image can also be one you made to keep files in.")
         #expect(InstallerItem.Kind.firmware.explanation.key == "Firmware for restoring an iPhone, an iPad, or a Mac, downloaded again when a device needs it.")
         #expect(InstallerItem.Kind.incompleteDownload.explanation.key == "Downloads that never finished, still named .crdownload, .part, or .download.")
-        #expect(InstallerItem.Kind.updateDownload.explanation.key == "Updates an app downloaded and keeps until it installs them. If one is gone, the app downloads it again.")
+        #expect(InstallerItem.Kind.updateDownload.explanation.key == "Updates your apps downloaded. Some apps keep their last update even after they install it, so that the next one downloads only what changed. Without it, the next update is a full download.")
     }
 
     @Test func theBackupsSayWhyPeelLeavesThemAndWhereTheyGo() {

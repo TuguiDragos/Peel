@@ -25,6 +25,19 @@ enum ElectronUpdater {
         }
     }
 
+    /// The archive ready to install, which `update-info.json` names, then the copy kept after it is installed, so that
+    /// the next one downloads only what changed (`DownloadedUpdateHelper.ts`, `MacUpdater.ts`).
+    static func archives(in folder: URL) -> [URL] {
+        let kept = folder.appending(path: "update.zip")
+        let pending = folder.appending(path: "pending", directoryHint: .isDirectory)
+        guard pending.isRealFolder,
+              let data = BoundedRead.data(at: pending.appending(path: "update-info.json"), maximum: 64 * 1_024),
+              let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let name = info["fileName"] as? String, !name.contains("/")
+        else { return [kept] }
+        return [pending.appending(path: name), kept]
+    }
+
     static func feedURL(fromConfiguration text: String) -> URL? {
         let fields = topLevelFields(in: text)
         let channel = fields["channel"] ?? "latest"

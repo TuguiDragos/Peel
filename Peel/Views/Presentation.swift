@@ -1349,6 +1349,8 @@ extension HoldBack {
             "Not selected: this is in a folder an app keeps, and the app may still need it."
         case .appIsRunning:
             "Not selected: the app is running and may install this update when it quits."
+        case .notInstalledYet:
+            "Not selected: the app has not installed this update yet, and would download it again."
         case .mayBeTheOnlyCopy:
             "Not selected: this isn’t an installed app’s installer and nothing shows where it was downloaded from, so it may be your only copy."
         case .encryptedImage:

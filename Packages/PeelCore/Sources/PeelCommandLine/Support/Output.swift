@@ -710,6 +710,7 @@ extension HoldBack {
         case .loadedByAnOpenShell: "an open zsh loads completions from here as it needs them, and would lose them until it starts again"
         case .keptByAnApp: "in a folder an app keeps, and the app may still need it"
         case .appIsRunning: "its app is running and may install this update when it quits"
+        case .notInstalledYet: "its app has not installed this update yet, and would download it again"
         case .mayBeTheOnlyCopy: "no installed app's installer and no sign of where it was downloaded from"
         case .encryptedImage: "an encrypted disk image, which holds what you put in it"
         }

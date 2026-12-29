@@ -14,6 +14,8 @@ struct RemovalRow: View {
     var name: String?
     /// The folder shown under `name`, when the name is the file's own and a cut path would hide it.
     var folder: String?
+    /// Said under the path: what the item holds, when its path doesn't tell it.
+    var contents: String?
     /// The listed folder this item sits inside, which its note names.
     var insideListed: String?
     let icon: Icon
@@ -166,8 +168,7 @@ struct RemovalRow: View {
     private var spokenItem: String {
         let badge = badgeKind.map { String(localized: $0.title) }
         let size = isMeasured ? size.byteCount : String(localized: "Unknown")
-        let title = folder == nil ? name ?? url.abbreviatedPath : name ?? url.lastPathComponent
-        return [title, folder, badge, kind.map { String(localized: $0) }, size]
+        return [title, folder ?? contents, badge, kind.map { String(localized: $0) }, size]
             .compactMap(\.self)
             .joined(separator: ", ")
     }
@@ -250,12 +251,16 @@ struct RemovalRow: View {
         }
     }
 
+    private var title: String {
+        name ?? (folder == nil ? url.abbreviatedPath : url.lastPathComponent)
+    }
+
     @ViewBuilder
     private var path: some View {
-        if let folder {
+        if let under = folder ?? contents {
             VStack(alignment: .leading, spacing: 1) {
-                line(name ?? url.lastPathComponent)
-                Text(verbatim: folder)
+                line(title)
+                Text(verbatim: under)
                     .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -267,7 +272,7 @@ struct RemovalRow: View {
             line(name)
                 .help(Text(verbatim: url.fullPath))
         } else {
-            line(url.abbreviatedPath)
+            line(title)
                 .helpWhereCut(Text(verbatim: url.fullPath))
         }
     }

@@ -1042,7 +1042,9 @@ inside them.
   into), downloads a browser never finished, and device firmware.
 - **What else it lists:**
   - the macOS installers there and in the folders Peel reads apps from (`AppCatalog.directories`)
-  - the updates Sparkle, Squirrel, electron-updater, and Velopack keep until they install them
+  - the updates Sparkle, Squirrel, electron-updater, and Velopack downloaded, which the last two keep after they install
+    them. `DownloadedUpdate` reads the version from the app or the archive there, without unpacking anything
+    (`ZipDirectory`), and compares it with every copy of the app
   - the packages apps keep in Application Support
   - with Full Disk Access, the device backups, which it only lists
 - **Size.** What is smaller than `minimumSize` is not listed. A backup is listed whatever its size.
@@ -1052,8 +1054,10 @@ inside them.
   - a macOS installer
   - firmware
   - an unfinished browser download, a day after its last change
-  - an update whose app is closed
+  - an update the app already installed, one older than the app, or, once the app is closed, one Peel cannot compare
+    with it
 - **The rest is held back,** such as:
+  - an update the app has not installed yet
   - an installer that arrived in the last hour
   - what changed in the last day
   - what a program has open, or what is mounted

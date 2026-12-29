@@ -170,6 +170,12 @@ Every change is below, in detail.
 - Until you choose a folder, it also offers `~/dev`, `~/workspace`, and `~/repos` when you have them, each written as
   the disk spells it.
 
+#### Installers and Backups
+
+- An update an app downloaded says which version it holds, and whether the app already installed it, has not installed
+  it yet, or is past it. Peel reads that from the update itself, for apps that update with Sparkle, Squirrel,
+  electron-updater, or Velopack, and says nothing of a version it cannot read. A search finds the version too.
+
 #### Duplicates
 
 - In Scan Settings, Keep its copies beside a folder keeps every copy in it where it is: such a copy is marked Stays and
@@ -373,6 +379,10 @@ Every change is below, in detail.
 #### Installers and Backups
 
 - Open Storage Settings, on the page of iPhone and iPad Backups, is in the File menu too, where the keyboard reaches it.
+- Select Recommended passes by an update its app has not installed yet, since the app would download it again. An update
+  already installed, or older than the app you have, can move while the app is open.
+- Downloaded Updates says plainly that some apps keep their last update even after they install it, so that the next one
+  downloads only what changed.
 
 #### iCloud Drive
 
@@ -1149,6 +1159,8 @@ Every change is below, in detail.
 - An encrypted `.iso` is known as an encrypted disk image, as a `.dmg` is, and waits for you to choose it.
 - A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
   kB.
+- An update of an app that uses Velopack waits for you to choose it while the app runs, wherever the app is, as the
+  updates of other apps do. Peel recommended it while the app ran from a folder it does not list.
 
 #### Duplicates
 

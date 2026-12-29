@@ -13,6 +13,36 @@
       "comment" : "Only placeholders: a symbol and its sentence, which is translated on its own.",
       "shouldTranslate" : false
     },
+    "%@ %@, already installed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@, already installed"
+          }
+        }
+      }
+    },
+    "%@ %@, not installed yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@, not installed yet"
+          }
+        }
+      }
+    },
+    "%@ %@, older than the one installed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@, older than the one installed"
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "localizations" : {
         "cs" : {
@@ -165414,6 +165444,7 @@
         }
       }
     },
+    "Not selected: the app has not installed this update yet, and would download it again." : {},
     "Not selected: the app is running and keeps this copy of itself while it runs." : {
       "localizations" : {
         "cs" : {
@@ -311299,6 +311330,7 @@
       }
     },
     "Updates an app downloaded and keeps until it installs them. If one is gone, the app downloads it again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -311510,6 +311542,7 @@
         }
       }
     },
+    "Updates your apps downloaded. Some apps keep their last update even after they install it, so that the next one downloads only what changed. Without it, the next update is a full download." : {},
     "Updating Homebrew…" : {
       "localizations" : {
         "cs" : {
