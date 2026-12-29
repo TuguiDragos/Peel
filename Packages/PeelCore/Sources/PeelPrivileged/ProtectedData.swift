@@ -315,9 +315,8 @@ public enum ProtectedData: Sendable {
         }
     }
 
-    /// Whether a sandboxed app's container, or the `Data` folder inside it, holds anything in `Data/Documents`. Moving
-    /// either would take the user's documents along. It reads the disk, so it needs the path as spelled on disk, not
-    /// lowercased.
+    /// Whether a sandboxed app's container, or its `Data` folder, holds anything in `Data/Documents`, which would go
+    /// along. It reads the disk, so it takes the path as spelled there, not in lowercase.
     public static func holdsAContainersDocuments(_ path: String) -> Finding {
         let components = PathComponents.of(path)
         guard
