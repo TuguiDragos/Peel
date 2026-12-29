@@ -159,10 +159,12 @@ struct LeftoversCommand: AsyncParsableCommand {
         let appStays: String?
         /// The uninstaller its maker put in or beside the app, which the page of the app offers too, or `null`.
         let uninstallerOnThisMac: String?
+        /// The folder inside the app that holds the person's data, or `null`.
+        let dataInsideTheApp: String?
 
         init(
             app: InstalledApp, appSize: Int64?, leftovers: [Leftover], scan: LeftoverScan, appStays: String?,
-            uninstallerOnThisMac: URL? = nil
+            uninstallerOnThisMac: URL? = nil, dataInsideTheApp: DataInsideTheApp? = nil
         ) {
             self.app = AppRecord(app)
             self.appSize = appSize
@@ -178,6 +180,7 @@ struct LeftoversCommand: AsyncParsableCommand {
             notLookedInside = scan.crowdedFolders.map(Output.CrowdedRecord.init)
             self.appStays = appStays
             self.uninstallerOnThisMac = uninstallerOnThisMac.map(Output.path)
+            self.dataInsideTheApp = dataInsideTheApp.map { Output.path($0.url) }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -192,6 +195,7 @@ struct LeftoversCommand: AsyncParsableCommand {
             case notLookedInside
             case appStays
             case uninstallerOnThisMac
+            case dataInsideTheApp
         }
 
         func encode(to encoder: any Encoder) throws {
@@ -207,6 +211,7 @@ struct LeftoversCommand: AsyncParsableCommand {
             try container.encode(notLookedInside, forKey: .notLookedInside)
             try container.encode(appStays, forKey: .appStays)
             try container.encode(uninstallerOnThisMac, forKey: .uninstallerOnThisMac)
+            try container.encode(dataInsideTheApp, forKey: .dataInsideTheApp)
         }
     }
 
@@ -252,7 +257,8 @@ struct LeftoversCommand: AsyncParsableCommand {
         if output.json {
             let report = Report(
                 app: target, appSize: Self.measured(uninstallation), leftovers: leftovers, scan: uninstallation.scan,
-                appStays: stays, uninstallerOnThisMac: uninstaller?.url
+                appStays: stays, uninstallerOnThisMac: uninstaller?.url,
+                dataInsideTheApp: uninstallation.dataInsideTheApp(moving: [target.url])
             )
             try Output.json(report)
             return
@@ -426,6 +432,8 @@ struct UninstallCommand: AsyncParsableCommand {
         let appStays: String?
         /// The uninstaller its maker put in or beside the app, which the page of the app offers too, or `null`.
         let uninstallerOnThisMac: String?
+        /// The folder inside the app that holds the person's data and goes with it, or `null`.
+        let dataInsideTheApp: String?
         let shellReferences: [ShellReference]
         /// Why the app's icon stayed in the Dock, or `null` when it went, wasn't there, or was kept.
         let dockIconStayed: String?
@@ -481,6 +489,7 @@ struct UninstallCommand: AsyncParsableCommand {
             case notLookedInside
             case appStays
             case uninstallerOnThisMac
+            case dataInsideTheApp
             case shellReferences
             case dockIconStayed
             case jobsNotStarted
@@ -506,6 +515,7 @@ struct UninstallCommand: AsyncParsableCommand {
             try container.encode(notLookedInside, forKey: .notLookedInside)
             try container.encode(appStays, forKey: .appStays)
             try container.encode(uninstallerOnThisMac, forKey: .uninstallerOnThisMac)
+            try container.encode(dataInsideTheApp, forKey: .dataInsideTheApp)
             try container.encode(shellReferences, forKey: .shellReferences)
             try container.encode(dockIconStayed, forKey: .dockIconStayed)
             try container.encode(jobsNotStarted, forKey: .jobsNotStarted)
@@ -521,6 +531,7 @@ struct UninstallCommand: AsyncParsableCommand {
         scan: LeftoverScan,
         appStays: String? = nil,
         uninstallerOnThisMac: URL? = nil,
+        dataInsideTheApp: DataInsideTheApp? = nil,
         shellReferences: [ShellReferences.Reference] = [],
         dockIconStayed: DockTiles.Stayed.Reason? = nil
     ) -> Report {
@@ -551,6 +562,7 @@ struct UninstallCommand: AsyncParsableCommand {
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             appStays: appStays,
             uninstallerOnThisMac: uninstallerOnThisMac.map(Output.path),
+            dataInsideTheApp: dataInsideTheApp.map { Output.path($0.url) },
             shellReferences: shellReferences.map { Report.ShellReference(file: Output.path($0.file), line: $0.line) },
             dockIconStayed: dockIconStayed?.rawValue,
             jobsNotStarted: (result?.jobsNotStarted ?? []).map(Report.JobRecord.init)
@@ -710,6 +722,7 @@ struct UninstallCommand: AsyncParsableCommand {
         trustedRoot: TrustedRoot? = nil,
         leftInTheSystem: LeftInTheSystem?,
         commandToRunFirst: CommandToRunFirst?,
+        dataInsideTheApp: DataInsideTheApp? = nil,
         resettingPrivacy: Bool,
         isAdministrator: Bool = PrivilegedHelper.isAdministrator
     ) -> [String] {
@@ -757,6 +770,9 @@ struct UninstallCommand: AsyncParsableCommand {
             let who = AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: isAdministrator)
                 ? " " + administratorRunsIt : ""
             warnings.append(whatStays(left, after: app.name) + who)
+        }
+        if urls.contains(app.url), let data = dataInsideTheApp {
+            warnings.append("\(app.name) keeps your data inside the app itself, so it goes to the Trash too. To keep it, copy \(Output.path(data.url)) somewhere else first.")
         }
         return warnings
     }
@@ -1027,13 +1043,15 @@ struct UninstallCommand: AsyncParsableCommand {
         }
         let isInTheDock = !(await DockTiles().holding([target.url])).isEmpty
         // With `--json`, standard output is the report alone, so the warnings go where the notes go.
-        if !plan.moving.isEmpty {
-            let moving = Set(plan.moving.map(\.url))
+        let moving = Set(plan.moving.map(\.url))
+        let data = uninstallation.dataInsideTheApp(moving: moving)
+        if !moving.isEmpty {
             let warnings = Self.warnings(
                 moving: moving, of: target, uninstallsItself: uninstallation.uninstallsItself,
                 trustedRoot: uninstallation.trustedRoot(moving: moving),
                 leftInTheSystem: uninstallation.leftInTheSystem(moving: moving),
-                commandToRunFirst: uninstallation.commandToRunFirst(moving: moving), resettingPrivacy: resetPrivacy
+                commandToRunFirst: uninstallation.commandToRunFirst(moving: moving), dataInsideTheApp: data,
+                resettingPrivacy: resetPrivacy
             )
             let dock = Self.dockNote(for: target, isInTheDock: isInTheDock, keeping: keepInDock)
             let webApp = Self.browserName(of: target, among: apps)
@@ -1047,7 +1065,7 @@ struct UninstallCommand: AsyncParsableCommand {
             if output.json {
                 let report = Self.report(
                     app: target, plan: plan, result: nil, privacy: nil, scan: uninstallation.scan,
-                    appStays: reasons.first ?? wontMove, uninstallerOnThisMac: uninstaller?.url
+                    appStays: reasons.first ?? wontMove, uninstallerOnThisMac: uninstaller?.url, dataInsideTheApp: data
                 )
                 try Output.json(report)
             } else if !plan.moving.isEmpty {
@@ -1089,7 +1107,8 @@ struct UninstallCommand: AsyncParsableCommand {
         if output.json {
             let report = Self.report(
                 app: target, plan: plan, result: result, privacy: reset, scan: uninstallation.scan,
-                uninstallerOnThisMac: uninstaller?.url, shellReferences: references, dockIconStayed: dockIconStayed
+                uninstallerOnThisMac: uninstaller?.url, dataInsideTheApp: data, shellReferences: references,
+                dockIconStayed: dockIconStayed
             )
             try Output.json(report)
             if let privacy, privacy.failed {

@@ -31,6 +31,7 @@ public struct Uninstallation: Sendable {
     var leftInTheSystem: LeftInTheSystem?
     /// The command its maker gives to undo what the app changed in the Mac's own settings, said before it goes.
     var commandToRunFirst: CommandToRunFirst?
+    var dataInsideTheApp: DataInsideTheApp?
     /// The app's other copies that stay installed, which share its privacy permissions: macOS keeps one set of them
     /// for every copy of an identifier.
     public var otherCopies: [URL] = []
@@ -174,6 +175,7 @@ public struct Uninstallation: Sendable {
             removedElsewhere: await RemovedElsewhere.of(app, asking: systemExtensions),
             leftInTheSystem: LeftInTheSystem.of(app, environment: environment),
             commandToRunFirst: CommandToRunFirst.of(app, environment: environment),
+            dataInsideTheApp: DataInsideTheApp.of(app),
             otherCopies: matcher.otherCopies.filter(AppInspector.staysInstalled)
         )
     }
@@ -537,6 +539,11 @@ public struct Uninstallation: Sendable {
     public func warns(moving urls: Set<URL>) -> Bool {
         (urls.contains(app.url) && uninstallsItself != nil) || trustedRoot(moving: urls) != nil
             || commandToRunFirst(moving: urls) != nil || leftInTheSystem(moving: urls) != nil
+            || dataInsideTheApp(moving: urls) != nil
+    }
+
+    public func dataInsideTheApp(moving urls: Set<URL>) -> DataInsideTheApp? {
+        urls.contains(app.url) ? dataInsideTheApp : nil
     }
 
     public func trustedRoot(moving urls: Set<URL>) -> TrustedRoot? {

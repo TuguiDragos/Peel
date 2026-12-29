@@ -274,6 +274,9 @@ struct PackageDetailView: View {
                 lines.append(left.whatStays(after: app.name))
                 lines.append(left.step)
             }
+            if let data = item.dataInsideTheApp {
+                lines += data.whatTheMoveDoes.map { Text($0) }
+            }
         }
         guard let first = lines.first else { return nil }
         return lines.dropFirst().reduce(first) { Text("\($0)\n\n\($1)") }

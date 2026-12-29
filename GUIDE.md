@@ -124,6 +124,7 @@ Before and after a removal, Peel tells you what else you may want to do:
 - stop trusting a root certificate the app added, which stays trusted on this Mac
 - run the command that removes what the app left in `/etc` or `/opt`
 - run the command of the app that undoes a setting it changed
+- copy first the data an app keeps inside itself, such as the worlds of MultiMC
 - choose again a macOS setting the maker of the app asked you to change, as TimeMachineEditor asks you to set Time
   Machine to back up manually
 - edit the lines that still point to what moved, in the files your shell runs when it starts
@@ -737,13 +738,13 @@ commands.
   jobs it stopped for the move that did not start again. `leftovers --json` and `uninstall --dry-run --json` say in
   `appStays` why the app itself would stay, when it would, since none of its files moves then. `leftovers --json` and
   `uninstall --json` give in `uninstallerOnThisMac` the path of the uninstaller the maker put in or beside the app,
-  which the page of the app offers too. `leftovers --json`, `orphans --json`, `space --json`, and `uninstall --json`
-  say in `needsFullDiskAccess` whether Full Disk Access would open a folder Peel could not read, and in
-  `closedEvenWithFullDiskAccess` whether macOS keeps one closed even with it. `orphans --json` and `space --json` list
-  under `keptElsewhere` what Peel leaves out because it is behind a link, and under `keptElsewhereLinks` where each link
-  leads. In `space <area> --json`, `stays` says why an item would not move, such as `leftToDeveloper` for a folder that
-  `peel caches` lists, and `commands` holds what frees an area Peel only lists. A size nobody knows is `null`, never 0.
-  What a scan could not read is said on standard error too.
+  which the page of the app offers too, and in `dataInsideTheApp` the folder inside the app that holds your data.
+  `leftovers --json`, `orphans --json`, `space --json`, and `uninstall --json` say in `needsFullDiskAccess` whether Full
+  Disk Access would open a folder Peel could not read, and in `closedEvenWithFullDiskAccess` whether macOS keeps one
+  closed even with it. `orphans --json` and `space --json` list under `keptElsewhere` what Peel leaves out because it is
+  behind a link, and under `keptElsewhereLinks` where each link leads. In `space <area> --json`, `stays` says why an item
+  would not move, such as `leftToDeveloper` for a folder that `peel caches` lists, and `commands` holds what frees an
+  area Peel only lists. A size nobody knows is `null`, never 0. What a scan could not read is said on standard error too.
 - **The exit status** says how it ended:
   - 0 when it did what was asked, which for `--dry-run` is showing the plan, whatever would stay
   - 1 when something failed or stayed where it was

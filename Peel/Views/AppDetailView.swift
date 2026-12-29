@@ -62,7 +62,9 @@ struct AppDetailView: View {
             Button("Upgrade") { upgradesConfirmed += 1 }
             Button("Cancel", role: .cancel) {}
         } message: {
-            HomebrewUpgradeWarning.text(deletesAnApp: true, on: .appPage)
+            HomebrewUpgradeWarning.text(
+                deletesAnApp: true, with: [dataInsideTheApp].compactMap(\.self), on: .appPage
+            )
         }
         .alert(quitTitle, isPresented: Bindable(quitting).isAsking) {
             Button("Quit \(plan.app.name)") { quitting.quit() }
@@ -468,8 +470,14 @@ struct AppDetailView: View {
         if plan.isAppInTheTrash {
             return String(localized: Self.inTheTrash(plan.app, otherCopies: plan.otherCopies, stays: plan.appStays))
         }
-        let stays = plan.whyNobodyCanMoveTheApp ?? (plan.isAppBeyondTheHelper ? .beyondTheHelper : nil)
-        return stays.map { String(localized: $0.explanation) }
+        if let stays = plan.whyNobodyCanMoveTheApp ?? (plan.isAppBeyondTheHelper ? .beyondTheHelper : nil) {
+            return String(localized: stays.explanation)
+        }
+        return dataInsideTheApp?.whatTheMoveDoes.map { String(localized: $0) }.joined(separator: "\n\n")
+    }
+
+    private var dataInsideTheApp: DataInsideTheApp? {
+        plan.uninstallation?.dataInsideTheApp(moving: [plan.app.url])
     }
 
     /// What the row of an app already in the Trash says. Where uninstalling it in its place would reset its privacy
@@ -607,7 +615,8 @@ struct AppDetailView: View {
             dock: offers && takesOutItsTile ? Bindable(plan.question).removesFromTheDock : nil,
             notes: UninstallQuestion.notes(
                 about: movesTheApp ? plan.app : nil, uninstaller: plan.uninstallation?.uninstallsItself?.uninstaller,
-                root: plan.uninstallation?.trustedRoot(moving: urls), commands: commands(moving: urls),
+                root: plan.uninstallation?.trustedRoot(moving: urls),
+                data: plan.uninstallation?.dataInsideTheApp(moving: urls), commands: commands(moving: urls),
                 leftEmpty: plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []
             )
         )

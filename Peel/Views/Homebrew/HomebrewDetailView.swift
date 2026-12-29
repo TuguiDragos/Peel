@@ -244,6 +244,11 @@ struct HomebrewDetailView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
+                    if upgradePlace == .terminal, !left.dataInsideItsApps.isEmpty {
+                        SentenceLines(paragraphs: left.dataInsideItsApps.flatMap(\.whatHomebrewDoes))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                     // Nothing asks in Terminal, so what the question of Uninstall says stands beside its command.
                     if uninstallPlace == .terminal {
                         uninstallMessage
@@ -315,7 +320,7 @@ struct HomebrewDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            HomebrewUpgradeWarning.text(deletesAnApp: package.kind == .cask)
+            HomebrewUpgradeWarning.text(deletesAnApp: package.kind == .cask, with: left.dataInsideItsApps)
         }
         .forgetCasksDialog(for: $casksToForget)
         .task(id: package.fullName) { await readWhatTheCommandDoes() }
@@ -483,7 +488,8 @@ struct HomebrewDetailView: View {
 
     private var whatStays: WhatStays {
         WhatStays(
-            name: package.name, deletesForGood: left.deletedForGood, dataFolders: inUse?.dataFolders ?? [],
+            name: package.name, deletesForGood: left.deletedForGood, dataInsideItsApps: left.dataInsideItsApps,
+            dataFolders: inUse?.dataFolders ?? [],
             trustedRoot: TrustedRoot.of(package), commandToRunFirst: left.commandToRunFirst,
             leftInTheSystem: left.inTheSystem,
             loginItems: Self.loginItemsLeft(by: package, inTerminal: uninstallPlace == .terminal)
@@ -500,6 +506,7 @@ struct HomebrewDetailView: View {
     struct WhatStays: Equatable {
         let name: String
         var deletesForGood = HomebrewPackage.DeletedForGood()
+        var dataInsideItsApps: [DataInsideTheApp] = []
         var dataFolders: [URL] = []
         var trustedRoot: TrustedRoot?
         var commandToRunFirst: CommandToRunFirst?
@@ -512,6 +519,7 @@ struct HomebrewDetailView: View {
                 let places = deletesForGood.places.map(\.abbreviatedPath).formatted(.list(type: .and))
                 lines.append(Text("Homebrew also deletes \(places) for good, which may hold what you made with the app."))
             }
+            lines += dataInsideItsApps.flatMap(\.whatHomebrewDoes).map { Text($0) }
             if !deletesForGood.environments.isEmpty {
                 lines.append(Text(Self.environmentsNote(deletesForGood.environments)))
             }

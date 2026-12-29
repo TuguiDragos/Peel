@@ -4,6 +4,8 @@ import Foundation
 public struct LeftByHomebrew: Sendable, Equatable {
     public var inTheSystem: LeftInTheSystem?
     public var commandToRunFirst: CommandToRunFirst?
+    /// Deleted with the app, at an upgrade too.
+    public var dataInsideItsApps: [DataInsideTheApp] = []
     public var deletedForGood = HomebrewPackage.DeletedForGood()
 
     public init() {}
@@ -13,8 +15,10 @@ public struct LeftByHomebrew: Sendable, Equatable {
         _ package: HomebrewPackage, apps: [InstalledApp], environment: SearchEnvironment = .current
     ) async -> LeftByHomebrew {
         var left = LeftByHomebrew()
+        let itsApps = package.apps(among: apps, under: environment.rootDirectory)
+        left.dataInsideItsApps = itsApps.compactMap(DataInsideTheApp.of)
         // Another copy of the app, which Homebrew leaves in place, uses what the app keeps in the system.
-        let staysElsewhere = package.apps(among: apps, under: environment.rootDirectory)
+        let staysElsewhere = itsApps
             .contains { AppInspector.anotherCopyIsInstalled(of: $0, among: apps, knownCopies: environment.knownCopies) }
         if !staysElsewhere {
             left.inTheSystem = LeftInTheSystem.of(package, environment: environment)

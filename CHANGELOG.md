@@ -93,6 +93,10 @@ Every change is below, in detail.
   network traffic. Peel names the command only inside a Wireshark its maker signed, with nothing in it changed.
 - Uninstalling Reqable says that its root certificate, Reqable Proxy, stays trusted, and how Keychain Access stops
   trusting it.
+- MultiMC and ATLauncher keep the games you set up inside the app itself. Blender and Ryujinx do so with everything they
+  keep, once you make a folder named `portable` inside them. Before such an app goes, its page, the page of its package,
+  and `peel uninstall` say that your data goes to the Trash too, and name the folder to copy first. The Homebrew page
+  says it before an uninstall and an upgrade, which delete that data for good.
 - Microsoft Excel, Word, PowerPoint, Outlook, and OneNote are checked for updates against the catalog of Microsoft
   AutoUpdate, by the build the app runs. The page of such an app says that Microsoft AutoUpdate installs the update,
   and its button opens Microsoft AutoUpdate while it is on the Mac. For a copy Homebrew installed on a Mac without
@@ -446,6 +450,8 @@ Every change is below, in detail.
 - `peel uninstall` and `peel leftovers` name the uninstaller the maker put in or beside the app, as the page of the
   app offers it, and advise running it first, unless the app is excluded. Their JSON gives the path as
   `uninstallerOnThisMac`.
+- The JSON of `peel uninstall` and `peel leftovers` gives under `dataInsideTheApp` the folder inside the app that holds
+  your data.
 - The JSON of `peel uninstall` lists under `jobsNotStarted` each background job it stopped for the move that did not
   start again, with what launchd answered.
 

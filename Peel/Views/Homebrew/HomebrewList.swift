@@ -25,6 +25,7 @@ struct HomebrewList: View {
     /// One of the deeper clean ups, or the repair, waiting for its confirmation.
     @State private var confirming: HomebrewLibrary.Command?
     @State private var isConfirmingUpgradeAll = false
+    @State private var dataAnUpgradeDeletes: [DataInsideTheApp] = []
     @State private var casksToForget: [HomebrewPackage]?
 
     var body: some View {
@@ -54,7 +55,14 @@ struct HomebrewList: View {
             title: "Upgrade All Packages…",
             isEnabled: !homebrew.upgradable.isEmpty && !isBusy && !homebrew.quittingToUpgrade.isWaiting
                 && homebrew.mayChange && !waitsForTheApps
-        ) { isConfirmingUpgradeAll = true }
+        ) { confirmUpgradeAll() }
+    }
+
+    private func confirmUpgradeAll() {
+        Task {
+            dataAnUpgradeDeletes = await DataInsideTheApp.of(homebrew.upgradable, apps: library.apps)
+            isConfirmingUpgradeAll = true
+        }
     }
 
     private var forgetAllCommand: MenuCommand? {
@@ -167,7 +175,9 @@ struct HomebrewList: View {
             Button("Upgrade All") { upgradeAll() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            HomebrewUpgradeWarning.text(deletesAnApp: homebrew.upgradable.contains { $0.kind == .cask })
+            HomebrewUpgradeWarning.text(
+                deletesAnApp: homebrew.upgradable.contains { $0.kind == .cask }, with: dataAnUpgradeDeletes
+            )
         }
         .forgetCasksDialog(for: $casksToForget)
         // Clean Up is confirmed first, like Uninstall on a package's page, because Homebrew deletes these files

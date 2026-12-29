@@ -428,6 +428,9 @@ struct MultipleAppsView: View {
                 : String(localized: "Not selected: it belongs to an app macOS keeps, so it is in use."))
         }
         if item.isApplication, let app = plan.apps.first(where: { $0.url == item.url }) {
+            if !plan.appStays(app), let data = keepingDataInside(moving: [app.url]).first {
+                lines += data.whatTheMoveDoes.map { String(localized: $0) }
+            }
             if case .browser(let identifier) = app.webApp {
                 let browser = library.name(forReference: identifier)
                 lines.append(String(localized: AppDetailView.webAppNote(browser)))
@@ -475,6 +478,9 @@ struct MultipleAppsView: View {
             filesWithoutTheirApp: filesWithoutTheirApp,
             uninstallingThemselves: names(uninstallingThemselves(moving: urls).map(\.app)),
             leavingARootCertificate: names(leavingARootCertificate(moving: urls)),
+            keepingDataInside: names(plan.apps.filter { app in
+                keepingDataInside(moving: urls).contains { $0.app == app.url }
+            }),
             commands: commands(moving: urls),
             leftEmpty: plan.bulk?.foldersLeftEmpty(by: urls) ?? []
         ).lines.map { Text($0) }
@@ -489,6 +495,13 @@ struct MultipleAppsView: View {
         uninstallingThemselves(moving: urls)
             .filter { if case .logsOut(_?) = $0.uninstaller { false } else { true } }.map(\.warning)
             + Self.rootCertificates(of: leavingARootCertificate(moving: urls))
+            + keepingDataInside(moving: urls).map { data in
+                Text(data.whatTheMoveDoes.map { AttributedString(localized: $0) }.joinedAsSentences())
+            }
+    }
+
+    private func keepingDataInside(moving urls: Set<URL>) -> [DataInsideTheApp] {
+        (plan.bulk?.uninstallations ?? []).compactMap { $0.dataInsideTheApp(moving: urls) }
     }
 
     /// The apps whose certificate stays trusted once `urls` move, one for all the copies of an app that go together.

@@ -30,6 +30,7 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         public var trustedRoot: TrustedRoot? = nil
         public var leftInTheSystem: LeftInTheSystem? = nil
         public var commandToRunFirst: CommandToRunFirst? = nil
+        public var dataInsideTheApp: DataInsideTheApp? = nil
 
         /// True when Peel never moves this item. It is listed but never offered.
         public var isLeftAlone: Bool {

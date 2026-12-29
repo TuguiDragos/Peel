@@ -70,7 +70,7 @@ enum UninstallQuestion {
 
     static func notes(
         about app: InstalledApp?, uninstaller: UninstallsItself.Uninstaller?, root: TrustedRoot?,
-        commands: [CommandToRun], leftEmpty: [URL]
+        data: DataInsideTheApp?, commands: [CommandToRun], leftEmpty: [URL]
     ) -> [Text] {
         var notes: [Text] = []
         if let app, let uninstaller { notes.append(uninstaller.warning(of: app.name)) }
@@ -78,6 +78,7 @@ enum UninstallQuestion {
             notes.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
             notes.append(Text(root.step(in: app.name)))
         }
+        if let data { notes += data.whatTheMoveDoes.map { Text($0) } }
         return notes + [pointing(to: commands), self.leftEmpty(leftEmpty)].compactMap(\.self).map { Text($0) }
     }
 
@@ -97,6 +98,7 @@ enum UninstallQuestion {
         var filesWithoutTheirApp = 0
         var uninstallingThemselves: [String] = []
         var leavingARootCertificate: [String] = []
+        var keepingDataInside: [String] = []
         var commands: [CommandToRun] = []
         var leftEmpty: [URL] = []
 
@@ -112,7 +114,7 @@ enum UninstallQuestion {
             }
             if !leftEmpty.isEmpty { lines.append("Empty folders that go too: \(leftEmpty.count)") }
             add(uninstallingThemselves) { "Apps whose own uninstaller then runs, which History cannot undo: \($0)" }
-            let withSteps = Set(leavingARootCertificate + commands.map(\.app))
+            let withSteps = Set(leavingARootCertificate + keepingDataInside + commands.map(\.app))
             if !withSteps.isEmpty {
                 lines.append("Apps with steps for you before or after they go, listed on this page: \(withSteps.count)")
             }

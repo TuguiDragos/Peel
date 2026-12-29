@@ -1568,10 +1568,12 @@ struct CommandLineTests {
         #expect((list["appStays"] as? String)?.hasPrefix("Peel won't move") == true)
     }
 
-    @Test func aDryRunAndTheLeftoversNameTheUninstallerItsMakerPutInTheApp() async throws {
+    @Test func aDryRunAndTheLeftoversNameWhatTheMakerOrThePersonKeepsInTheApp() async throws {
         let directory = try TemporaryDirectory()
-        func app(_ name: String) throws -> String {
-            let info: [String: Any] = ["CFBundleIdentifier": "org.example.\(name.lowercased())", "CFBundleName": name]
+        func app(_ name: String, identifier: String? = nil) throws -> String {
+            let info: [String: Any] = [
+                "CFBundleIdentifier": identifier ?? "org.example.\(name.lowercased())", "CFBundleName": name,
+            ]
             _ = try directory.file(
                 "\(name).app/Contents/Info.plist",
                 contents: try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
@@ -1580,6 +1582,8 @@ struct CommandLineTests {
         }
         let carrier = try app("Carrier")
         _ = try directory.directory("Carrier.app/Contents/Resources/Uninstall Carrier.app/Contents")
+        let keeper = try app("Keeper", identifier: "org.ryujinx.Ryujinx")
+        try directory.file("Keeper.app/Contents/MacOS/portable/Config.json")
         let plain = try app("Plain")
         func run(_ arguments: [String]) async throws -> (report: [String: Any], notes: String) {
             let collected = Output.Collected()
@@ -1604,7 +1608,11 @@ struct CommandLineTests {
             #expect(carried.notes.contains("\(uninstaller): run it first"))
             let alone = try await run(command + [plain, "--json"])
             #expect(alone.report["uninstallerOnThisMac"] is NSNull)
+            #expect(alone.report["dataInsideTheApp"] is NSNull)
             #expect(!alone.notes.contains("run it first"))
+            let kept = try await run(command + [keeper, "--json"])
+            #expect(kept.report["dataInsideTheApp"] as? String
+                == Output.path(directory.url.appending(path: "Keeper.app/Contents/MacOS/portable")))
         }
     }
 

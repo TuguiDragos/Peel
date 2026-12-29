@@ -652,7 +652,8 @@ public enum PackageReceipts {
                 app: app,
                 trustedRoot: root,
                 leftInTheSystem: left,
-                commandToRunFirst: first
+                commandToRunFirst: first,
+                dataInsideTheApp: app.flatMap(DataInsideTheApp.of)
             ))
         }
 

@@ -1,6 +1,6 @@
 import Foundation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import SwiftUI
 import Testing
 
@@ -51,6 +51,13 @@ struct HomebrewWhatStaysTests {
         #expect(said(.init(places: [folder], environments: [environments])) == 2)
         #expect(said(.init()) == 0)
         #expect(String(localized: HomebrewDetailView.WhatStays.environmentsNote([environments])) == String(localized: "Homebrew also deletes the environments in \("/opt/homebrew/Caskroom/miniconda/base/envs") for good. To keep one, save the list of its packages first, for example with `conda env export`."))
+    }
+
+    @Test func aCaskWhoseAppKeepsYourDataSaysItIsDeletedAndHowToKeepIt() {
+        let data = DataInsideTheApp(app: URL(filePath: "/Applications/MultiMC.app"), appName: "MultiMC", folder: "Data")
+
+        #expect(HomebrewDetailView.WhatStays(name: "multimc", dataInsideItsApps: [data]).lines
+            == [Text(data.isDeletedByHomebrew), Text(data.stepToKeepIt)])
     }
 
     @Test func everyUninstallSaysFirstThatHomebrewDeletesForGood() {

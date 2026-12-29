@@ -403,6 +403,24 @@ extension TrustedRoot {
     static let stepAboveItsCommand: LocalizedStringResource = "To stop trusting it, run this command first."
 }
 
+extension DataInsideTheApp {
+    var goesToTheTrash: LocalizedStringResource {
+        "\(appName) keeps your data inside the app itself, so it goes to the Trash too."
+    }
+
+    var isDeletedByHomebrew: LocalizedStringResource {
+        "\(appName) keeps your data inside the app itself, so Homebrew deletes that too."
+    }
+
+    var stepToKeepIt: LocalizedStringResource {
+        "To keep it, Control-click the app in Finder, choose Show Package Contents, and copy the folder \(folder) somewhere else first."
+    }
+
+    var whatTheMoveDoes: [LocalizedStringResource] { [goesToTheTrash, stepToKeepIt] }
+
+    var whatHomebrewDoes: [LocalizedStringResource] { [isDeletedByHomebrew, stepToKeepIt] }
+}
+
 /// What Peel says beside a kernel extension it lists.
 enum KernelExtensionNotes {
     static func lines(onAppleSilicon: Bool = HostArchitecture.isAppleSilicon) -> [String] {

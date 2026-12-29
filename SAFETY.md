@@ -972,8 +972,9 @@ question Select All asks. Each holds for the page of an app and the page of seve
 
 - **What is asked whatever you turned off.** Force Quit, and an app that opens itself again once Peel had it quit.
 - **What is shown whatever you turned off.** What to know about an app that deletes something of its own once it
-  moves, leaves a root certificate trusted, has a command to run first, or leaves something in `/etc` or `/opt`. Peel
-  shows it before the move, in the question or on the page the question points to, and nothing moves until you answer.
+  moves, leaves a root certificate trusted, has a command to run first, leaves something in `/etc` or `/opt`, or keeps
+  your data inside itself. Peel shows it before the move, in the question or on the page the question points to, and
+  nothing moves until you answer.
 - **A press counts for its page.** When you leave the page while Peel waits for an app to quit, or while it looks again
   at what the app left, nothing moves. A link, a Shortcut, a notification, or Uninstall with Peel in Finder never
   leaves it for you: the page it asks for waits until you have answered, or the move has begun. A key held down is one
@@ -997,6 +998,10 @@ question Select All asks. Each holds for the page of an app and the page of seve
   certificate it added stays trusted on this Mac, and how its maker, or Keychain Access, stops trusting it. The
   Homebrew page does the same before a tool such as mkcert, Caddy, or mitmproxy is uninstalled. Peel never changes a
   keychain.
+- **What an app keeps inside itself goes with it.** MultiMC and ATLauncher keep the games you set up inside the app
+  itself. Ryujinx and Blender do so with everything they keep, once you make a folder named `portable` inside them.
+  While such a folder holds something of yours, Peel says before the app goes that your data goes to the Trash too, and
+  names the folder to copy first. The Homebrew page says before an uninstall or an upgrade that Homebrew deletes it.
 - **Lines that still point to what moved.** After a removal, Peel reads the files your shell runs when it starts
   (`.zshrc` and the others zsh, bash, tcsh, and fish read). It names each line that still points to what moved, such
   as a `PATH` entry or an alias into the app. Once you edit that line, a new shell stops printing an error. Peel

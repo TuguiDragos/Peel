@@ -9327,6 +9327,8 @@
         }
       }
     },
+    "%@ keeps your data inside the app itself, so Homebrew deletes that too." : {},
+    "%@ keeps your data inside the app itself, so it goes to the Trash too." : {},
     "%@ leaves %@ on this Mac after it goes, which only an administrator can remove." : {
       "localizations" : {
         "cs" : {
@@ -302063,6 +302065,7 @@
         }
       }
     },
+    "To keep it, Control-click the app in Finder, choose Show Package Contents, and copy the folder %@ somewhere else first." : {},
     "To let it sleep again, run this command in Terminal." : {
       "localizations" : {
         "cs" : {

@@ -83,7 +83,7 @@ struct UninstallQuestionTests {
     @Test func eachKindOfThingToKnowAboutSeveralAppsIsOneLine() {
         let several = UninstallQuestion.SeveralApps(
             staying: ["Vellum"], filesWithoutTheirApp: 2, uninstallingThemselves: ["Tidewatch"],
-            leavingARootCertificate: ["Harbor", "Lantern"],
+            leavingARootCertificate: ["Harbor", "Lantern"], keepingDataInside: ["Vanilla"],
             commands: [
                 command("Tidewatch", afterwards: false), command("Harbor", afterwards: false),
                 command("Harbor", afterwards: true), command("Lantern", afterwards: true), command("Lantern", afterwards: true),
@@ -95,7 +95,7 @@ struct UninstallQuestionTests {
             "Files that go without their app: 2",
             "Empty folders that go too: 1",
             "Apps whose own uninstaller then runs, which History cannot undo: Tidewatch",
-            "Apps with steps for you before or after they go, listed on this page: 3",
+            "Apps with steps for you before or after they go, listed on this page: 4",
         ])
         #expect(UninstallQuestion.SeveralApps().lines.isEmpty)
         #expect(UninstallQuestion.SeveralApps(staying: ["Vellum"], filesWithoutTheirApp: 2).lines.count == 2)
@@ -123,11 +123,22 @@ struct UninstallQuestionTests {
         )
         let notes = {
             UninstallQuestion.notes(
-                about: $0, uninstaller: .deletesTheApp, root: TrustedRoot.of(charles), commands: [], leftEmpty: []
+                about: $0, uninstaller: .deletesTheApp, root: TrustedRoot.of(charles), data: nil, commands: [],
+                leftEmpty: []
             )
         }
         #expect(notes(charles).count == 3)
         #expect(notes(nil).isEmpty)
+    }
+
+    @Test func theQuestionSaysThatTheDataInsideTheAppGoesAndHowToKeepIt() {
+        let data = DataInsideTheApp(app: example.url, appName: example.name, folder: "Contents/Java")
+        let notes = UninstallQuestion.notes(
+            about: example, uninstaller: nil, root: nil, data: data, commands: [], leftEmpty: []
+        )
+        #expect(notes == [Text(data.goesToTheTrash), Text(data.stepToKeepIt)])
+        #expect(String(localized: data.goesToTheTrash).hasPrefix("Example"))
+        #expect(String(localized: data.stepToKeepIt).contains("Contents/Java"))
     }
 
     private nonisolated static let languages = Bundle.main.localizations.filter { $0 != "Base" }
@@ -171,6 +182,7 @@ struct UninstallQuestionTests {
             ("BlueStacks", nil, .deletesItsSuite),
             ("NoMachine", nil, .uninstallsWithoutAsking),
             ("Microsoft Remote Desktop", nil, .watchedByAJob),
+            ("Blender", nil, nil),
         ]
         for (name, trustsARoot, uninstaller) in apps {
             let app = InstalledApp(
@@ -180,8 +192,10 @@ struct UninstallQuestionTests {
             let root = TrustedRoot.of(app)
             #expect((root != nil) == (trustsARoot != nil), "\(name)")
             let first = root == nil && uninstaller == nil ? [command(name, afterwards: false)] : []
+            let data = name == "Blender"
+                ? DataInsideTheApp(app: app.url, appName: name, folder: "Contents/Resources/portable") : nil
             let notes = UninstallQuestion.notes(
-                about: app, uninstaller: uninstaller, root: root,
+                about: app, uninstaller: uninstaller, root: root, data: data,
                 commands: first + [command(name, afterwards: true)],
                 leftEmpty: [URL(filePath: "/Library/Application Support/\(name)")]
             )
