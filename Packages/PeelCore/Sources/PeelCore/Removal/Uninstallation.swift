@@ -138,6 +138,7 @@ public struct Uninstallation: Sendable {
         if let uninstallsItself {
             scan = scan.leavingToItsUninstaller(uninstallsItself)
         }
+        scan = scan.holdingBack(whatStaysWith: await scanner.sharedUpdaters(besides: app))
         scan = await scan.holdingBack(signInPlugInsUnder: environment.rootDirectory)
             .holdingBack(plugInsOtherAppsLoadIn: environment)
             .holdingBack(theSoundLibraryUnder: environment.rootDirectory)

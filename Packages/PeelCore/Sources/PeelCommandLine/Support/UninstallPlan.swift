@@ -110,8 +110,8 @@ struct UninstallPlan {
             items: items,
             needsAdministrator: appStays ? 0 : rest.count(where: { $0.match.isRecommended && $0.requiresPrivileges }),
             needsReview: rest.count(where: {
-                !$0.match.isRecommended && $0.match.heldBack != .leftToItsUninstaller
-                    && $0.match.heldBack != .neededWhenTheAppLeaves && !forAnAdministrator.contains($0.url)
+                !$0.match.isRecommended && $0.match.heldBack?.needsNoReview != true
+                    && !forAnAdministrator.contains($0.url)
             }),
             leftForAnAdministrator: forAnAdministrator.count,
             letsItsProgramsRun: uninstallation.uninstallsItself?.letsItsProgramsRun == true,

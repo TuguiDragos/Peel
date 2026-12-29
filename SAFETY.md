@@ -773,6 +773,11 @@ never selects for you, and what it tells you along the way.
   is named after that identifier is listed and not selected, and an app the identifier belongs to shares it. The file
   of a job is selected when its program is in the app, or when the team of the app signed the program and the file
   names the app or has the label of a job the app carries.
+- **One updater for all the apps of a maker.** A browser made from Chromium, such as Google Chrome, can carry an updater
+  that is installed once and keeps every app of its maker up to date. What that updater keeps, its job, its settings,
+  its folder, and the older updater it brings along, is listed and not selected when one of the apps goes: the others
+  still need it, and it removes itself once the last of them has gone. Peel knows such an updater by the job it
+  installs, while the program of that job is there. A reset leaves it alone too.
 - **A name another app carries.** What only the name of the app matches is left unselected while another installed
   app, whoever makes it, holds that name as whole words in its own name, as Epic Games Launcher holds Epic. 2 things
   do not count: a word in the name of an app that comes with macOS, and the name of another app for what sits in the

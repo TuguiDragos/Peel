@@ -1285,6 +1285,8 @@ extension HoldBack {
             "Left alone: the app’s own uninstaller removes this once the app is in the Trash, and History can’t bring it back."
         case .neededWhenTheAppLeaves:
             "Left alone: a program that runs once the app is in the Trash needs this, so Peel leaves it where it is."
+        case .sharedUpdater:
+            "Not selected: one updater keeps all the apps of its maker up to date, and it removes itself once the last of them has gone."
         case .systemExtension:
             "Left alone: macOS removes this system extension only when its app goes to the Trash in Finder. If the app is gone, install it again, use the feature that needs the extension and allow it when macOS asks, then move the app to the Trash in Finder and restart."
         case .systemExtensionGoingAtRestart:

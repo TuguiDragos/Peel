@@ -12,7 +12,7 @@ public struct LeftoverScanner: Sendable {
     private let measure: Measure
     /// What the scan reads of the disk, which copies of this scanner share: several apps scanned with one scanner
     /// read each folder once.
-    private let reads: ScanReads
+    let reads: ScanReads
     private let installedByApple: InstalledByApple
     /// The most folders listed per location while searching inside folders the app does not claim.
     private let nestedFolderLimit: Int

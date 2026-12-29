@@ -164608,6 +164608,7 @@
         }
       }
     },
+    "Not selected: one updater keeps all the apps of its maker up to date, and it removes itself once the last of them has gone." : {},
     "Not selected: only a cache tag marks this folder, and Peel cannot tell what wrote it or whether it can be made again." : {
       "localizations" : {
         "cs" : {

@@ -674,6 +674,8 @@ extension HoldBack {
             "in a locked folder, so nothing can move it until Locked is deselected in the Get Info window of that folder"
         case .leftToItsUninstaller: "removed by the app's own uninstaller once the app is in the Trash"
         case .neededWhenTheAppLeaves: "needed by a program that runs once the app is in the Trash"
+        case .sharedUpdater:
+            "one updater keeps all the apps of its maker up to date, and it removes itself once the last of them has gone"
         case .systemExtension:
             "a system extension macOS installed; moving its app to the Trash in Finder asks macOS to remove it"
         case .systemExtensionGoingAtRestart: "a system extension macOS removes at the next restart"

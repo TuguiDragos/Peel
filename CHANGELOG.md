@@ -647,6 +647,10 @@ Every change is below, in detail.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
   which could make macOS say that Peel was prevented from modifying apps.
+- When Google Chrome goes, what belongs to the updater Google installs once for all its apps stays unselected, and the
+  row says why: it keeps the others up to date, and removes itself once the last of them has gone. Peel selected its
+  job and its caches, so another Google app, such as Google Japanese Input, was no longer updated. A reset of Chrome
+  leaves the updater alone too.
 - On macOS 27, Peel moves an app of another developer itself after macOS once kept it from changing one, as during an
   upgrade with Homebrew. From then on, the page of every such app said that it needs administrator access and waited for
   the helper.

@@ -194,6 +194,8 @@ public enum HoldBack: String, Sendable, Hashable {
     /// The file of the job that runs once the app has moved (`UninstallsItself.watchedByAJob`), or what holds the
     /// program it runs: moved, the job would stop, or its program would go from under it.
     case neededWhenTheAppLeaves
+    /// What one updater keeps for all the apps of its maker (`SharedUpdater`).
+    case sharedUpdater
     /// The copy macOS installed of an app's system extension, which only macOS removes.
     case systemExtension
     /// A system extension macOS removes at the next restart.
@@ -288,6 +290,10 @@ public enum HoldBack: String, Sendable, Hashable {
             || self == .holdsAnExclusion
             || self == .inTheCloud || self == .holdsAnotherAppsData || self == .keepsWhatTheOthersLack
             || self == .inAFolderYouKeep
+    }
+
+    public var needsNoReview: Bool {
+        [.leftToItsUninstaller, .neededWhenTheAppLeaves, .sharedUpdater].contains(self)
     }
 
     public var cannotLeaveItsFolder: Bool {

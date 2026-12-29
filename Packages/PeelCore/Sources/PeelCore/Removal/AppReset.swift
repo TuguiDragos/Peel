@@ -239,10 +239,9 @@ public struct AppReset: Sendable {
         guard !exclusions.excludes(app) else {
             return AppReset(app: app, items: [], keepsAppData: false, needsFullDiskAccess: false)
         }
-        let scan = await LeftoverScanner(environment: environment, exclusions: exclusions).scan(
-            app,
-            installedApps: installedApps
-        )
+        let scanner = LeftoverScanner(environment: environment, exclusions: exclusions)
+        let scan = await scanner.scan(app, installedApps: installedApps)
+            .holdingBack(whatStaysWith: scanner.sharedUpdaters(besides: app))
         let keepsAppData = app.bundleIdentifier.map(dataIsNeverOffered.contains) ?? false
         // Only `certain`, never `likely`: a reset ends in `defaults delete`, and a display name or an unlisted
         // prefix may also belong to something else (an app called Yarn, and the Yarn command-line tool). Another
