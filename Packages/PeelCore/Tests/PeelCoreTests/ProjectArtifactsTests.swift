@@ -493,15 +493,21 @@ struct ProjectArtifactsTests {
         #expect(scan.refusedRoots.map(\.reason) == [.unreachable(.gone)])
     }
 
-    @Test func suggestsAndTakesTheWorktreesOfCodexButNothingElseHiddenOnTheWay() async throws {
+    @Test(arguments: [".codex/worktrees", ".t3/worktrees", ".t3/projects"])
+    func suggestsAndTakesWhereAnAppKeepsProjectsButNothingElseHiddenOnTheWay(place: String) async throws {
         let directory = try TemporaryDirectory()
-        let worktrees = try directory.directory(".codex/worktrees")
-        let installed = try directory.directory(".codex/worktrees/1a2b/app/node_modules/org-example-dep")
+        let projects = try directory.directory(place)
+        let installed = try directory.directory("\(place)/1a2b/app/node_modules/org-example-dep")
+        let kept = try directory.directory("\(place)-kept")
 
-        #expect(await ProjectArtifacts.suggestedRoots(home: directory.url).map(\.lastPathComponent) == ["worktrees"])
-        #expect(ProjectArtifacts.refusal(for: worktrees, home: directory.url) == nil)
-        let codex = directory.url.appending(path: ".codex", directoryHint: .isDirectory)
-        #expect(ProjectArtifacts.refusal(for: codex, home: directory.url) == .neverSearched(.hidden(".codex")))
+        let suggested = await ProjectArtifacts.suggestedRoots(home: directory.url)
+        #expect(suggested.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: projects)])
+        #expect(ProjectArtifacts.refusal(for: projects, home: directory.url) == nil)
+        let hidden = kept.deletingLastPathComponent()
+        for folder in [hidden, kept] {
+            #expect(ProjectArtifacts.refusal(for: folder, home: directory.url)
+                == .neverSearched(.hidden(hidden.lastPathComponent)))
+        }
         let npm = ProjectArtifacts.Skipped.filledBy(folder: "node_modules", tool: "npm")
         #expect(ProjectArtifacts.refusal(for: installed, home: directory.url) == .neverSearched(npm))
     }

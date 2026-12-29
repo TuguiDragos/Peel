@@ -151,9 +151,9 @@ Every change is below, in detail.
   of the Mac, and the logs of OpenClaw, opencode, Kilo, Devin CLI, the local server of LM Studio, and the remote
   control sessions of Claude Code.
 - It lists more of what browsers and the tools that drive them keep: the graphics caches of Edge, Helium, Vivaldi,
-  Yandex Browser, and BrowserOS, the web caches of Vesktop, each browser Playwright installed, the Chrome builds
-  agent-browser kept beside the one it runs, the browser Camoufox downloads, and the caches of the browser profiles
-  Playwright MCP and Chrome DevTools MCP keep, never a profile with its sign-ins.
+  Yandex Browser, and BrowserOS, the web caches of Vesktop and T3 Code, each browser Playwright installed, the Chrome
+  builds agent-browser kept beside the one it runs, the browser Camoufox downloads, and the caches of the browser
+  profiles Playwright MCP and Chrome DevTools MCP keep, never a profile with its sign-ins.
 - It lists more caches, archives, and logs: the traces Instruments leaves in the temporary folder, the archives and
   the build cache of Arduino, the caches of prek, act, giget, and Vite+, the package caches of Mambaforge and of an
   Anaconda in `~/opt`, the community cache of TensorFlow Datasets, the 2 caches the documentation of Steam says to
@@ -165,8 +165,9 @@ Every change is below, in detail.
 
 - Build Artifacts finds the `.lake/build` of a Lean project, the `dist` GoReleaser built, which it shows and never
   selects, and what Next.js built beside a `next.config.mts`
-- It searches the worktrees the Codex app keeps in `~/.codex/worktrees`, which it offers as a folder to search, and
-  those Claude Code keeps in the `.claude/worktrees` of a repository. Nothing else of a hidden folder is read.
+- It searches the worktrees the Codex app keeps in `~/.codex/worktrees`, and the worktrees and projects T3 Code keeps in
+  `~/.t3`, which it offers as folders to search, and the worktrees Claude Code keeps in the `.claude/worktrees` of a
+  repository. Nothing else of a hidden folder is read.
 - Until you choose a folder, it also offers `~/dev`, `~/workspace`, and `~/repos` when you have them, each written as
   the disk spells it.
 

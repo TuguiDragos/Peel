@@ -647,6 +647,21 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(logs))
     }
 
+    @Test func listsTheCachesOfT3CodeWhereItsReleasesKeepThem() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "Library/Application Support"
+        let caches = ["t3code-v2/Cache", "t3code-v2/GPUCache", "T3 Code (Alpha)/Code Cache"]
+        for file in caches.map({ "\($0)/data_1" }) + ["t3code-v2/Local State", "t3code-v2/Cookies"] {
+            try directory.file("\(support)/\(file)", bytes: 4_096)
+        }
+
+        let found = try #require(await scanned(directory.url).first { $0.id == "t3code" })
+
+        #expect(Set(found.locations.map { PathPattern.comparablePath(of: $0.url) }) == Set(caches.map {
+            PathPattern.comparablePath(of: directory.url.appending(path: "\(support)/\($0)"))
+        }))
+    }
+
     @Test func listsTheCachesOfVesktopWhereItsReleasesKeepThem() async throws {
         let directory = try TemporaryDirectory()
         let volume = try await ScratchVolume(

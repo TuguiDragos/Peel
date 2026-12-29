@@ -1376,11 +1376,11 @@ public enum ProjectArtifacts {
         return nil
     }
 
-    /// The folders in the home folder where people usually keep projects, and the one the Codex app keeps its worktrees
-    /// in, suggested until one is chosen: each only when it is a real folder there, and the person still confirms it.
+    /// The folders in the home folder where people usually keep projects, and the ones apps make projects in, suggested
+    /// until one is chosen: each only when it is a real folder there, and the person still confirms it.
     @concurrent
     public static func suggestedRoots(home: URL = .homeDirectory) async -> [URL] {
-        ["Developer", "Projects", "Code", "src", "dev", "workspace", "repos", codexWorktrees].compactMap { name in
+        (["Developer", "Projects", "Code", "src", "dev", "workspace", "repos"] + projectsOfApps).compactMap { name in
             let url = home.appending(path: name, directoryHint: .isDirectory)
             guard url.isRealFolder, refusal(for: url, home: home) == nil else { return nil }
             return PathPattern.spelledOnDisk(url)
@@ -1451,18 +1451,20 @@ public enum ProjectArtifacts {
             return .inTheCloud(keeper)
         }
         if root.isOrIsInsideAPackage { return .inAPackage }
-        // The worktrees of the Codex app are checkouts of projects, though they sit in a hidden folder.
+        // What these apps make there are checkouts of projects, though they sit in a hidden folder.
         let names = PathComponents.of(kernelName)
-        let worktrees = PathComponents.of(
-            PathPattern.canonical(home.appending(path: codexWorktrees)).path(percentEncoded: false)
-        )
-        let searched = names.starts(with: worktrees) ? Array(names.dropFirst(worktrees.count)) : names
-        return searched.lazy.compactMap(skipped).first.map(Refusal.neverSearched)
+        let place = projectsOfApps.lazy
+            .map { PathComponents.of(PathPattern.canonical(home.appending(path: $0)).path(percentEncoded: false)) }
+            .first { names.starts(with: $0) }
+        return names.dropFirst(place?.count ?? 0).lazy.compactMap(skipped).first.map(Refusal.neverSearched)
     }
 
     /// Where the Codex app makes its worktrees, `$CODEX_HOME/worktrees` with `~/.codex` as `CODEX_HOME`
     /// (developers.openai.com/codex/app/worktrees).
     static let codexWorktrees = ".codex/worktrees"
+    /// The worktrees and new projects T3 Code makes in its home (its `config.ts` and `docs/user/source-control.md`).
+    static let projectsOfT3Code = [".t3/worktrees", ".t3/projects"]
+    private static let projectsOfApps = [codexWorktrees] + projectsOfT3Code
 
     /// Walks `root` for artifacts. Each folder is counted and read on a thread of its own, within `budget`, since a
     /// folder on a network volume that stopped answering would otherwise hold one of the threads every scan

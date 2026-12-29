@@ -1424,8 +1424,8 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
 #### Where it searches
 
 - **Folders to search.** Until you choose a folder, Peel offers `~/Developer`, `~/Projects`, `~/Code`, `~/src`,
-  `~/dev`, `~/workspace`, `~/repos`, or `~/.codex/worktrees`, when you have one. It adds a folder only when you say
-  so.
+  `~/dev`, `~/workspace`, `~/repos`, `~/.codex/worktrees`, `~/.t3/worktrees`, or `~/.t3/projects`, when you have one.
+  It adds a folder only when you say so.
 - **A folder found with no tool file beside it,** as Python leaves `__pycache__` in every package, belongs to the
   project above it: the nearest folder holding a repository or a project file, such as `pyproject.toml`
 - **A chosen folder Peel cannot search,** such as one on a disk that is not connected, is named at the top of the page
@@ -1434,9 +1434,10 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
   and tools keep there what they install, as an editor keeps the `package.json` of each extension beside the
   `node_modules` it runs with. A folder chosen to search that is one of those, or sits inside one, is refused with the
   reason.
-- **2 hidden folders hold checkouts of your projects, so Peel searches them:** `~/.codex/worktrees`, where the Codex
-  app makes its worktrees, and the `.claude/worktrees` of a repository, where Claude Code makes its own. Inside them
-  the same rules hold, and nothing else of `.claude` is read.
+- **4 hidden folders hold checkouts of your projects, so Peel searches them:** `~/.codex/worktrees`, where the Codex
+  app makes its worktrees, `~/.t3/worktrees` and `~/.t3/projects`, where T3 Code makes its worktrees and new projects,
+  and the `.claude/worktrees` of a repository, where Claude Code makes its own. Inside them the same rules hold, and
+  nothing else of those hidden folders is read.
 
 </details>
 

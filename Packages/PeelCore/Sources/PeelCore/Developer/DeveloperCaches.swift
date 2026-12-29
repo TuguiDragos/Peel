@@ -1917,6 +1917,13 @@ public enum DeveloperCaches {
             folders: electronCaches(in: "Library/Application Support/vesktop/sessionData")
                 + electronCaches(in: "Library/Application Support/VencordDesktop")
         ),
+        // T3 Code gives Electron the folder `t3code-v2`, and its first releases had `T3 Code (Alpha)`
+        // (`DesktopUserData.ts` of pingdotgg/t3code at 54edf6af83e72fefa86c2977afdd762b9075101c).
+        Definition(
+            id: "t3code", name: "T3 Code", systemImage: "macwindow", appBundleIdentifiers: ["com.t3tools.t3code"],
+            folders: electronCaches(in: "Library/Application Support/t3code-v2")
+                + electronCaches(in: "Library/Application Support/T3 Code (Alpha)")
+        ),
         // chrome-devtools-mcp drives Chrome in a user data folder of its own, one per channel, for its server and its
         // command line alike (src/browser.ts at commit 9a47b657d7b17b9bc64508530c93d55e8033e2a6 of
         // github.com/ChromeDevTools/chrome-devtools-mcp), so it waits for Chrome to quit.
