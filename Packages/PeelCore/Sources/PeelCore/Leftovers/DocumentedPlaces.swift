@@ -57,5 +57,8 @@ enum DocumentedPlaces {
         // Osaurus' `docs/STORAGE.md`: it keeps everything in `~/.osaurus`, and `DirectoryPickerService` its models
         // in `~/MLXModels`.
         "com.dinoki.osaurus": [Place(".osaurus"), Place("MLXModels")],
+        // Antigravity's "Hooks" and "Settings". The rest of `~/.gemini` is shared with its command and Gemini CLI.
+        "com.google.antigravity": [Place(".gemini/antigravity")],
+        "com.google.antigravity-ide": [Place(".gemini/antigravity-ide")],
     ]
 }

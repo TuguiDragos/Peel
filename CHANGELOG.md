@@ -750,6 +750,9 @@ Every change is below, in detail.
   folder with only plug-ins no longer says it holds a sign-in.
 - The folder AnyDesk keeps in your home folder says that it holds the ID AnyDesk gave the Mac, while it does, where it
   said only that it is named like the app.
+- The page of Antigravity says that `~/.gemini/antigravity` holds what you made with it, such as your conversations,
+  where it said only that the name matches, and Orphaned Files lists that folder once the app is gone. The same goes for
+  Antigravity IDE.
 - An app whose last use Spotlight holds and does not give shows no date and never counts as unused. It read as never
   opened.
 - The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second

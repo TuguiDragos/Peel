@@ -16,7 +16,7 @@ struct DocumentedPlacesTests {
             self.environment = SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            )
+            ).knowing(copies: [])
             self.directory = directory
         }
 
@@ -107,6 +107,23 @@ struct DocumentedPlacesTests {
             #expect(row.match.heldBack == .holdsWorkMadeWithTheApp, "\(place)")
             #expect(!row.match.isRecommended, "\(place)")
         }
+    }
+
+    @Test(arguments: [
+        ("com.google.antigravity", "Antigravity", ".gemini/antigravity"),
+        ("com.google.antigravity-ide", "Antigravity IDE", ".gemini/antigravity-ide"),
+    ])
+    func holdsBackTheConversationsOfAntigravity(identifier: String, name: String, place: String) async throws {
+        let app = try MakersApp(identifier: identifier, name: name)
+        for file in ["\(place)/brain/1a2b/task.md", ".gemini/config/mcp_config.json"] {
+            try app.directory.file("home/\(file)")
+        }
+
+        let rows = await app.rows()
+
+        #expect(Set(rows.keys) == [app.path("home/\(place)")])
+        let row = try #require(rows.values.first)
+        #expect(row.match.heldBack == .holdsWorkMadeWithTheApp && !row.match.isRecommended)
     }
 
     @Test func holdsBackTheClipboardHistoryAndChatsOfRaycast() async throws {

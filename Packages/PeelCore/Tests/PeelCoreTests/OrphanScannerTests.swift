@@ -1534,6 +1534,24 @@ struct OrphanScannerTests {
         ])
     }
 
+    @Test func listsWhereAntigravityKeptItsConversationsOnceItLeftAndNothingElseBesideThem() async throws {
+        let directory = try TemporaryDirectory()
+        for file in ["antigravity/brain/1a2b/task.md", "antigravity-ide/brain/1a2b/task.md", "config/config.json"] {
+            try directory.file("home/.gemini/\(file)")
+        }
+        let antigravity = RememberedApp(
+            bundleIdentifier: "com.google.antigravity", name: "Antigravity", teamIdentifier: nil,
+            lastSeen: .now.addingTimeInterval(-90 * 24 * 60 * 60), lastPath: "/Applications/org.example.Antigravity.app"
+        )
+
+        let groups = await scanner(in: directory).scan(installedApps: installed, remembered: [antigravity]).groups
+
+        #expect(groups.map(\.identifier) == ["com.google.antigravity"])
+        let item = try #require(groups.first?.items.first)
+        #expect(groups.first?.items.count == 1 && item.url.lastPathComponent == "antigravity")
+        #expect(item.heldBack == .holdsWorkMadeWithTheApp)
+    }
+
     @Test func findsAGoneAppsNameWrittenAnotherWayAndAtTheTopOfTheLibrary() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/tide-pool/extensions/index.json")
