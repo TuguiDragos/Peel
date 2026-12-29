@@ -472,14 +472,21 @@ enum KeptOnlyHere {
         ("Library/Application Support/io.datasette.llm", "logs.db", .holdsWorkMadeWithTheApp),
     ]
 
+    /// None for a link: once it moves, what it leads to stays where it is.
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
         let name = item.last ?? ""
-        if let held = reason(forThePlaceOf: item, home: home, root: root) { return held }
-        if namesAVirtualMachine(name) { return .holdsVirtualMachines }
-        let holdsWork = namesWorkMadeWithAnApp(name) || namesAFolderOfWork(lowercased: name)
-            || names(of: item, past: home)?.dropLast() == ["library", "group containers"] && holdsDocuments(path)
-        return holdsWork ? .holdsWorkMadeWithTheApp : nil
+        let held: HoldBack? = if let placed = reason(forThePlaceOf: item, home: home, root: root) {
+            placed
+        } else if namesAVirtualMachine(name) {
+            .holdsVirtualMachines
+        } else if namesWorkMadeWithAnApp(name) || namesAFolderOfWork(lowercased: name)
+            || names(of: item, past: home)?.dropLast() == ["library", "group containers"] && holdsDocuments(path) {
+            .holdsWorkMadeWithTheApp
+        } else {
+            nil
+        }
+        return held != nil && URL(filePath: path).isSymbolicLink ? nil : held
     }
 
     /// Whether an app group's container holds documents, in `Documents` or, as an app's own container does, in `Data`.

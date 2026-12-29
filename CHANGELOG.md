@@ -767,6 +767,8 @@ Every change is below, in detail.
   extensions stays unselected while documents are in it.
 - The settings of an earlier release of a JetBrains IDE or Android Studio stay unselected while they hold your scratch
   files or query consoles, as those of the release you have already did.
+- A link standing where an app keeps what may exist only on this Mac, such as the folder of PPSSPP moved to another
+  disk, is listed as the link it is. Its row said that it holds what you made with the app.
 - The scripts you put in the folder of an app in `~/Library/Application Scripts` stay unselected at its uninstall and
   in Orphaned Files, while anything is in that folder. They were selected with the rest.
 - Uninstalling GarageBand, Logic Pro, or MainStage no longer selects a folder of the sound library the 3 share.

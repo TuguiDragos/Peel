@@ -319,6 +319,21 @@ struct KeptOnlyHereTests {
         }
     }
 
+    @Test func aLinkToAFolderKeptElsewhereHoldsNothingItself() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        try directory.file("Disk/ppsspp/PSP/SAVEDATA/a.bin")
+        try directory.directory(".config")
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: ".config/ppsspp"),
+            withDestinationURL: directory.url.appending(path: "Disk/ppsspp")
+        )
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+
+        #expect(reason(".config/ppsspp") == nil)
+        #expect(reason(".config/ppsspp/PSP") == .holdsWorkMadeWithTheApp)
+    }
+
     @Test func holdsTheFolderOfAnAnyDeskOnlyWhileItKeepsTheIDThere() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
