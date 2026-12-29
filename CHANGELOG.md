@@ -1029,6 +1029,9 @@ Every change is below, in detail.
   Upgrade All, and beside Move to Trash on the page of a plug-in. It never showed, so nothing said what was running.
 - The command that gives Homebrew back to your account stands in a frame of its own, with Copy, above the lists and on
   the page of a package. It was broken over the lines of the sentence that asked for it.
+- The question before Homebrew upgrades or uninstalls open apps speaks of all of them when there are several, and names
+  them under its title. It read as if they were one app. The question before the apps of a package go, in Package
+  Receipts, names them too.
 - The message about a `brew` that Peel does not run gives its place and the reason, each once. When nothing is at the
   place you chose in Settings, as while its disk is not connected, the message says that, and no longer that the file
   there is no program.

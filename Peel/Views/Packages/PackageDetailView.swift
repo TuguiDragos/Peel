@@ -229,6 +229,8 @@ struct PackageDetailView: View {
         ) {
             Button(quitting.namesSeveral ? "Quit Apps" : "Quit \(quitting.names)") { quitting.quit() }
             Button("Cancel", role: .cancel) { quitting.giveUp() }
+        } message: {
+            if quitting.namesSeveral { Text(verbatim: quitting.names) }
         }
         .forceQuitOffer(quitting)
         .onDisappear { quitting.giveUp() }

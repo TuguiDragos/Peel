@@ -84588,6 +84588,7 @@
         }
       }
     },
+    "Homebrew deletes what it uninstalls, even while it runs, so Peel quits these apps first." : {},
     "Homebrew deprecates a package before it stops offering it, then disables it: no new installs and no more upgrades. What is installed stays until you uninstall it." : {
       "localizations" : {
         "cs" : {
@@ -89905,6 +89906,7 @@
         }
       }
     },
+    "Homebrew replaces what it upgrades, even while it runs, so Peel quits these apps first and opens them again once Homebrew is done." : {},
     "Homebrew run from Peel does not read one of your settings files" : {
       "localizations" : {
         "cs" : {
@@ -225419,6 +225421,8 @@
         }
       }
     },
+    "Quit these apps before uninstalling." : {},
+    "Quit these apps before upgrading." : {},
     "Quit these apps first." : {
       "localizations" : {
         "cs" : {
