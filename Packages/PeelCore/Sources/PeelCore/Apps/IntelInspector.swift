@@ -524,8 +524,8 @@ public enum IntelInspector {
         return nil
     }
 
-    /// The formula whose folder in the Cellar of the Homebrew in `/usr/local` holds `url`, read from where it is
-    /// alone, `<prefix>/Cellar/<formula>/`, without asking Homebrew. Only that Homebrew can install Intel code.
+    /// The formula whose folder in the Cellar of either Homebrew holds `url`, read from where it is alone,
+    /// `<prefix>/Cellar/<formula>/`, without asking Homebrew.
     static func formula(holding url: URL, environment: SearchEnvironment) -> IntelFinding.Formula? {
         package(holding: url, in: "Cellar", environment: environment).map { name, prefix in
             let versions = Homebrew.versions(in: prefix.appending(path: "Cellar/\(name)", directoryHint: .isDirectory))

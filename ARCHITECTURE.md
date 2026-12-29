@@ -1023,8 +1023,9 @@ x86_64 alone (`MachOHeader`). A file found inside an app or beside a printer dri
 
 It looks at:
 
-- the installed apps and, inside each, the folders that hold code of its own (`embeddedDirectories`, and in
-  `Contents/Frameworks` only the apps and services kept there)
+- the installed apps and, inside each, the folders that hold code of its own (`embeddedDirectories`), the apps,
+  services, and programs its frameworks keep (`frameworkProcesses`), and those at the top of `Contents/Resources` and
+  `Contents/SharedSupport` (`resourceDirectories`)
 - the plug-ins the Plug-ins page lists
 - the drivers in `Image Capture` and `Printers`, and what else sits in `Audio/Plug-Ins` and `ColorPickers`
 - the programs launchd jobs run
