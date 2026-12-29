@@ -660,7 +660,9 @@ Every change is below, in detail.
   which could make macOS say that Peel was prevented from modifying apps.
 - An app and a clone of it on the same disk, such as the copy of itself Chrome keeps while it runs, count the space
   they share once when both go: on the page, in the question, in `peel uninstall`, and in History. Peel said Zero kB for
-  each and left that space out of the total, about 750 MB for Chrome. A row still says what moving it alone frees.
+  each and left that space out of the total, about 750 MB for Chrome. In the list of apps, on the row of the app, in
+  Intel Software, and in `peel leftovers`, the copy an app keeps of itself counts with the app, so Chrome no longer
+  reads Zero kB while it is open. Any other row still says what moving it alone frees.
 - When Google Chrome goes, what belongs to the updater Google installs once for all its apps stays unselected, and the
   row says why: it keeps the others up to date, and removes itself once the last of them has gone. Peel selected its
   job and its caches, so another Google app, such as Google Japanese Input, was no longer updated. A reset of Chrome

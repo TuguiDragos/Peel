@@ -355,7 +355,7 @@ struct MultipleAppsView: View {
             kind: item.isApplication ? "Application" : item.kind?.title,
             warning: warning(for: item),
             foundFor: item.isApplication ? nil : names(of: item.apps),
-            size: item.size,
+            size: plan.size(of: item),
             isMeasured: item.isMeasured,
             isLocked: item.requiresPrivileges && !helper.canAct,
             isExcluded: item.isApplication && item.isExcluded,

@@ -97,9 +97,17 @@ public struct BulkUninstallation: Sendable {
     }
 
     public init(uninstallations: [Uninstallation]) {
-        let items = Self.merge(uninstallations)
+        let found = Self.merge(uninstallations)
+        let freedTogether = FreedTogether.among(
+            (found.filter(\.isApplication) + found.filter { !$0.isApplication }).map { ($0.url, $0.sharedBlocks) },
+            goingWith: uninstallations.reduce(into: [:]) { copies, uninstallation in
+                copies.merge(uninstallation.scan.copiesThatGo(with: uninstallation.app)) { first, _ in first }
+            }
+        )
+        let items = Self.ordered(found, freedTogether)
         self.uninstallations = uninstallations
         self.items = items
+        self.freedTogether = freedTogether
         privilegedURLs = Set(
             items.filter {
                 $0.requiresPrivileges && !$0.isExcluded && $0.removedElsewhere == nil && !$0.isBeyondTheHelper
@@ -107,13 +115,6 @@ public struct BulkUninstallation: Sendable {
                     && $0.enclosingPackage == nil && !($0.isApplication && $0.isKeptByMacOS)
             }.map(\.url)
         )
-        let freedTogether = FreedTogether.among(
-            (items.filter(\.isApplication) + items.filter { !$0.isApplication }).map { ($0.url, $0.sharedBlocks) },
-            goingWith: uninstallations.reduce(into: [:]) { copies, uninstallation in
-                copies.merge(uninstallation.scan.copiesThatGo(with: uninstallation.app)) { first, _ in first }
-            }
-        )
-        self.freedTogether = freedTogether
         selectableWithTheHelper = Self.selectable(among: items, canUseHelper: true)
         selectableWithoutTheHelper = Self.selectable(among: items, canUseHelper: false)
         totalWithTheHelper = Self.total(of: items, moving: selectableWithTheHelper, freedTogether)
@@ -212,6 +213,11 @@ public struct BulkUninstallation: Sendable {
 
     /// The size of each of `urls` that was measured, as they move together (`Uninstallation.sizes(moving:)`).
     public func sizes(moving urls: Set<URL>) -> [URL: Int64] { Self.sizes(of: items, moving: urls, freedTogether) }
+
+    public func size(ofApp app: Item, movedWith urls: Set<URL>?) -> Int64 {
+        guard freedTogether.contains(where: { $0.first == app.url }) else { return app.size }
+        return sizes(moving: urls.map { $0.union([app.url]) } ?? Set(items.map(\.url)))[app.url] ?? 0
+    }
 
     /// The apps among `urls` whose size leaves out most of their storage: a copy that stays holds it, or one that goes
     /// with them counts it.
@@ -443,11 +449,17 @@ public struct BulkUninstallation: Sendable {
             ))
         }
 
-        return order.compactMap { byURL[$0] }.sorted { lhs, rhs in
+        return order.compactMap { byURL[$0] }
+    }
+
+    private static func ordered(_ items: [Item], _ freedTogether: [FreedTogether]) -> [Item] {
+        let together = sizes(of: items, moving: Set(items.map(\.url)), freedTogether)
+        let shown = { (item: Item) in item.isApplication ? together[item.url] ?? 0 : item.size }
+        return items.sorted { lhs, rhs in
             if lhs.isApplication != rhs.isApplication { return rhs.isApplication }
             // What could not be measured first, as on an app's own page: it is most likely the biggest.
             if lhs.isMeasured != rhs.isMeasured { return !lhs.isMeasured }
-            if lhs.size != rhs.size { return lhs.size > rhs.size }
+            if shown(lhs) != shown(rhs) { return shown(lhs) > shown(rhs) }
             return lhs.url.path(percentEncoded: false) < rhs.url.path(percentEncoded: false)
         }
     }

@@ -134,6 +134,75 @@ struct CodeSignCloneTests {
         #expect(try #require(plan.sizes(moving: [app.url])[app.url]) >= bytes)
     }
 
+    @Test func anAppCountsWithTheCopyItKeepsOfItselfButNotWithOneThatStays() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+        let environment = environment(in: directory)
+        let nothingElse = SearchEnvironment(
+            homeDirectory: environment.homeDirectory, rootDirectory: environment.rootDirectory
+        )
+
+        #expect(await AppSize.measure(app, in: environment) == AppSize(freed: bytes, sharesStorage: false))
+        #expect(await AppSize.measure(app, in: nothingElse) == AppSize(freed: 0, sharesStorage: true))
+        let silent = await AppSize.measure(app, in: environment) {
+            $0.lastPathComponent == copy.lastPathComponent ? nil : await FileSize.contents(of: $0)
+        }
+        #expect(silent == nil, "the copy did not answer")
+        try directory.clone(app.url, to: directory.url.appending(path: "Another.app"))
+        #expect(await AppSize.measure(app, in: environment) == AppSize(freed: 0, sharesStorage: true))
+    }
+
+    @Test func theRowOfAnAppCountsTheCopyItLeftWhileThatGoesToo() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+        let environment = environment(in: directory)
+
+        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+        let excluded = await Uninstallation.prepare(
+            app, installedApps: [app], exclusions: Exclusions(bundleIdentifiers: ["org.example.browser"]),
+            environment: environment
+        )
+        let bulk = await BulkUninstallation.prepare([app], installedApps: [app], environment: environment)
+        let row = try #require(bulk.items.first { $0.isApplication })
+
+        #expect(plan.appSize(movedWith: [copy]) == bytes)
+        #expect(plan.appSize(movedWith: []) == 0, "the copy that stays keeps it all")
+        #expect(plan.appSize(movedWith: nil) == bytes)
+        #expect(excluded.isExcluded && excluded.appSize(movedWith: nil) == bytes && !excluded.appSharesStorage)
+        #expect(bulk.size(ofApp: row, movedWith: [copy]) == bytes)
+        #expect(bulk.size(ofApp: row, movedWith: []) == 0)
+        #expect(bulk.size(ofApp: row, movedWith: nil) == bytes)
+        #expect(LeftoversCommand.measured(plan) == bytes)
+    }
+
+    @Test func severalAppsAreListedByTheSizeTheirRowsShow() async throws {
+        let directory = try TemporaryDirectory()
+        let (browser, _, _) = try browserWithItsCopy(in: directory)
+        try directory.file("Applications/Tide.app/Contents/Resources/a", bytes: 65_536)
+        let small = InstalledApp(
+            url: directory.url.appending(path: "Applications/Tide.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+
+        let bulk = await BulkUninstallation.prepare(
+            [small, browser], installedApps: [small, browser], environment: environment(in: directory)
+        )
+
+        #expect(bulk.items.filter(\.isApplication).map(\.url) == [browser.url, small.url])
+    }
+
+    @Test func intelSoftwareSizesAnAppAsTheListOfAppsDoes() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, _, bytes) = try browserWithItsCopy(in: directory)
+        let intel = InstalledApp(
+            url: app.url, bundleIdentifier: app.bundleIdentifier, name: app.name, architectures: [.x86_64]
+        )
+
+        let scan = await IntelInspector.scan(installedApps: [intel], environment: environment(in: directory))
+
+        #expect(scan.findings.map(\.size) == [bytes])
+    }
+
     @Test func theCommandAndHistoryCountWhatAnAppAndItsCopyFree() async throws {
         let directory = try TemporaryDirectory()
         let (app, copy, bytes) = try browserWithItsCopy(in: directory)
@@ -169,8 +238,9 @@ struct CodeSignCloneTests {
         #expect(bulk.total(canUseHelper: false) == SizeTotal([bytes]))
         #expect(bulk.foundSize == SizeTotal([bytes]))
         let all: Set = [app.url, other.url, copy]
-        #expect(bulk.sizes(moving: all) == [other.url: bytes, app.url: 0, copy: 0], "with the first app listed")
-        #expect(bulk.sharingStorage(moving: all) == [app.url])
+        #expect(bulk.sizes(moving: all) == [app.url: bytes, other.url: 0, copy: 0], "with the first app chosen")
+        #expect(bulk.sharingStorage(moving: all) == [other.url])
+        #expect(bulk.items.filter(\.isApplication).map(\.url) == [app.url, other.url])
         #expect(bulk.sizes(moving: [app.url, other.url]) == [other.url: 0, app.url: 0], "the copy it left stays")
         #expect(bulk.sharingStorage(moving: [app.url]) == [app.url])
     }

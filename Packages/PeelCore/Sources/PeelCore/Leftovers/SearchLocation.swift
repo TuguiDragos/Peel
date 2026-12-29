@@ -228,6 +228,12 @@ public struct SearchEnvironment: Sendable {
         return FileAccess.isARealFolder(folder) ? folder : nil
     }
 
+    func copyOfItself(keptBy app: InstalledApp) -> URL? {
+        guard let folder = codeSignCloneDirectory, let identifier = app.bundleIdentifier else { return nil }
+        return SearchLocation(kind: .codeSignClones, url: folder).clones(of: [identifier]).first
+            .map { folder.appending(path: $0, directoryHint: .isDirectory) }
+    }
+
     /// Every place a search looks in.
     public var locations: [SearchLocation] {
         searchedPlaces.made.withLock { made in

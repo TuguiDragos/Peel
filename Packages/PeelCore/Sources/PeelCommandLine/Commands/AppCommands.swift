@@ -250,15 +250,14 @@ struct LeftoversCommand: AsyncParsableCommand {
         let hidden = uninstallation.scan.leftovers.count - leftovers.count
         Self.notes(uninstallation, homebrew: homebrew, hidden: leftovers.isEmpty && !output.json ? 0 : hidden)
         if output.json {
-            let appSize = uninstallation.isAppMeasured ? uninstallation.appSize : nil
             let report = Report(
-                app: target, appSize: appSize, leftovers: leftovers, scan: uninstallation.scan,
+                app: target, appSize: Self.measured(uninstallation), leftovers: leftovers, scan: uninstallation.scan,
                 appStays: stays, uninstallerOnThisMac: uninstaller?.url
             )
             try Output.json(report)
             return
         }
-        let appSize = uninstallation.isAppMeasured ? Output.size(uninstallation.appSize) : "unknown"
+        let appSize = Output.size(Self.measured(uninstallation))
         Output.line("\(target.name) \(target.versionItRuns ?? "")  \(appSize)  \(Output.path(target.url))")
         if leftovers.isEmpty {
             Output.line(Self.whenNothingIsShown(hidden: hidden))
@@ -311,6 +310,10 @@ struct LeftoversCommand: AsyncParsableCommand {
     /// Returns the size of `leftover`, or nil when it couldn't be measured: its size is then unknown, not zero.
     static func measured(_ leftover: Leftover) -> Int64? {
         leftover.isMeasured ? leftover.size : nil
+    }
+
+    static func measured(_ uninstallation: Uninstallation) -> Int64? {
+        uninstallation.isAppMeasured ? uninstallation.appSize(movedWith: nil) : nil
     }
 
     private static func notes(_ uninstallation: Uninstallation, homebrew: CaskLookup.Answer, hidden: Int) {

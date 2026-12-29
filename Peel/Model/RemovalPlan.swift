@@ -78,8 +78,9 @@ final class RemovalPlan: UninstallPlan {
         uninstallation?.scan
     }
 
+    /// What the app frees with what is selected. One that cannot be selected counts as in the list of apps.
     var appSize: Int64 {
-        uninstallation?.appSize ?? 0
+        uninstallation?.appSize(movedWith: selectable.contains(app.url) ? selectedURLs : nil) ?? 0
     }
 
     var isAppMeasured: Bool {

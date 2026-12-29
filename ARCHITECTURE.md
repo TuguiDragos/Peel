@@ -159,10 +159,10 @@ unselected.
 
 - **A size is what moving the item would free.** A file that shares its blocks with an APFS clone elsewhere counts only
   what it holds alone, and a file with another name outside the folder counts nothing. When all of its clones, or all
-  of its names, are inside, it counts once: macOS says how many there are (`SharedBlocks`). The total of an uninstall
-  counts the same way what an app and its copy hold together (`Uninstallation.sizes(moving:)`). macOS does not count a
-  clone changed since it was made, though such a clone keeps every block it did not change. With one elsewhere, the
-  size says more than goes free.
+  of its names, are inside, it counts once: macOS says how many there are (`SharedBlocks`). What an app holds together
+  with the copy of itself it keeps while it runs counts once, with the app: in the list of apps (`AppSize`), on its row,
+  and in the total of an uninstall (`Uninstallation.sizes(moving:)`). macOS does not count a clone changed since it was
+  made, though such a clone keeps every block it did not change. With one elsewhere, the size says more than goes free.
 - **A size that is not known is never 0.** A folder has an unknown size when it does not answer in time, or when
   macOS will not open it or even one folder inside it. Every list shows it that way.
 - **A walk that runs out of time goes on,** and its answer waits for the next question. Applications and Space ask

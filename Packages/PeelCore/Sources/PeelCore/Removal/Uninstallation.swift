@@ -68,19 +68,20 @@ public struct Uninstallation: Sendable {
         answers: PackageReceipts.Answers
     ) async -> Uninstallation {
         let app = await app.withItsSealReadAgain()
-        async let bundle = FileSize.contents(of: app.url)
         guard !exclusions.excludes(app) else {
+            let size = await AppSize.measure(app, in: environment)
             return Uninstallation(
                 app: app,
-                appSize: await bundle?.size ?? 0,
+                appSize: size?.freed ?? 0,
                 appRequiresPrivileges: FileAccess.requiresPrivilegesToRemove(app.url),
                 scan: LeftoverScan(leftovers: [], unreadableLocations: []),
                 isExcluded: true,
-                isAppMeasured: await bundle.map { !$0.couldNotBeRead } ?? false,
-                appSharesStorage: await bundle?.sharesMostOfItsStorage ?? false,
+                isAppMeasured: size != nil,
+                appSharesStorage: size?.sharesStorage ?? false,
                 removedElsewhere: await RemovedElsewhere.of(app, asking: systemExtensions)
             )
         }
+        async let bundle = FileSize.contents(of: app.url)
         // `pkgutil` takes about as long as the search of the folders, and neither needs the other.
         async let receiptFiles = receiptLeftovers(
             for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
@@ -616,8 +617,15 @@ public struct Uninstallation: Sendable {
             && match.confidence >= .likely && (match.confidence == .certain || isInItsNamespace)
     }
 
+    private var listed: Set<URL> { Set([app.url] + scan.leftovers.map(\.url)) }
+
     /// What the page lists, the app included, each item counted once.
-    public var foundSize: SizeTotal { total(moving: Set([app.url] + scan.leftovers.map(\.url))) }
+    public var foundSize: SizeTotal { total(moving: listed) }
+
+    /// What the app itself frees, moved with `urls`, or with all the page lists when nil.
+    public func appSize(movedWith urls: Set<URL>?) -> Int64 {
+        sizes(moving: urls.map { $0.union([app.url]) } ?? listed)[app.url] ?? 0
+    }
 
     /// The size of each of `urls` that was measured, as they move together: what the app holds with others among them,
     /// such as the copy a browser left of itself, counts with the app.

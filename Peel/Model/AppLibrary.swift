@@ -139,8 +139,8 @@ final class AppLibrary {
         didSet { sizesRevision += 1 }
     }
 
-    /// The apps whose bundle shares most of its storage with another copy (`FolderContents.sharesMostOfItsStorage`),
-    /// so its size is far below the space it takes.
+    /// The apps whose bundle shares most of its storage with another copy (`AppSize.sharesStorage`), so its size is
+    /// far below the space it takes.
     private(set) var sharingStorage: Set<InstalledApp.ID> = []
 
     /// Incremented when a size arrives. Only the size sort depends on it, so other sorts keep their cached list.
@@ -276,6 +276,7 @@ final class AppLibrary {
     private let teamRegistry: TeamRegistry
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let scan: @Sendable (AppFolders, URL) async -> AppScan
+    private let measuring: @Sendable (InstalledApp) async -> AppSize?
 
     init(
         defaults: UserDefaults = PeelPreferences.store,
@@ -289,10 +290,12 @@ final class AppLibrary {
         scanning scan: @escaping @Sendable (AppFolders, URL) async -> AppScan = {
             await AppCatalog.scan(choices: $0, home: $1)
         },
+        measuring: @escaping @Sendable (InstalledApp) async -> AppSize? = { await AppSize.measure($0) },
         answersWrittenEvery: Duration = .milliseconds(500)
     ) {
         self.defaults = defaults
         self.scan = scan
+        self.measuring = measuring
         updateChecks = UpdateChecks(defaults: defaults)
         self.updateChecker = updateChecker
         self.answersWrittenEvery = answersWrittenEvery
@@ -698,22 +701,22 @@ final class AppLibrary {
     private func measure(_ missing: [InstalledApp]) async {
         guard !missing.isEmpty else { return }
         let asked = Dictionary(missing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        await withTaskGroup(of: (InstalledApp.ID, FolderContents?).self) { group in
+        let measuring = measuring
+        await withTaskGroup(of: (InstalledApp.ID, AppSize?).self) { group in
             var pending = missing.makeIterator()
             for _ in 0..<Self.concurrentSizeReads {
                 guard let app = pending.next() else { break }
-                _ = group.addTaskUnlessCancelled { (app.id, await FileSize.contents(of: app.url)) }
+                _ = group.addTaskUnlessCancelled { (app.id, await measuring(app)) }
             }
-            while let (id, contents) = await group.next() {
-                let measured = contents.flatMap { $0.couldNotBeRead ? nil : $0 }
+            while let (id, measured) = await group.next() {
                 // A walk given up because the list changed says nothing about the bundle, and a bundle replaced
                 // while it was walked is another build, so neither answer is kept.
                 if !Task.isCancelled, let app = asked[id],
                    apps.contains(where: { $0.id == id && $0.isTheSameBuild(as: app) }) {
                     if let measured {
-                        sizes[id] = measured.size
+                        sizes[id] = measured.freed
                         unmeasured.remove(id)
-                        if measured.sharesMostOfItsStorage {
+                        if measured.sharesStorage {
                             sharingStorage.insert(id)
                         } else {
                             sharingStorage.remove(id)
@@ -723,7 +726,7 @@ final class AppLibrary {
                     }
                 }
                 if !Task.isCancelled, let app = pending.next() {
-                    _ = group.addTaskUnlessCancelled { (app.id, await FileSize.contents(of: app.url)) }
+                    _ = group.addTaskUnlessCancelled { (app.id, await measuring(app)) }
                 }
             }
         }

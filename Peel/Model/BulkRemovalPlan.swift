@@ -78,6 +78,11 @@ final class BulkRemovalPlan: UninstallPlan {
 
     var items: [BulkUninstallation.Item] { bulk?.items ?? [] }
 
+    func size(of item: BulkUninstallation.Item) -> Int64 {
+        guard item.isApplication, let bulk else { return item.size }
+        return bulk.size(ofApp: item, movedWith: selectable.contains(item.url) ? selectedURLs : nil)
+    }
+
     func appsInTheTrash(withFilesAmong urls: Set<URL>) -> [InstalledApp] {
         guard let bulk, !appsInTheTrash.isEmpty else { return [] }
         return apps.filter { appsInTheTrash.contains($0.url) && !bulk.files(of: $0.reference).isDisjoint(with: urls) }

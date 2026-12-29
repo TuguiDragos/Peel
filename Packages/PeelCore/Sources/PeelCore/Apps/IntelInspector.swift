@@ -160,13 +160,17 @@ public enum IntelInspector {
         exclusions: Exclusions = .none,
         environment: SearchEnvironment = .current
     ) async -> IntelScan {
-        await scan(
+        let apps = Dictionary(installedApps.map { ($0.url, $0) }) { first, _ in first }
+        return await scan(
             installedApps: installedApps,
             knownSizes: knownSizes,
             backgroundItems: backgroundItems,
             exclusions: exclusions,
             environment: environment,
-            measure: FileSize.measure
+            measure: { url in
+                guard let app = apps[url] else { return await FileSize.measure(url) }
+                return await AppSize.measure(app, in: environment)?.freed
+            }
         )
     }
 
