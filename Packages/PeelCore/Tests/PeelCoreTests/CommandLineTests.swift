@@ -1326,6 +1326,43 @@ struct CommandLineTests {
         #expect(notes == ["1 file needs review and will stay. See it with `peel leftovers --all '/Applications/Beta Tools/-Dash.app'`."])
     }
 
+    @Test func writesDownTheAppThatLeftAndWhatItLeftForAnAdministrator() async throws {
+        let directory = try TemporaryDirectory()
+        let peel = directory.url.appending(path: "Peel", directoryHint: .isDirectory)
+        let app = InstalledApp(
+            url: directory.url.appending(path: "Applications/Tide.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+        var driver = leftover(
+            try directory.directory("Library/Tide"), heldBack: .beyondTheHelper, requiresPrivileges: true
+        )
+        driver.isLeftForAnAdministrator = true
+        let tide = uninstallation(app: app, leftovers: [driver])
+        let plan = UninstallPlan.make(tide, keepLeftovers: false, refusal: { _ in nil })
+        let log = RemovalLog(url: peel.appending(path: "removals.json"))
+        let left = LeftForAnAdministrator(url: peel.appending(path: "left.json"))
+        let memory = AppMemory(url: peel.appending(path: "apps.json"))
+        let writeDown = { (result: TrashResult) in
+            await UninstallCommand.writeDown(
+                result, of: tide, as: plan, in: log,
+                refusals: RefusalLog(url: peel.appending(path: "refusals.json")), left: left, memory: memory
+            )
+        }
+
+        #expect(await writeDown(TrashResult(failures: [TrashFailure(url: app.url, reason: .failed("disk full"))])))
+        #expect(await memory.load().isEmpty)
+        #expect(await left.load().isEmpty)
+
+        let trashed = URL(filePath: "/Users/me/.Trash/Tide.app")
+        #expect(await writeDown(TrashResult(trashed: [
+            TrashedItem(originalURL: app.url, trashedURL: trashed, date: .now),
+        ])))
+        #expect(await log.load().records?.map(\.trashedURL) == [trashed])
+        #expect(await memory.load().map(\.bundleIdentifier) == ["org.example.tide"])
+        #expect(await memory.load().first?.goneSince != nil)
+        #expect(await left.load().map(\.path) == [PathPattern.comparablePath(of: driver.url)])
+    }
+
     @Test func saysWhereWhatOnlyAnAdministratorCanMoveIsListed() throws {
         let app = InstalledApp(url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory), bundleIdentifier: "com.example.editor", name: "Editor")
         func beyond(_ path: String, sharedWith: [String] = []) -> Leftover {

@@ -1088,12 +1088,7 @@ struct UninstallCommand: AsyncParsableCommand {
             let result = await RecordedRemoval.$current.withValue(plan.recordedAs(target.name)) {
                 await plan.move(using: mover)
             }
-            let recorded = await plan.record(result, from: target.name)
-            await LeftForAnAdministrator().record(uninstallation.leftForAnAdministrator(after: result))
-            if result.trashed.contains(where: { $0.originalURL == target.url }) {
-                await AppMemory().rememberLeaving(target)
-            }
-            return (reset, result, recorded)
+            return (reset, result, await Self.writeDown(result, of: uninstallation, as: plan))
         }
         let privacy = reset.map { Self.privacyOutcome($0, app: target, after: result) }
         var dockIconStayed: DockTiles.Stayed.Reason?
@@ -1144,6 +1139,26 @@ struct UninstallCommand: AsyncParsableCommand {
         try Cleanup.end(
             failed: !result.failures.isEmpty || privacy?.failed == true || everythingStayed, recorded: recorded
         )
+    }
+
+    /// Writes `result` into History, what waits for an administrator, and the memory of the apps that left, by which
+    /// Orphaned Files finds what an app left behind. False when History could not be written.
+    static func writeDown(
+        _ result: TrashResult,
+        of uninstallation: Uninstallation,
+        as plan: UninstallPlan,
+        in log: RemovalLog = RemovalLog(),
+        refusals: RefusalLog = RefusalLog(),
+        left: LeftForAnAdministrator = LeftForAnAdministrator(),
+        memory: AppMemory = AppMemory()
+    ) async -> Bool {
+        let app = uninstallation.app
+        let recorded = await plan.record(result, from: app.name, in: log, refusals: refusals)
+        await left.record(uninstallation.leftForAnAdministrator(after: result))
+        if result.trashed.contains(where: { $0.originalURL == app.url }) {
+            await memory.rememberLeaving(app)
+        }
+        return recorded
     }
 
     /// Returns the notes printed before the question: what the scan couldn't fully check, files that will stay, and
