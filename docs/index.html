@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -307,6 +307,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS keeps the data of other apps, and the Trash, out of sight of any app without it. Peel works without it, but cannot see everything an app leaves behind."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does macOS warn me when I give Peel Full Disk Access?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Since macOS 27.3, macOS shows that window for some apps that ask for it: the lines in it come from macOS and say what any app could do with the access, such as seeing your hidden photos or browsing as you, not what Peel does. Peel has no code that reads what is in your photo library or your browsing history. Peel uses the access to find what an app leaves behind in the folders macOS protects, and to notice an app you move to the Trash yourself. You can leave it off: Peel then works with what it can read, and says which folders it could not. macOS offers to choose folders instead, which is not enough for Peel: the Trash is not among the folders you can choose, and macOS turns down the ones that hold the files of every app, such as Library and Application Support. If you still want to give Peel the access, click Bypass System Protections, then Turn On Full Disk Access: you can turn it off again at any time in System Settings > Privacy & Security. Apple explains both choices in If an app asks for Full Disk Access or System & App Protection Override on your Mac."
             }
           },
           {
@@ -552,7 +560,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Installers and Backups</h3>
-            <p>Disk images and packages in Downloads, Desktop, Documents, Public, and Shared. Also macOS installers, device firmware, unfinished downloads, and updates waiting to install. Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved. Nothing is selected for you, and a disk image may be one you made, so look before you select&nbsp;it.</p>
+            <p>Disk images and packages in Downloads, Desktop, Documents, Public, and Shared. Also macOS installers, device firmware, unfinished downloads, and updates your apps downloaded. Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved. Nothing is selected for you, and a disk image may be one you made, so look before you select&nbsp;it.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -647,7 +655,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="The Tweaks page of Peel, on Screenshots: no floating thumbnail, where screenshots are saved, no shadow around a captured window, and more, each with its own control">
+              alt="The Tweaks page of Peel, on Screenshots: no floating thumbnail, where screenshots are saved, no window shadow from the screencapture command, and more, each with its own control">
           </picture>
         </a>
       </div>
@@ -914,6 +922,18 @@
           <details>
             <summary>Why does Peel ask for Full Disk Access?</summary>
             <p>macOS keeps the data of other apps, and the Trash, out of sight of any app without it. Peel works without it, but cannot see everything an app leaves behind.</p>
+          </details>
+          <details>
+            <summary>Why does macOS warn me when I give Peel Full Disk Access?</summary>
+            <ul>
+              <li>Since macOS 27.3, macOS shows that window for some apps that ask for it: the lines in it come from macOS and say what any app could do with the access, such as seeing your hidden photos or browsing as you, not what Peel&nbsp;does</li>
+              <li>Peel has no code that reads what is in your photo library or your browsing&nbsp;history</li>
+              <li>Peel uses the access to find what an app leaves behind in the folders macOS protects, and to notice an app you move to the Trash&nbsp;yourself</li>
+              <li>You can leave it off: Peel then works with what it can read, and says which folders it could&nbsp;not</li>
+              <li>macOS offers to choose folders instead, which is not enough for Peel: the Trash is not among the folders you can choose, and macOS turns down the ones that hold the files of every app, such as Library and Application&nbsp;Support</li>
+              <li>If you still want to give Peel the access, click Bypass System Protections, then Turn On Full Disk Access: you can turn it off again at any time in System Settings &gt; Privacy &amp;&nbsp;Security</li>
+              <li>Apple explains both choices in <a href="https://support.apple.com/en-us/149699" target="_blank" rel="noopener">If an app asks for Full Disk Access or System &amp; App Protection Override on your&nbsp;Mac</a></li>
+            </ul>
           </details>
           <details>
             <summary>Does Peel collect any data?</summary>

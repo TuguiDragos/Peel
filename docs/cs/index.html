@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Systém macOS skrývá data ostatních aplikací i koš před každou aplikací, která tento přístup nemá. Peel bez něj funguje, ale nevidí všechno, co po sobě aplikace zanechá."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Proč mě macOS varuje, když Peelu dávám plný přístup k disku?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Od verze 27.3 zobrazuje macOS okno s tímto varováním u některých aplikací, které o tento přístup žádají: řádky v něm pocházejí od systému macOS a neříkají, co dělá Peel, ale co by s tímto přístupem mohla dělat jakákoli aplikace, například vidět vaše skryté fotky nebo prohlížet web, jako byste to byli vy. Peel neobsahuje žádný kód, který by četl obsah vaší knihovny fotek nebo vaši historii prohlížení. Peel tento přístup používá k tomu, aby našel, co po sobě aplikace zanechá ve složkách, které macOS chrání, a aby si všiml aplikace, kterou do koše přesunete sami. Můžete ho nechat vypnutý: Peel pak pracuje s tím, co může číst, a uvede, které složky číst nemohl. Systém macOS místo toho nabízí výběr složek, což ale Peelu nestačí: koš mezi složkami, které můžete zvolit, není a složky se soubory všech aplikací, například Knihovna a Application Support, macOS odmítne. Pokud chcete Peelu tento přístup přesto dát, klikněte na Obejít systémové ochrany a pak na Zapnout plný přístup k disku: kdykoli ho můžete zase vypnout v Nastavení systému > Soukromí a zabezpečení. Obě možnosti vysvětluje Apple v článku „Co když vás aplikace na Macu požádá o plný přístup k disku nebo o obejití ochrany systému a aplikací“."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Instalátory a&nbsp;zálohy</h3>
-            <p>Obrazy disků a&nbsp;balíčky ve složkách Stahování, Plocha, Dokumenty, Veřejné a&nbsp;Sdílené. Také instalátory macOS, firmware zařízení, nedokončená stahování a&nbsp;aktualizace, které čekají na instalaci. Vaše zálohy iPhonu a&nbsp;iPadu se zobrazí i&nbsp;s&nbsp;velikostí, jakmile má Peel plný přístup k&nbsp;disku, a&nbsp;nikdy se nepřesunou. Nic za vás není vybráno a&nbsp;obraz disku může být i&nbsp;takový, který jste si vytvořili sami, proto se na něj před výběrem&nbsp;podívejte.</p>
+            <p>Obrazy disků a&nbsp;balíčky ve složkách Stahování, Plocha, Dokumenty, Veřejné a&nbsp;Sdílené. Také instalátory macOS, firmware zařízení, nedokončená stahování a&nbsp;aktualizace, které stáhly vaše aplikace. Vaše zálohy iPhonu a&nbsp;iPadu se zobrazí i&nbsp;s&nbsp;velikostí, jakmile má Peel plný přístup k&nbsp;disku, a&nbsp;nikdy se nepřesunou. Nic za vás není vybráno a&nbsp;obraz disku může být i&nbsp;takový, který jste si vytvořili sami, proto se na něj před výběrem&nbsp;podívejte.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Stránka Přizpůsobení v&nbsp;Peelu na kartě Snímky: bez plovoucí miniatury, kam se ukládají snímky obrazovky, bez stínu kolem zachyceného okna a&nbsp;další nastavení, každé s&nbsp;vlastním ovládacím prvkem">
+              alt="Stránka Přizpůsobení v&nbsp;Peelu na kartě Snímky: bez plovoucí miniatury, kam se ukládají snímky obrazovky, bez stínu okna u&nbsp;příkazu screencapture a&nbsp;další nastavení, každé s&nbsp;vlastním ovládacím prvkem">
           </picture>
         </a>
       </div>
@@ -755,7 +763,7 @@
           <p class="eyebrow">Soukromí</p>
           <h2 class="headline" id="privacy-title">Bez analytiky<br>a&nbsp;bez účtu.</h2>
           <p class="lede">Sám od sebe se Peel připojuje k&nbsp;internetu jen kvůli kontrole aktualizací vašich aplikací i&nbsp;sebe sama, což můžete vypnout. <strong>Každá kontrola se ptá na jedinou aplikaci</strong>, a&nbsp;to přes její vlastní kanál aktualizací nebo přes App&nbsp;Store. Neodesílá verzi aplikace, verzi vašeho macOS ani vaše jazyky. App&nbsp;Store se dozví jen zemi: zemi obchodu, ze kterého pochází aplikace pro iPhone nebo iPad, jinak oblast vašeho Macu. Dohromady kontroly prozradí App&nbsp;Storu, které z&nbsp;jeho aplikací máte, a&nbsp;GitHubu, které z&nbsp;vašich aplikací se přes něj aktualizují. Když kanál nabízí poznámky k&nbsp;vydání ve více jazycích, Peel si vyžádá ty ve vašem jazyce, takže server, na kterém jsou uložené, pozná, v&nbsp;jakém jazyce čtete.</p>
-          <p class="lede">Homebrew se připojuje k&nbsp;internetu, jen když ho o&nbsp;to požádáte, a&nbsp;také když po neúspěšné aktualizaci znovu stahuje vlastní kopii Ruby. Seznam toho, co je nainstalováno, odesílá jen jeho kontrola zranitelností, kterou spouštíte sami: zdroj a&nbsp;verzi každé formula, na&nbsp;api.osv.dev.</p>
+          <p class="lede">Homebrew se připojuje k&nbsp;internetu, jen když ho o&nbsp;to požádáte, a&nbsp;také když po neúspěšné aktualizaci znovu stahuje vlastní kopii Ruby. Seznam toho, co je nainstalováno, odesílá jen jeho kontrola zranitelností, kterou spouštíte sami: zdroj a&nbsp;verzi každé formuly, na&nbsp;api.osv.dev.</p>
           <p class="lede">V&nbsp;Nastavení&nbsp;&gt; Soukromí uvidíte, co Peel odesílá, a&nbsp;každou adresu, na kterou se Peel nebo Homebrew může&nbsp;připojit.</p>
           <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Přečíst, co Peel odesílá</a></p>
         </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Proč Peel žádá o&nbsp;plný přístup k&nbsp;disku?</summary>
             <p>Systém macOS skrývá data ostatních aplikací i&nbsp;koš před každou aplikací, která tento přístup nemá. Peel bez něj funguje, ale nevidí všechno, co po sobě aplikace zanechá.</p>
+          </details>
+          <details>
+            <summary>Proč mě macOS varuje, když Peelu dávám plný přístup k&nbsp;disku?</summary>
+            <ul>
+              <li>Od verze 27.3 zobrazuje macOS okno s&nbsp;tímto varováním u&nbsp;některých aplikací, které o&nbsp;tento přístup žádají: řádky v&nbsp;něm pocházejí od systému macOS a&nbsp;neříkají, co dělá Peel, ale co by s&nbsp;tímto přístupem mohla dělat jakákoli aplikace, například vidět vaše skryté fotky nebo prohlížet web, jako byste to byli&nbsp;vy</li>
+              <li>Peel neobsahuje žádný kód, který by četl obsah vaší knihovny fotek nebo vaši historii&nbsp;prohlížení</li>
+              <li>Peel tento přístup používá k&nbsp;tomu, aby našel, co po sobě aplikace zanechá ve složkách, které macOS chrání, a&nbsp;aby si všiml aplikace, kterou do koše přesunete&nbsp;sami</li>
+              <li>Můžete ho nechat vypnutý: Peel pak pracuje s&nbsp;tím, co může číst, a&nbsp;uvede, které složky číst&nbsp;nemohl</li>
+              <li>Systém macOS místo toho nabízí výběr složek, což ale Peelu nestačí: koš mezi složkami, které můžete zvolit, není a&nbsp;složky se soubory všech aplikací, například Knihovna a&nbsp;Application&nbsp;Support, macOS&nbsp;odmítne</li>
+              <li>Pokud chcete Peelu tento přístup přesto dát, klikněte na Obejít systémové ochrany a&nbsp;pak na Zapnout plný přístup k&nbsp;disku: kdykoli ho můžete zase vypnout v&nbsp;Nastavení systému&nbsp;&gt; Soukromí a&nbsp;zabezpečení</li>
+              <li>Obě možnosti vysvětluje Apple v&nbsp;článku „<a href="https://support.apple.com/cs-cz/149699" target="_blank" rel="noopener">Co když vás aplikace na Macu požádá o&nbsp;plný přístup k&nbsp;disku nebo o&nbsp;obejití ochrany systému a&nbsp;aplikací</a>“</li>
+            </ul>
           </details>
           <details>
             <summary>Sbírá Peel nějaká data?</summary>

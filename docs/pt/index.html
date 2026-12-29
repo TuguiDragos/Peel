@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "O macOS esconde os dados de outros apps, e o Lixo, de qualquer app que não tenha esse acesso. O Peel funciona sem ele, mas não consegue ver tudo o que um app deixa para trás."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Por que o macOS me mostra um alerta quando dou ao Peel Acesso Total ao Disco?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Desde a versão 27.3, o macOS mostra essa janela para alguns apps que pedem esse acesso: o texto dela vem do macOS e diz o que qualquer app poderia fazer com o acesso, como ver as suas fotos ocultas ou navegar em sites como se fosse você, e não o que o Peel faz. O Peel não tem nenhum código que leia o que há na sua biblioteca de fotos ou no seu histórico de navegação. O Peel usa esse acesso para encontrar o que um app deixa para trás nas pastas que o macOS protege e para perceber quando você mesmo move um app para o Lixo. Você pode deixar esse acesso desativado: nesse caso, o Peel trabalha com o que consegue ler e diz quais pastas não conseguiu ler. O macOS oferece a opção de escolher pastas em vez disso, o que não basta para o Peel: o Lixo não está entre as pastas que você pode escolher, e o macOS recusa as que contêm os arquivos de todos os apps, como Biblioteca e Application Support. Se ainda quiser dar esse acesso ao Peel, clique em Ignorar Proteções do Sistema e depois em Ativar Acesso Total ao Disco: você pode desativá-lo novamente a qualquer momento em Ajustes do Sistema > Privacidade e Segurança. A Apple explica as duas opções no artigo “Se um app pedir Acesso Total ao Disco ou para Ignorar a Proteção do Sistema e dos Apps no Mac”."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Instaladores e Backups</h3>
-            <p>Imagens de disco e pacotes nas pastas Downloads, Mesa, Documentos, Pública e Compartilhado. Também instaladores do macOS, firmware de dispositivos, downloads incompletos e atualizações que aguardam instalação. Os backups do seu iPhone e iPad aparecem com o tamanho deles quando o Peel tem Acesso Total ao Disco, e nunca são movidos. O Peel não seleciona nada por você, e uma imagem de disco pode ter sido criada por você mesmo, então confira antes de&nbsp;selecioná-la.</p>
+            <p>Imagens de disco e pacotes nas pastas Downloads, Mesa, Documentos, Pública e Compartilhado. Também instaladores do macOS, firmware de dispositivos, downloads incompletos e atualizações que os seus apps baixaram. Os backups do seu iPhone e iPad aparecem com o tamanho deles quando o Peel tem Acesso Total ao Disco, e nunca são movidos. O Peel não seleciona nada por você, e uma imagem de disco pode ter sido criada por você mesmo, então confira antes de&nbsp;selecioná-la.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="A página Personalizações do Peel, na aba Capturas de Tela: sem miniatura flutuante, onde as capturas de tela são salvas, sem sombra em volta de uma janela capturada e outros ajustes, cada um com o próprio controle">
+              alt="A página Personalizações do Peel, na aba Capturas de Tela: sem miniatura flutuante, onde as capturas de tela são salvas, sem sombra de janela com o comando screencapture, e outros ajustes, cada um com o próprio controle">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Por que o Peel pede Acesso Total ao Disco?</summary>
             <p>O macOS esconde os dados de outros apps, e o Lixo, de qualquer app que não tenha esse acesso. O Peel funciona sem ele, mas não consegue ver tudo o que um app deixa para trás.</p>
+          </details>
+          <details>
+            <summary>Por que o macOS me mostra um alerta quando dou ao Peel Acesso Total ao Disco?</summary>
+            <ul>
+              <li>Desde a versão 27.3, o macOS mostra essa janela para alguns apps que pedem esse acesso: o texto dela vem do macOS e diz o que qualquer app poderia fazer com o acesso, como ver as suas fotos ocultas ou navegar em sites como se fosse você, e não o que o Peel&nbsp;faz</li>
+              <li>O Peel não tem nenhum código que leia o que há na sua biblioteca de fotos ou no seu histórico de&nbsp;navegação</li>
+              <li>O Peel usa esse acesso para encontrar o que um app deixa para trás nas pastas que o macOS protege e para perceber quando você mesmo move um app para o&nbsp;Lixo</li>
+              <li>Você pode deixar esse acesso desativado: nesse caso, o Peel trabalha com o que consegue ler e diz quais pastas não conseguiu&nbsp;ler</li>
+              <li>O macOS oferece a opção de escolher pastas em vez disso, o que não basta para o Peel: o Lixo não está entre as pastas que você pode escolher, e o macOS recusa as que contêm os arquivos de todos os apps, como Biblioteca e Application&nbsp;Support</li>
+              <li>Se ainda quiser dar esse acesso ao Peel, clique em Ignorar Proteções do Sistema e depois em Ativar Acesso Total ao Disco: você pode desativá-lo novamente a qualquer momento em Ajustes do Sistema &gt; Privacidade e&nbsp;Segurança</li>
+              <li>A Apple explica as duas opções no artigo “<a href="https://support.apple.com/pt-br/149699" target="_blank" rel="noopener">Se um app pedir Acesso Total ao Disco ou para Ignorar a Proteção do Sistema e dos Apps no&nbsp;Mac</a>”</li>
+            </ul>
           </details>
           <details>
             <summary>O Peel coleta algum dado?</summary>

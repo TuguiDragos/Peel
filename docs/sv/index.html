@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS håller andra appars data, och papperskorgen, utom synhåll för alla appar som saknar den. Peel fungerar utan den, men kan inte se allt som en app lämnar kvar."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Varför varnar macOS mig när jag ger Peel full skivtillgång?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Från och med macOS 27.3 visar macOS det fönstret för vissa appar som ber om full skivtillgång: raderna i det kommer från macOS och säger inte vad Peel gör, utan vad vilken app som helst skulle kunna göra med tillgången, till exempel se dina gömda bilder eller surfa som du. Peel har ingen kod som läser det som finns i ditt bildbibliotek eller din surfhistorik. Peel använder tillgången för att hitta det som en app lämnar kvar i mapparna som macOS skyddar, och för att märka när du själv flyttar en app till papperskorgen. Du kan låta tillgången vara avstängd: Peel arbetar då med det som går att läsa, och talar om vilka mappar som inte gick att läsa. macOS erbjuder dig att välja mappar i stället, men det räcker inte för Peel: papperskorgen finns inte bland mapparna som du kan välja, och macOS avvisar de mappar som innehåller alla appars filer, till exempel Bibliotek och Application Support. Om du ändå vill ge Peel full skivtillgång klickar du på ”Kringgå systemskydd” och sedan på ”Slå på full skivtillgång”: du kan när som helst stänga av den igen i Systeminställningar > Integritet och säkerhet. Apple förklarar båda alternativen i ”Om en app begär Full skivtillgång eller Förbigå skydd för system och appar på din Mac”."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Installerare och säkerhetskopior</h3>
-            <p>Skivavbilder och paket i Hämtade filer, Skrivbord, Dokument, Delad i din hemmapp och Delad i Användare. Även macOS-installerare, fast programvara för enheter, ofullständiga hämtningar och uppdateringar som väntar på att installeras. Dina säkerhetskopior av iPhone och iPad listas med sin storlek när Peel har full skivtillgång, och de flyttas aldrig. Inget markeras åt dig, och en skivavbild kan vara en som du själv har skapat, så titta på den innan du markerar&nbsp;den.</p>
+            <p>Skivavbilder och paket i Hämtade filer, Skrivbord, Dokument, Delad i din hemmapp och Delad i Användare. Även macOS-installerare, fast programvara för enheter, ofullständiga hämtningar och uppdateringar som dina appar har hämtat. Dina säkerhetskopior av iPhone och iPad listas med sin storlek när Peel har full skivtillgång, och de flyttas aldrig. Inget markeras åt dig, och en skivavbild kan vara en som du själv har skapat, så titta på den innan du markerar&nbsp;den.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Sidan Justeringar i Peel, på fliken Skärmavbilder: ingen flytande miniatyr, var skärmavbilder sparas, ingen skugga runt ett fångat fönster och mer, var och en med sin egen kontroll">
+              alt="Sidan Justeringar i Peel, på fliken Skärmavbilder: ingen flytande miniatyr, var skärmavbilder sparas, ingen fönsterskugga från kommandot screencapture, och mer, var och en med sin egen kontroll">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Varför ber Peel om full skivtillgång?</summary>
             <p>macOS håller andra appars data, och papperskorgen, utom synhåll för alla appar som saknar den. Peel fungerar utan den, men kan inte se allt som en app lämnar kvar.</p>
+          </details>
+          <details>
+            <summary>Varför varnar macOS mig när jag ger Peel full skivtillgång?</summary>
+            <ul>
+              <li>Från och med macOS 27.3 visar macOS det fönstret för vissa appar som ber om full skivtillgång: raderna i det kommer från macOS och säger inte vad Peel gör, utan vad vilken app som helst skulle kunna göra med tillgången, till exempel se dina gömda bilder eller surfa som&nbsp;du</li>
+              <li>Peel har ingen kod som läser det som finns i ditt bildbibliotek eller din&nbsp;surfhistorik</li>
+              <li>Peel använder tillgången för att hitta det som en app lämnar kvar i mapparna som macOS skyddar, och för att märka när du själv flyttar en app till&nbsp;papperskorgen</li>
+              <li>Du kan låta tillgången vara avstängd: Peel arbetar då med det som går att läsa, och talar om vilka mappar som inte gick att&nbsp;läsa</li>
+              <li>macOS erbjuder dig att välja mappar i stället, men det räcker inte för Peel: papperskorgen finns inte bland mapparna som du kan välja, och macOS avvisar de mappar som innehåller alla appars filer, till exempel Bibliotek och Application&nbsp;Support</li>
+              <li>Om du ändå vill ge Peel full skivtillgång klickar du på ”Kringgå systemskydd” och sedan på ”Slå på full skivtillgång”: du kan när som helst stänga av den igen i Systeminställningar &gt; Integritet och&nbsp;säkerhet</li>
+              <li>Apple förklarar båda alternativen i ”<a href="https://support.apple.com/sv-se/149699" target="_blank" rel="noopener">Om en app begär Full skivtillgång eller Förbigå skydd för system och appar på din&nbsp;Mac</a>”</li>
+            </ul>
           </details>
           <details>
             <summary>Samlar Peel in någon data?</summary>

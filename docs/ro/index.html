@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -269,7 +269,7 @@
             "name": "Ce este Peel?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Peel este o aplicație gratuită și open source pentru macOS, care dezinstalează aplicațiile împreună cu fișierele pe care acestea le lasă în urmă și vă spune de ce aparține fiecare fișier aplicației. De asemenea, eliberează spațiu pe disc, are grijă de Homebrew și de ce rulează în fundal și configurează Terminal. În plus, modifică configurări pe care macOS le are deja, multe dintre ele ascunse."
+              "text": "Peel este o aplicație gratuită și open source pentru macOS, care dezinstalează aplicațiile împreună cu fișierele pe care acestea le lasă în urmă și vă spune de ce aparține fiecare fișier aplicației. De asemenea, eliberează spațiu pe disc, are grijă de Homebrew și de ce rulează în fundal și configurează Terminal. În plus, schimbă configurări pe care macOS le are deja, multe dintre ele ascunse."
             }
           },
           {
@@ -314,6 +314,14 @@
           },
           {
             "@type": "Question",
+            "name": "De ce mă avertizează macOS când acord aplicației Peel Acces complet la disc?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Începând cu macOS 27.3, macOS afișează acea fereastră de avertizare pentru unele aplicații care cer acest acces: rândurile din ea vin de la macOS și spun ce ar putea face orice aplicație cu acest acces, cum ar fi să vă vadă pozele ascunse sau să navigheze pe web ca și cum ați fi dvs., nu ce face Peel. Peel nu are niciun cod care să citească ce se află în biblioteca dvs. foto sau în istoricul dvs. de navigare. Peel folosește acest acces ca să găsească ce lasă în urmă o aplicație în dosarele protejate de macOS și ca să observe când mutați chiar dvs. o aplicație în Coș. Puteți lăsa accesul dezactivat: în acest caz, Peel lucrează cu ce poate citi și spune ce dosare nu a putut citi. macOS propune în schimb să alegeți anumite dosare, ceea ce nu este suficient pentru Peel: Coșul nu se află printre dosarele pe care le puteți alege, iar macOS le refuză pe cele care conțin fișierele tuturor aplicațiilor, cum ar fi Bibliotecă și Application Support. Dacă doriți totuși să acordați acest acces aplicației Peel, faceți clic pe „Ocoliți protecțiile de sistem”, apoi pe „Activați accesul complet la disc”: îl puteți dezactiva oricând în Configurări sistem > Intimitate și securitate. Apple explică ambele opțiuni în articolul „Dacă o aplicație solicită Acces complet la disc sau Evitare protecție sistem și aplicații pe Mac”."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Colectează Peel vreun fel de date?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -346,7 +354,7 @@
           },
           {
             "@type": "Question",
-            "name": "De unde știu că copia mea de Peel este cea autentică?",
+            "name": "De unde știu că am copia autentică de Peel?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Rulați spctl -a -vv /Applications/Peel.app în Terminal. Pentru o copie lansată de mine, comanda răspunde accepted, cu source=Notarized Developer ID și origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2). Dacă răspunde invalid API object reference, la acea cale nu există nicio aplicație: folosiți în schimb calea copiei dvs. în comandă. Dacă numește pe altcineva sau copia nu este acceptată, aceasta nu provine de la mine: mutați‑o în Coș și descărcați din nou Peel de pe github.com/TuguiDragos/Peel. Înainte să deschideți fișierul descărcat, instrumentul gh de la GitHub poate verifica dacă acesta corespunde versiunii sale: după ce v‑ați autentificat cu gh auth login, gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel (cu versiunea dvs. și locul în care se află fișierul) răspunde Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1."
@@ -511,7 +519,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
             <h3>Urmăriți Coșul.</h3>
-            <p>Activați opțiunea și permiteți notificările pe care le trimite. Cu Acces complet la disc, când trageți chiar dvs. o aplicație în Coș, primiți o notificare care vă duce la ce a lăsat aceasta în urmă. Peel continuă să urmărească Coșul și după ce îi închideți fereastra, în bara de meniu sau în&nbsp;Dock.</p>
+            <p>Activați opțiunea și permiteți notificările pe care le trimite. Cu Acces complet la disc, când trageți chiar dvs. o aplicație în Coș, primiți o notificare care vă duce la ce a lăsat aceasta în urmă. Peel urmărește Coșul și după ce îi închideți fereastra, în bara de meniu sau în&nbsp;Dock.</p>
           </li>
         </ul>
       </div>
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Instalare și backupuri</h3>
-            <p>Imagini de disc și pachete din dosarele Descărcări, Desktop, Documente, Public și Partajat. De asemenea, programe de instalare macOS, firmware pentru dispozitive, descărcări neterminate și actualizări care așteaptă să fie instalate. Backupurile dvs. de iPhone și iPad apar în listă cu dimensiunea lor când Peel are Acces complet la disc, dar nu sunt mutate niciodată. Nimic nu este selectat pentru dvs., iar o imagine de disc poate fi una creată de dvs., așa că verificați‑o înainte să o&nbsp;selectați.</p>
+            <p>Imagini de disc și pachete din dosarele Descărcări, Desktop, Documente, Public și Partajat. De asemenea, programe de instalare macOS, firmware pentru dispozitive, descărcări neterminate și actualizări descărcate de aplicațiile dvs. Backupurile dvs. de iPhone și iPad apar în listă cu dimensiunea lor când Peel are Acces complet la disc, dar nu sunt mutate niciodată. Nimic nu este selectat pentru dvs., iar o imagine de disc poate fi una creată de dvs., așa că verificați‑o înainte să o&nbsp;selectați.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Pagina Ajustări din Peel, în fila Capturi de ecran: fără miniatură flotantă, unde sunt salvate capturile de ecran, fără umbră în jurul unei ferestre capturate și altele, fiecare cu propriul control">
+              alt="Pagina Ajustări din Peel, în fila Capturi de ecran: fără miniatură flotantă, unde sunt salvate capturile de ecran, fără umbră de fereastră cu comanda screencapture și altele, fiecare cu propriul control">
           </picture>
         </a>
       </div>
@@ -896,7 +904,7 @@
         <div class="faq">
           <details>
             <summary>Ce este Peel?</summary>
-            <p>Peel este o aplicație gratuită și open source pentru macOS, care dezinstalează aplicațiile împreună cu fișierele pe care acestea le lasă în urmă și vă spune de ce aparține fiecare fișier aplicației. De asemenea, eliberează spațiu pe disc, are grijă de Homebrew și de ce rulează în fundal și configurează Terminal. În plus, modifică configurări pe care macOS le are deja, multe dintre ele ascunse.</p>
+            <p>Peel este o aplicație gratuită și open source pentru macOS, care dezinstalează aplicațiile împreună cu fișierele pe care acestea le lasă în urmă și vă spune de ce aparține fiecare fișier aplicației. De asemenea, eliberează spațiu pe disc, are grijă de Homebrew și de ce rulează în fundal și configurează Terminal. În plus, schimbă configurări pe care macOS le are deja, multe dintre ele ascunse.</p>
           </details>
           <details>
             <summary>Cum dezinstalez complet o aplicație de pe Mac?</summary>
@@ -919,6 +927,18 @@
             <p>macOS ascunde datele altor aplicații, precum și Coșul, de orice aplicație care nu are acest acces. Peel funcționează și fără el, dar nu poate vedea tot ce lasă în urmă o aplicație.</p>
           </details>
           <details>
+            <summary>De ce mă avertizează macOS când acord aplicației Peel Acces complet la disc?</summary>
+            <ul>
+              <li>Începând cu macOS 27.3, macOS afișează acea fereastră de avertizare pentru unele aplicații care cer acest acces: rândurile din ea vin de la macOS și spun ce ar putea face orice aplicație cu acest acces, cum ar fi să vă vadă pozele ascunse sau să navigheze pe web ca și cum ați fi dvs., nu ce face&nbsp;Peel</li>
+              <li>Peel nu are niciun cod care să citească ce se află în biblioteca dvs. foto sau în istoricul dvs. de&nbsp;navigare</li>
+              <li>Peel folosește acest acces ca să găsească ce lasă în urmă o aplicație în dosarele protejate de macOS și ca să observe când mutați chiar dvs. o aplicație în&nbsp;Coș</li>
+              <li>Puteți lăsa accesul dezactivat: în acest caz, Peel lucrează cu ce poate citi și spune ce dosare nu a putut&nbsp;citi</li>
+              <li>macOS propune în schimb să alegeți anumite dosare, ceea ce nu este suficient pentru Peel: Coșul nu se află printre dosarele pe care le puteți alege, iar macOS le refuză pe cele care conțin fișierele tuturor aplicațiilor, cum ar fi Bibliotecă și Application&nbsp;Support</li>
+              <li>Dacă doriți totuși să acordați acest acces aplicației Peel, faceți clic pe „Ocoliți protecțiile de sistem”, apoi pe „Activați accesul complet la disc”: îl puteți dezactiva oricând în Configurări sistem &gt; Intimitate și&nbsp;securitate</li>
+              <li>Apple explică ambele opțiuni în articolul „<a href="https://support.apple.com/ro-ro/149699" target="_blank" rel="noopener">Dacă o aplicație solicită Acces complet la disc sau Evitare protecție sistem și aplicații pe&nbsp;Mac</a>”</li>
+            </ul>
+          </details>
+          <details>
             <summary>Colectează Peel vreun fel de date?</summary>
             <p>Nu. Peel nu folosește date de analiză și nici conturi. Din proprie inițiativă, se conectează la internet doar ca să caute actualizări pentru aplicațiile dvs. și pentru el însuși, lucru pe care îl puteți dezactiva. Homebrew se conectează la internet când îi cereți să facă&nbsp;ceva.</p>
           </details>
@@ -939,7 +959,7 @@
             <p>Alegeți „Căutați actualizări” din meniul Peel sau „Instalați actualizarea” din fereastra Despre Peel, când aceasta anunță că a apărut o versiune nouă. Cât timp opțiunea „Căutați actualizări pentru aplicații” este activată, Peel verifică și singur, o dată pe zi. Vă arată noutățile și instalează actualizarea doar când alegeți dvs., după ce a verificat că actualizarea este semnată la fel ca Peel. O copie instalată de Homebrew se actualizează la fel, iar comanda <code>brew upgrade --cask peel</code> o actualizează și&nbsp;ea.</p>
           </details>
           <details id="real-copy">
-            <summary>De unde știu că copia mea de Peel este cea autentică?</summary>
+            <summary>De unde știu că am copia autentică de Peel?</summary>
             <ul>
               <li>Rulați <code>spctl -a -vv /Applications/Peel.app</code> în Terminal</li>
               <li>Pentru o copie lansată de mine, comanda răspunde <span class="unbroken"><code>accepted</code>,</span> cu <code>source=Notarized Developer ID</code> și <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code></li>

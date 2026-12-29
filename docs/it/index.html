@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS nasconde i dati delle altre app, e il Cestino, a ogni app che non ha questo accesso. Peel funziona anche senza, ma non può vedere tutto ciò che un’app si lascia dietro."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Perché macOS mi mostra un avviso quando do a Peel l’accesso completo al disco?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A partire da macOS 27.3, macOS mostra quella finestra di avviso per alcune app che chiedono questo accesso: le frasi che contiene sono di macOS e dicono cosa potrebbe fare qualsiasi app con l’accesso, come vedere le tue foto nascoste o navigare sui siti web come se fossi tu, non cosa fa Peel. Peel non contiene alcun codice che legga il contenuto della tua libreria di foto o la tua cronologia di navigazione. Peel usa l’accesso per trovare ciò che un’app si lascia dietro nelle cartelle protette da macOS e per accorgersi quando sposti tu stesso un’app nel Cestino. Puoi lasciarlo disattivato: in tal caso Peel lavora con ciò che può leggere e indica quali cartelle non è riuscito a leggere. In alternativa, macOS propone di scegliere delle cartelle, ma a Peel non basta: il Cestino non è tra le cartelle che puoi scegliere, e macOS rifiuta quelle che contengono i file di tutte le app, come Libreria e Application Support. Se vuoi comunque dare l’accesso a Peel, fai clic su “Ignora le protezioni di sistema”, poi su “Attiva l’accesso completo al disco”: puoi disattivarlo in qualsiasi momento in Impostazioni di Sistema > Privacy e sicurezza. Apple spiega entrambe le scelte nell’articolo “Se un’app richiede di avere accesso completo al disco o di ignorare le protezioni di sistema e app sul Mac”."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Installer e backup</h3>
-            <p>Immagini disco e pacchetti nelle cartelle Download, Scrivania, Documenti, Pubblica e Condivisa. Anche installer di macOS, firmware dei dispositivi, download non completati e aggiornamenti in attesa di essere installati. I tuoi backup di iPhone e iPad vengono elencati con le loro dimensioni una volta che Peel ha l’accesso completo al disco, e non vengono mai spostati. Nulla viene selezionato al posto tuo, e un’immagine disco potresti averla creata tu, quindi controllala prima di&nbsp;selezionarla.</p>
+            <p>Immagini disco e pacchetti nelle cartelle Download, Scrivania, Documenti, Pubblica e Condivisa. Anche installer di macOS, firmware dei dispositivi, download non completati e aggiornamenti scaricati dalle tue app. I tuoi backup di iPhone e iPad vengono elencati con le loro dimensioni una volta che Peel ha l’accesso completo al disco, e non vengono mai spostati. Nulla viene selezionato al posto tuo, e un’immagine disco potresti averla creata tu, quindi controllala prima di&nbsp;selezionarla.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="La pagina Ritocchi di Peel, nella scheda Screenshot: nessuna miniatura fluttuante, dove vengono salvati gli screenshot, nessuna ombra attorno a una finestra catturata e altro ancora, ognuno con il suo controllo">
+              alt="La pagina Ritocchi di Peel, nella scheda Screenshot: nessuna miniatura fluttuante, dove vengono salvati gli screenshot, nessuna ombra della finestra con il comando screencapture e altro ancora, ognuno con il suo controllo">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Perché Peel chiede l’accesso completo al disco?</summary>
             <p>macOS nasconde i dati delle altre app, e il Cestino, a ogni app che non ha questo accesso. Peel funziona anche senza, ma non può vedere tutto ciò che un’app si lascia dietro.</p>
+          </details>
+          <details>
+            <summary>Perché macOS mi mostra un avviso quando do a Peel l’accesso completo al disco?</summary>
+            <ul>
+              <li>A partire da macOS 27.3, macOS mostra quella finestra di avviso per alcune app che chiedono questo accesso: le frasi che contiene sono di macOS e dicono cosa potrebbe fare qualsiasi app con l’accesso, come vedere le tue foto nascoste o navigare sui siti web come se fossi tu, non cosa fa&nbsp;Peel</li>
+              <li>Peel non contiene alcun codice che legga il contenuto della tua libreria di foto o la tua cronologia di&nbsp;navigazione</li>
+              <li>Peel usa l’accesso per trovare ciò che un’app si lascia dietro nelle cartelle protette da macOS e per accorgersi quando sposti tu stesso un’app nel&nbsp;Cestino</li>
+              <li>Puoi lasciarlo disattivato: in tal caso Peel lavora con ciò che può leggere e indica quali cartelle non è riuscito a&nbsp;leggere</li>
+              <li>In alternativa, macOS propone di scegliere delle cartelle, ma a Peel non basta: il Cestino non è tra le cartelle che puoi scegliere, e macOS rifiuta quelle che contengono i file di tutte le app, come Libreria e Application&nbsp;Support</li>
+              <li>Se vuoi comunque dare l’accesso a Peel, fai clic su “Ignora le protezioni di sistema”, poi su “Attiva l’accesso completo al disco”: puoi disattivarlo in qualsiasi momento in Impostazioni di Sistema &gt; Privacy e&nbsp;sicurezza</li>
+              <li>Apple spiega entrambe le scelte nell’articolo “<a href="https://support.apple.com/it-it/149699" target="_blank" rel="noopener">Se un’app richiede di avere accesso completo al disco o di ignorare le protezioni di sistema e app sul&nbsp;Mac</a>”</li>
+            </ul>
           </details>
           <details>
             <summary>Peel raccoglie dei dati?</summary>

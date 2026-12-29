@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS ukrywa dane innych aplikacji, a także Kosz, przed każdą aplikacją bez pełnego dostępu do dysku. Peel działa bez niego, ale nie widzi wszystkiego, co aplikacja zostawia po sobie."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Dlaczego macOS ostrzega mnie, gdy daję aplikacji Peel pełny dostęp do dysku?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Od wersji 27.3 macOS pokazuje to okno z ostrzeżeniem w przypadku niektórych aplikacji, które proszą o ten dostęp: jego treść pochodzi od macOS i opisuje to, co z takim dostępem mogłaby zrobić dowolna aplikacja, na przykład zobaczyć Twoje ukryte zdjęcia lub przeglądać witryny w Twoim imieniu, a nie to, co robi Peel. W Peel nie ma kodu, który odczytuje to, co jest w Twojej bibliotece zdjęć lub w Twojej historii przeglądania. Peel korzysta z tego dostępu, by znaleźć to, co aplikacja zostawia po sobie w folderach chronionych przez macOS, i by zauważyć aplikację, którą samodzielnie przeniesiesz do Kosza. Możesz nie włączać tego dostępu: Peel ogranicza się wtedy do tego, co może odczytać, i podaje, których folderów nie mógł odczytać. macOS proponuje zamiast tego wybranie folderów, a to dla Peel za mało: Kosza nie ma wśród folderów, które można wybrać, a macOS odrzuca te, w których są pliki wszystkich aplikacji, na przykład foldery Biblioteki i Application Support. Jeśli mimo to chcesz dać aplikacji Peel ten dostęp, kliknij „Ominięcie ochrony systemowej”, a potem „Włącz pełny dostęp do dysku”: w każdej chwili możesz go z powrotem wyłączyć w Ustawieniach systemowych > Prywatność i ochrona. Apple wyjaśnia obie opcje w artykule „Jeśli aplikacja prosi o uprawnienie Pełny dostęp do dysku lub Obejście ochrony systemowej i aplikacji na Macu”."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Instalatory i&nbsp;backupy</h3>
-            <p>Obrazy dysków i&nbsp;pakiety w&nbsp;folderach Pobrane rzeczy, Biurko, Dokumenty, Publiczne i&nbsp;Wspólne. Także instalatory macOS, oprogramowanie sprzętowe urządzeń, niedokończone pobierania i&nbsp;uaktualnienia czekające na instalację. Twoje backupy iPhone’a i&nbsp;iPada są wyświetlane wraz z&nbsp;ich wielkością, gdy Peel ma pełny dostęp do dysku, i&nbsp;nigdy nie są przenoszone. Nic nie jest zaznaczane za Ciebie, a&nbsp;obraz dysku może być utworzony przez Ciebie, więc przyjrzyj mu się, zanim go&nbsp;zaznaczysz.</p>
+            <p>Obrazy dysków i&nbsp;pakiety w&nbsp;folderach Pobrane rzeczy, Biurko, Dokumenty, Publiczne i&nbsp;Wspólne. Także instalatory macOS, oprogramowanie sprzętowe urządzeń, niedokończone pobierania i&nbsp;uaktualnienia pobrane przez Twoje aplikacje. Twoje backupy iPhone’a i&nbsp;iPada są wyświetlane wraz z&nbsp;ich wielkością, gdy Peel ma pełny dostęp do dysku, i&nbsp;nigdy nie są przenoszone. Nic nie jest zaznaczane za Ciebie, a&nbsp;obraz dysku może być utworzony przez Ciebie, więc przyjrzyj mu się, zanim go&nbsp;zaznaczysz.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Strona Dostosowania w&nbsp;aplikacji Peel, karta Zrzuty ekranu: bez miniaturki swobodnej, miejsce, w&nbsp;którym zachowywane są zrzuty ekranu, bez cienia wokół przechwyconego okna i&nbsp;inne ustawienia, każde z&nbsp;własnym elementem sterującym">
+              alt="Strona Dostosowania w&nbsp;aplikacji Peel, karta Zrzuty ekranu: bez miniaturki swobodnej, miejsce, w&nbsp;którym zachowywane są zrzuty ekranu, bez cienia okna w&nbsp;zrzutach z&nbsp;polecenia screencapture i&nbsp;inne ustawienia, każde z&nbsp;własnym elementem sterującym">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Dlaczego Peel prosi o&nbsp;pełny dostęp do dysku?</summary>
             <p>macOS ukrywa dane innych aplikacji, a&nbsp;także Kosz, przed każdą aplikacją bez pełnego dostępu do dysku. Peel działa bez niego, ale nie widzi wszystkiego, co aplikacja zostawia po sobie.</p>
+          </details>
+          <details>
+            <summary>Dlaczego macOS ostrzega mnie, gdy daję aplikacji Peel pełny dostęp do dysku?</summary>
+            <ul>
+              <li>Od wersji 27.3 macOS pokazuje to okno z&nbsp;ostrzeżeniem w&nbsp;przypadku niektórych aplikacji, które proszą o&nbsp;ten dostęp: jego treść pochodzi od macOS i&nbsp;opisuje to, co z&nbsp;takim dostępem mogłaby zrobić dowolna aplikacja, na przykład zobaczyć Twoje ukryte zdjęcia lub przeglądać witryny w&nbsp;Twoim imieniu, a&nbsp;nie to, co robi&nbsp;Peel</li>
+              <li>W&nbsp;Peel nie ma kodu, który odczytuje to, co jest w&nbsp;Twojej bibliotece zdjęć lub w&nbsp;Twojej historii&nbsp;przeglądania</li>
+              <li>Peel korzysta z&nbsp;tego dostępu, by znaleźć to, co aplikacja zostawia po sobie w&nbsp;folderach chronionych przez macOS, i&nbsp;by zauważyć aplikację, którą samodzielnie przeniesiesz do&nbsp;Kosza</li>
+              <li>Możesz nie włączać tego dostępu: Peel ogranicza się wtedy do tego, co może odczytać, i&nbsp;podaje, których folderów nie mógł&nbsp;odczytać</li>
+              <li>macOS proponuje zamiast tego wybranie folderów, a&nbsp;to dla Peel za mało: Kosza nie ma wśród folderów, które można wybrać, a&nbsp;macOS odrzuca te, w&nbsp;których są pliki wszystkich aplikacji, na przykład foldery Biblioteki i&nbsp;Application&nbsp;Support</li>
+              <li>Jeśli mimo to chcesz dać aplikacji Peel ten dostęp, kliknij „Ominięcie ochrony systemowej”, a&nbsp;potem „Włącz pełny dostęp do dysku”: w&nbsp;każdej chwili możesz go z&nbsp;powrotem wyłączyć w&nbsp;Ustawieniach systemowych &gt; Prywatność i&nbsp;ochrona</li>
+              <li>Apple wyjaśnia obie opcje w&nbsp;artykule „<a href="https://support.apple.com/pl-pl/149699" target="_blank" rel="noopener">Jeśli aplikacja prosi o&nbsp;uprawnienie Pełny dostęp do dysku lub Obejście ochrony systemowej i&nbsp;aplikacji na&nbsp;Macu</a>”</li>
+            </ul>
           </details>
           <details>
             <summary>Czy Peel zbiera jakieś dane?</summary>

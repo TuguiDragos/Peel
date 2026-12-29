@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS cache les données des autres apps, ainsi que la corbeille, à toute app qui n’en dispose pas. Peel fonctionne sans cet accès, mais ne peut alors pas voir tout ce qu’une app laisse derrière elle."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Pourquoi macOS m’avertit-il lorsque j’accorde à Peel l’accès complet au disque ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Depuis la version 27.3, macOS affiche cet avertissement pour certaines apps qui demandent l’accès complet au disque : son texte vient de macOS et indique ce que n’importe quelle app pourrait faire avec cet accès, comme voir vos photos masquées ou naviguer sur le web sous votre identité, et non ce que fait Peel. Aucune partie du code de Peel ne lit le contenu de votre bibliothèque de photos ni de votre historique de navigation. Peel utilise cet accès pour trouver ce qu’une app laisse derrière elle dans les dossiers que macOS protège, et pour repérer les apps que vous placez vous-même dans la corbeille. Vous pouvez laisser cet accès désactivé : Peel fonctionne alors avec ce qu’il peut lire, et indique les dossiers qu’il n’a pas pu lire. macOS vous propose de choisir des dossiers à la place, ce qui ne suffit pas à Peel : la corbeille ne fait pas partie des dossiers que vous pouvez choisir, et macOS refuse ceux qui contiennent les fichiers de toutes les apps, comme Bibliothèque et Application Support. Si vous voulez tout de même accorder cet accès à Peel, cliquez sur « Contourner les protections système », puis sur « Activer l’accès complet au disque » : vous pourrez le désactiver à tout moment dans Réglages Système > Confidentialité et sécurité. Apple explique ces deux choix dans « Si une app demande l’accès complet au disque ou la possibilité d’ignorer les protections du système et des apps sur votre Mac »."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Fichiers d’installation et sauvegardes</h3>
-            <p>Les images disque et les paquets des dossiers Téléchargements, Bureau, Documents, Public et Partagé. On y trouve aussi les programmes d’installation de macOS, les programmes internes d’appareils, les téléchargements inachevés et les mises à jour en attente d’installation. Vos sauvegardes d’iPhone et d’iPad sont listées avec leur taille dès que Peel dispose de l’accès complet au disque, et ne sont jamais déplacées. Rien n’est sélectionné à votre place, et une image disque peut être une image que vous avez créée&nbsp;: vérifiez-la avant de la&nbsp;sélectionner.</p>
+            <p>Les images disque et les paquets des dossiers Téléchargements, Bureau, Documents, Public et Partagé. On y trouve aussi les programmes d’installation de macOS, les programmes internes d’appareils, les téléchargements inachevés et les mises à jour téléchargées par vos apps. Vos sauvegardes d’iPhone et d’iPad sont listées avec leur taille dès que Peel dispose de l’accès complet au disque, et ne sont jamais déplacées. Rien n’est sélectionné à votre place, et une image disque peut être une image que vous avez créée&nbsp;: vérifiez-la avant de la&nbsp;sélectionner.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="La page Ajustements de Peel, sur l’onglet Captures d’écran&nbsp;: pas de vignette flottante, l’emplacement où les captures sont enregistrées, pas d’ombre autour d’une fenêtre capturée, et d’autres encore, chacun avec sa propre commande">
+              alt="La page Ajustements de Peel, sur l’onglet Captures d’écran&nbsp;: pas de vignette flottante, l’emplacement où les captures sont enregistrées, pas d’ombre de fenêtre avec la commande screencapture, et d’autres encore, chacun réglable séparément">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Pourquoi Peel demande-t-il l’accès complet au disque&nbsp;?</summary>
             <p>macOS cache les données des autres apps, ainsi que la corbeille, à toute app qui n’en dispose pas. Peel fonctionne sans cet accès, mais ne peut alors pas voir tout ce qu’une app laisse derrière elle.</p>
+          </details>
+          <details>
+            <summary>Pourquoi macOS m’avertit-il lorsque j’accorde à Peel l’accès complet au disque&nbsp;?</summary>
+            <ul>
+              <li>Depuis la version 27.3, macOS affiche cet avertissement pour certaines apps qui demandent l’accès complet au disque&nbsp;: son texte vient de macOS et indique ce que n’importe quelle app pourrait faire avec cet accès, comme voir vos photos masquées ou naviguer sur le web sous votre identité, et non ce que fait&nbsp;Peel</li>
+              <li>Aucune partie du code de Peel ne lit le contenu de votre bibliothèque de photos ni de votre historique de&nbsp;navigation</li>
+              <li>Peel utilise cet accès pour trouver ce qu’une app laisse derrière elle dans les dossiers que macOS protège, et pour repérer les apps que vous placez vous-même dans la&nbsp;corbeille</li>
+              <li>Vous pouvez laisser cet accès désactivé&nbsp;: Peel fonctionne alors avec ce qu’il peut lire, et indique les dossiers qu’il n’a pas pu&nbsp;lire</li>
+              <li>macOS vous propose de choisir des dossiers à la place, ce qui ne suffit pas à Peel&nbsp;: la corbeille ne fait pas partie des dossiers que vous pouvez choisir, et macOS refuse ceux qui contiennent les fichiers de toutes les apps, comme Bibliothèque et Application&nbsp;Support</li>
+              <li>Si vous voulez tout de même accorder cet accès à Peel, cliquez sur «&nbsp;Contourner les protections système&nbsp;», puis sur «&nbsp;Activer l’accès complet au disque&nbsp;»&nbsp;: vous pourrez le désactiver à tout moment dans Réglages Système &gt; Confidentialité et&nbsp;sécurité</li>
+              <li>Apple explique ces deux choix dans «&nbsp;<a href="https://support.apple.com/fr-fr/149699" target="_blank" rel="noopener">Si une app demande l’accès complet au disque ou la possibilité d’ignorer les protections du système et des apps sur votre&nbsp;Mac</a>&nbsp;»</li>
+            </ul>
           </details>
           <details>
             <summary>Peel collecte-t-il des données&nbsp;?</summary>

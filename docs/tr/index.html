@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS, diğer uygulamaların verilerini ve Çöp Sepeti’ni bu izne sahip olmayan hiçbir uygulamaya göstermez. Peel bu izin olmadan da çalışır, ama bir uygulamanın geride bıraktığı her şeyi göremez."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel’e Tam Disk Erişimi verirken macOS beni neden uyarıyor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "macOS, 27.3 sürümünden beri, bu izni isteyen bazı uygulamalar için bu uyarı penceresini gösteriyor: içindeki satırlar macOS’ten gelir ve Peel’in ne yaptığını değil, herhangi bir uygulamanın bu erişimle neler yapabileceğini, örneğin gizli fotoğraflarınızı görebileceğini veya web sitelerinde sizmiş gibi dolaşabileceğini anlatır. Peel’de, fotoğraf arşivinizdekileri veya dolaşma geçmişinizi okuyan hiçbir kod yoktur. Peel bu erişimi, bir uygulamanın macOS’in koruduğu klasörlerde geride bıraktıklarını bulmak ve Çöp Sepeti’ne kendiniz taşıdığınız bir uygulamayı fark etmek için kullanır. Bu izni kapalı bırakabilirsiniz: Peel o zaman okuyabildikleriyle çalışır ve hangi klasörleri okuyamadığını söyler. macOS bunun yerine klasör seçmeyi önerir, ama bu Peel için yeterli değildir: Çöp Sepeti, seçebileceğiniz klasörler arasında yer almaz, macOS ise Kitaplık ve Application Support gibi, tüm uygulamaların dosyalarını barındıran klasörleri reddeder. Yine de Peel’e bu erişimi vermek istiyorsanız Sistem Korumalarını Atla’yı, ardından Tam Disk Erişimini Aç’ı tıklayın: onu Sistem Ayarları > Gizlilik ve Güvenlik bölümünde istediğiniz zaman yeniden kapatabilirsiniz. Apple her iki seçeneği de “Mac’inizde bir uygulama Tam Disk Erişimi veya Sistem ve Uygulama Korumasını Geçersiz Kılma izni isterse” başlıklı sayfada açıklar."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Yükleyiciler ve Yedeklemeler</h3>
-            <p>İndirilenler, Masaüstü, Belgeler, Ortak ve Paylaşılan klasörlerindeki disk görüntüleri ve paketler. Ayrıca macOS yükleyicileri, aygıt firmware’i, tamamlanmamış indirmeler ve yüklenmeyi bekleyen güncellemeler. iPhone ve iPad yedeklemeleriniz, Peel’in Tam Disk Erişimi olduğunda büyüklükleriyle birlikte listelenir ve hiçbir zaman taşınmaz. Hiçbir şey sizin yerinize seçilmez; bir disk görüntüsü sizin oluşturduğunuz bir görüntü de olabilir, bu yüzden seçmeden önce ona&nbsp;bakın.</p>
+            <p>İndirilenler, Masaüstü, Belgeler, Ortak ve Paylaşılan klasörlerindeki disk görüntüleri ve paketler. Ayrıca macOS yükleyicileri, aygıt firmware’i, tamamlanmamış indirmeler ve uygulamalarınızın indirdiği güncellemeler. iPhone ve iPad yedeklemeleriniz, Peel’in Tam Disk Erişimi olduğunda büyüklükleriyle birlikte listelenir ve hiçbir zaman taşınmaz. Hiçbir şey sizin yerinize seçilmez; bir disk görüntüsü sizin oluşturduğunuz bir görüntü de olabilir, bu yüzden seçmeden önce ona&nbsp;bakın.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Peel’in İnce Ayarlar sayfası, Ekran Resimleri sekmesinde: serbest küçük resmin gösterilmemesi, ekran resimlerinin kaydedileceği yer, yakalanan pencerenin çevresinde gölge olmaması ve dahası; her biri kendi denetimiyle">
+              alt="Peel’in İnce Ayarlar sayfası, Ekran Resimleri sekmesinde: serbest küçük resmin gösterilmemesi, ekran resimlerinin kaydedileceği yer, screencapture komutunda pencere gölgesi olmaması ve dahası; her biri kendi denetimiyle">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Peel neden Tam Disk Erişimi istiyor?</summary>
             <p>macOS, diğer uygulamaların verilerini ve Çöp Sepeti’ni bu izne sahip olmayan hiçbir uygulamaya göstermez. Peel bu izin olmadan da çalışır, ama bir uygulamanın geride bıraktığı her şeyi göremez.</p>
+          </details>
+          <details>
+            <summary>Peel’e Tam Disk Erişimi verirken macOS beni neden uyarıyor?</summary>
+            <ul>
+              <li>macOS, 27.3 sürümünden beri, bu izni isteyen bazı uygulamalar için bu uyarı penceresini gösteriyor: içindeki satırlar macOS’ten gelir ve Peel’in ne yaptığını değil, herhangi bir uygulamanın bu erişimle neler yapabileceğini, örneğin gizli fotoğraflarınızı görebileceğini veya web sitelerinde sizmiş gibi dolaşabileceğini&nbsp;anlatır</li>
+              <li>Peel’de, fotoğraf arşivinizdekileri veya dolaşma geçmişinizi okuyan hiçbir kod&nbsp;yoktur</li>
+              <li>Peel bu erişimi, bir uygulamanın macOS’in koruduğu klasörlerde geride bıraktıklarını bulmak ve Çöp Sepeti’ne kendiniz taşıdığınız bir uygulamayı fark etmek için&nbsp;kullanır</li>
+              <li>Bu izni kapalı bırakabilirsiniz: Peel o zaman okuyabildikleriyle çalışır ve hangi klasörleri okuyamadığını&nbsp;söyler</li>
+              <li>macOS bunun yerine klasör seçmeyi önerir, ama bu Peel için yeterli değildir: Çöp Sepeti, seçebileceğiniz klasörler arasında yer almaz, macOS ise Kitaplık ve Application Support gibi, tüm uygulamaların dosyalarını barındıran klasörleri&nbsp;reddeder</li>
+              <li>Yine de Peel’e bu erişimi vermek istiyorsanız Sistem Korumalarını Atla’yı, ardından Tam Disk Erişimini Aç’ı tıklayın: onu Sistem Ayarları &gt; Gizlilik ve Güvenlik bölümünde istediğiniz zaman yeniden&nbsp;kapatabilirsiniz</li>
+              <li>Apple her iki seçeneği de “<a href="https://support.apple.com/tr-tr/149699" target="_blank" rel="noopener">Mac’inizde bir uygulama Tam Disk Erişimi veya Sistem ve Uygulama Korumasını Geçersiz Kılma izni isterse</a>” başlıklı sayfada&nbsp;açıklar</li>
+            </ul>
           </details>
           <details>
             <summary>Peel herhangi bir veri topluyor&nbsp;mu?</summary>

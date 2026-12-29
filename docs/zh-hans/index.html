@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -285,7 +285,7 @@
             "name": "Peel会删除我需要的东西吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片资料库。"
+              "text": "Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片图库。"
             }
           },
           {
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS不允许没有此权限的App看到其他App的数据以及废纸篓。没有此权限，Peel也能工作，但无法看到App留下的所有文件。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "为什么在我授予Peel完全磁盘访问权限时，macOS会向我发出警告？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "从macOS 27.3开始，macOS会对部分请求此权限的App显示这个警告窗口：其中的文字来自macOS，说明的是任何App凭此权限能够做什么（例如查看你隐藏的照片，或以你的身份浏览网页），而不是Peel会做什么。Peel没有任何代码会读取你的照片图库或浏览历史记录中的内容。Peel使用此权限，是为了找出App在受macOS保护的文件夹中留下的内容，并在你自己将某个App移到废纸篓时注意到它。你可以不授予此权限：Peel仍会凭它能读取的内容工作，并说明哪些文件夹未能读取。macOS会提议改为选取文件夹，但这对Peel来说不够：废纸篓不在你可以选取的文件夹之列，而当你选取存放所有App文件的文件夹（例如“资源库”和Application Support）时，macOS会拒绝。如果你仍想授予Peel此权限，请点按“绕过系统保护”，然后点按“打开完全磁盘访问”：你随时可以在“系统设置”>“隐私与安全性”中将它重新关闭。Apple在《如果 App 在 Mac 上请求“完全磁盘访问权限”或“系统与 App 保护覆盖”》中说明了这两种选择。"
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>安装器与备份</h3>
-            <p>“下载”、“桌面”、“文稿”、“公共”和“共享”文件夹中的磁盘映像和软件包。还有macOS安装器、设备固件、未完成的下载，以及等待安装的更新。Peel获得完全磁盘访问权限后，会列出你的iPhone和iPad备份及其大小，但绝不会移动它们。Peel不会替你选择任何内容，而且磁盘映像可能是你自己制作的，所以选择之前请先查看它。</p>
+            <p>“下载”、“桌面”、“文稿”、“公共”和“共享”文件夹中的磁盘映像和软件包。还有macOS安装器、设备固件、未完成的下载，以及你的App下载的更新。Peel获得完全磁盘访问权限后，会列出你的iPhone和iPad备份及其大小，但绝不会移动它们。Peel不会替你选择任何内容，而且磁盘映像可能是你自己制作的，所以选择之前请先查看它。</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Peel的“微调”页面，位于“截屏”标签：截屏后不显示浮动缩略图、截屏的保存位置、截取的窗口不带阴影等，每项都有各自的控件">
+              alt="Peel的“微调”页面，位于“截屏”标签：截屏后不显示浮动缩略图、截屏的保存位置、screencapture命令截取的窗口不带阴影等，每项都有各自的控件">
           </picture>
         </a>
       </div>
@@ -684,7 +692,7 @@
           <li data-chosen>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
             <h3>有些位置是禁区。</h3>
-            <p>Peel拒绝移动iCloud云盘，以及其他任何会同步到你其他设备的内容。你的钥匙串、SSH密钥和签名密钥，以及加密货币钱包的密钥，Peel都会留在原处；“邮件”、“信息”、Safari浏览器、“通讯录”、“日历”、“备忘录”、你的照片和音乐资料库，以及你的iPhone和iPad备份也是如此。“桌面”、“文稿”和“下载”文件夹本身绝不会被移动。无论怎样选择，都无法改变这一点。</p>
+            <p>Peel拒绝移动iCloud云盘，以及其他任何会同步到你其他设备的内容。你的钥匙串、SSH密钥和签名密钥，以及加密货币钱包的密钥，Peel都会留在原处；“邮件”、“信息”、Safari浏览器、“通讯录”、“日历”、“备忘录”、你的照片图库和音乐资料库，以及你的iPhone和iPad备份也是如此。“桌面”、“文稿”和“下载”文件夹本身绝不会被移动。无论怎样选择，都无法改变这一点。</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
@@ -904,7 +912,7 @@
           </details>
           <details>
             <summary>Peel会删除我需要的东西吗？</summary>
-            <p>Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片资料库。</p>
+            <p>Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片图库。</p>
           </details>
           <details>
             <summary>为什么Peel显示的大小比“访达”小？</summary>
@@ -917,6 +925,18 @@
           <details>
             <summary>为什么Peel会请求完全磁盘访问权限？</summary>
             <p>macOS不允许没有此权限的App看到其他App的数据以及废纸篓。没有此权限，Peel也能工作，但无法看到App留下的所有文件。</p>
+          </details>
+          <details>
+            <summary>为什么在我授予Peel完全磁盘访问权限时，macOS会向我发出警告？</summary>
+            <ul>
+              <li>从macOS 27.3开始，macOS会对部分请求此权限的App显示这个警告窗口：其中的文字来自macOS，说明的是任何App凭此权限能够做什么（例如查看你隐藏的照片，或以你的身份浏览网页），而不是Peel会做什么</li>
+              <li>Peel没有任何代码会读取你的照片图库或浏览历史记录中的内容</li>
+              <li>Peel使用此权限，是为了找出App在受macOS保护的文件夹中留下的内容，并在你自己将某个App移到废纸篓时注意到它</li>
+              <li>你可以不授予此权限：Peel仍会凭它能读取的内容工作，并说明哪些文件夹未能读取</li>
+              <li>macOS会提议改为选取文件夹，但这对Peel来说不够：废纸篓不在你可以选取的文件夹之列，而当你选取存放所有App文件的文件夹（例如“资源库”和Application Support）时，macOS会拒绝</li>
+              <li>如果你仍想授予Peel此权限，请点按“绕过系统保护”，然后点按“打开完全磁盘访问”：你随时可以在“系统设置”&gt;“隐私与安全性”中将它重新关闭</li>
+              <li>Apple在《<a href="https://support.apple.com/zh-cn/149699" target="_blank" rel="noopener">如果 App 在 Mac 上请求“完全磁盘访问权限”或“系统与 App 保护覆盖”</a>》中说明了这两种选择</li>
+            </ul>
           </details>
           <details>
             <summary>Peel会收集数据吗？</summary>

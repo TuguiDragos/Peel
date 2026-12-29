@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS oculta los datos de otras apps, y la papelera, a cualquier app que no lo tenga. Peel funciona sin él, pero no puede ver todo lo que deja una app."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Por qué macOS me muestra una advertencia cuando le doy a Peel acceso total al disco?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Desde macOS 27.3, macOS muestra esa ventana para algunas apps que lo piden: las frases que aparecen en ella son de macOS y dicen lo que cualquier app podría hacer con ese acceso, como ver tus fotos ocultas o navegar por los sitios web como si fueras tú, no lo que hace Peel. Peel no tiene ningún código que lea lo que hay en tu biblioteca de fotos ni en tu historial de navegación. Peel usa ese acceso para encontrar lo que deja una app en las carpetas que protege macOS, y para detectar las apps que trasladas por tu cuenta a la papelera. Puedes dejarlo desactivado: en ese caso, Peel trabaja con lo que puede leer e indica qué carpetas no ha podido leer. En su lugar, macOS ofrece elegir carpetas, pero eso no le basta a Peel: la papelera no está entre las carpetas que puedes elegir, y macOS rechaza las que contienen los archivos de todas las apps, como Biblioteca y Application Support. Si aun así quieres darle ese acceso a Peel, haz clic en “Eludir protecciones del sistema” y, después, en “Activar acceso total al disco”: puedes volver a desactivarlo en cualquier momento en Ajustes del Sistema > Privacidad y seguridad. Apple explica ambas opciones en “Si una app solicita acceso completo al disco o la anulación de las protecciones del sistema y las apps en el Mac”."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Instaladores y copias de seguridad</h3>
-            <p>Imágenes de disco y paquetes en las carpetas Descargas, Escritorio, Documentos, Pública y Compartido. También instaladores de macOS, firmware de dispositivos, descargas sin terminar y actualizaciones pendientes de instalar. Las copias de seguridad de tu iPhone y tu iPad aparecen con su tamaño una vez que Peel tiene acceso total al disco, y nunca se trasladan. Peel no selecciona nada por ti, y una imagen de disco puede ser una que hayas creado tú, así que revísala antes de&nbsp;seleccionarla.</p>
+            <p>Imágenes de disco y paquetes en las carpetas Descargas, Escritorio, Documentos, Pública y Compartido. También instaladores de macOS, firmware de dispositivos, descargas sin terminar y actualizaciones que han descargado tus apps. Las copias de seguridad de tu iPhone y tu iPad aparecen con su tamaño una vez que Peel tiene acceso total al disco, y nunca se trasladan. Peel no selecciona nada por ti, y una imagen de disco puede ser una que hayas creado tú, así que revísala antes de&nbsp;seleccionarla.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="La página Retoques de Peel, en Capturas: sin miniatura flotante, dónde se guardan las capturas de pantalla, sin sombra alrededor de una ventana capturada, y más, cada uno con su propio control">
+              alt="La página Retoques de Peel, en Capturas: sin miniatura flotante, dónde se guardan las capturas de pantalla, sin sombra de ventana con el comando screencapture, y más, cada uno con su propio control">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>¿Por qué Peel pide acceso total al disco?</summary>
             <p>macOS oculta los datos de otras apps, y la papelera, a cualquier app que no lo tenga. Peel funciona sin él, pero no puede ver todo lo que deja una app.</p>
+          </details>
+          <details>
+            <summary>¿Por qué macOS me muestra una advertencia cuando le doy a Peel acceso total al disco?</summary>
+            <ul>
+              <li>Desde macOS 27.3, macOS muestra esa ventana para algunas apps que lo piden: las frases que aparecen en ella son de macOS y dicen lo que cualquier app podría hacer con ese acceso, como ver tus fotos ocultas o navegar por los sitios web como si fueras tú, no lo que hace&nbsp;Peel</li>
+              <li>Peel no tiene ningún código que lea lo que hay en tu biblioteca de fotos ni en tu historial de&nbsp;navegación</li>
+              <li>Peel usa ese acceso para encontrar lo que deja una app en las carpetas que protege macOS, y para detectar las apps que trasladas por tu cuenta a la&nbsp;papelera</li>
+              <li>Puedes dejarlo desactivado: en ese caso, Peel trabaja con lo que puede leer e indica qué carpetas no ha podido&nbsp;leer</li>
+              <li>En su lugar, macOS ofrece elegir carpetas, pero eso no le basta a Peel: la papelera no está entre las carpetas que puedes elegir, y macOS rechaza las que contienen los archivos de todas las apps, como Biblioteca y Application&nbsp;Support</li>
+              <li>Si aun así quieres darle ese acceso a Peel, haz clic en “Eludir protecciones del sistema” y, después, en “Activar acceso total al disco”: puedes volver a desactivarlo en cualquier momento en Ajustes del Sistema &gt; Privacidad y&nbsp;seguridad</li>
+              <li>Apple explica ambas opciones en “<a href="https://support.apple.com/es-es/149699" target="_blank" rel="noopener">Si una app solicita acceso completo al disco o la anulación de las protecciones del sistema y las apps en el&nbsp;Mac</a>”</li>
+            </ul>
           </details>
           <details>
             <summary>¿Peel recopila algún dato?</summary>

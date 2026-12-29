@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS verbirgt die Daten anderer Apps und den Papierkorb vor jeder App ohne Festplattenvollzugriff. Peel funktioniert auch ohne diesen Zugriff, kann dann aber nicht alles sehen, was eine App hinterlässt."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Warum warnt mich macOS, wenn ich Peel Festplattenvollzugriff gebe?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Seit macOS 27.3 zeigt macOS dieses Warnfenster bei manchen Apps, die um diesen Zugriff bitten: Der Text darin stammt von macOS und beschreibt, was jede App mit dem Zugriff tun könnte, etwa deine ausgeblendeten Fotos sehen oder in deinem Namen im Web surfen, nicht das, was Peel tut. Peel enthält keinen Code, der den Inhalt deiner Fotomediathek oder deines Browserverlaufs liest. Peel verwendet den Zugriff, um zu finden, was eine App in den von macOS geschützten Ordnern hinterlässt, und um zu bemerken, wenn du selbst eine App in den Papierkorb legst. Du kannst den Zugriff auch deaktiviert lassen: Peel arbeitet dann mit dem, was es lesen kann, und sagt, welche Ordner es nicht lesen konnte. macOS bietet stattdessen an, Ordner auszuwählen, aber das reicht für Peel nicht: Der Papierkorb gehört nicht zu den Ordnern, die du auswählen kannst, und Ordner, in denen die Dateien aller Apps liegen, etwa Library und Application Support, lehnt macOS ab. Wenn du Peel den Zugriff trotzdem geben möchtest, klicke auf „Schutzfunktionen des Systems umgehen“ und dann auf „Festplattenvollzugriff aktivieren“: Unter „Systemeinstellungen“ > „Datenschutz & Sicherheit“ kannst du ihn jederzeit wieder deaktivieren. Apple erklärt beide Möglichkeiten in diesem Artikel: Wenn eine App auf deinem Mac „Festplattenvollzugriff“ oder das Umgehen von Schutzfunktionen für System und Apps anfordert."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Installer und Backups</h3>
-            <p>Image-Dateien und Pakete in den Ordnern „Downloads“, „Schreibtisch“, „Dokumente“, „Öffentlich“ und „Geteilt“. Außerdem macOS-Installer, Geräte-Firmware, unvollständige Downloads und Updates, die auf die Installation warten. Deine iPhone- und iPad-Backups werden mit ihrer Größe aufgeführt, sobald Peel Festplattenvollzugriff hat, und nie verschoben. Nichts wird für dich ausgewählt, und eine Image-Datei kann auch eine sein, die du selbst erstellt hast, also sieh sie dir an, bevor du sie&nbsp;auswählst.</p>
+            <p>Image-Dateien und Pakete in den Ordnern „Downloads“, „Schreibtisch“, „Dokumente“, „Öffentlich“ und „Geteilt“. Außerdem macOS-Installer, Geräte-Firmware, unvollständige Downloads und Updates, die deine Apps geladen haben. Deine iPhone- und iPad-Backups werden mit ihrer Größe aufgeführt, sobald Peel Festplattenvollzugriff hat, und nie verschoben. Nichts wird für dich ausgewählt, und eine Image-Datei kann auch eine sein, die du selbst erstellt hast, also sieh sie dir an, bevor du sie&nbsp;auswählst.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Die Seite „Anpassungen“ von Peel im Tab „Bildschirmfotos“: keine schwebende Miniatur, wo Bildschirmfotos gesichert werden, kein Schatten um ein aufgenommenes Fenster und mehr, jeweils mit eigenem Bedienelement">
+              alt="Die Seite „Anpassungen“ von Peel im Tab „Bildschirmfotos“: keine schwebende Miniatur, wo Bildschirmfotos gesichert werden, kein Fensterschatten beim Befehl „screencapture“ und mehr, jeweils mit eigenem Bedienelement">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Warum bittet Peel um Festplattenvollzugriff?</summary>
             <p>macOS verbirgt die Daten anderer Apps und den Papierkorb vor jeder App ohne Festplattenvollzugriff. Peel funktioniert auch ohne diesen Zugriff, kann dann aber nicht alles sehen, was eine App hinterlässt.</p>
+          </details>
+          <details>
+            <summary>Warum warnt mich macOS, wenn ich Peel Festplattenvollzugriff gebe?</summary>
+            <ul>
+              <li>Seit macOS 27.3 zeigt macOS dieses Warnfenster bei manchen Apps, die um diesen Zugriff bitten: Der Text darin stammt von macOS und beschreibt, was jede App mit dem Zugriff tun könnte, etwa deine ausgeblendeten Fotos sehen oder in deinem Namen im Web surfen, nicht das, was Peel&nbsp;tut</li>
+              <li>Peel enthält keinen Code, der den Inhalt deiner Fotomediathek oder deines Browserverlaufs&nbsp;liest</li>
+              <li>Peel verwendet den Zugriff, um zu finden, was eine App in den von macOS geschützten Ordnern hinterlässt, und um zu bemerken, wenn du selbst eine App in den Papierkorb&nbsp;legst</li>
+              <li>Du kannst den Zugriff auch deaktiviert lassen: Peel arbeitet dann mit dem, was es lesen kann, und sagt, welche Ordner es nicht lesen&nbsp;konnte</li>
+              <li>macOS bietet stattdessen an, Ordner auszuwählen, aber das reicht für Peel nicht: Der Papierkorb gehört nicht zu den Ordnern, die du auswählen kannst, und Ordner, in denen die Dateien aller Apps liegen, etwa Library und Application Support, lehnt macOS&nbsp;ab</li>
+              <li>Wenn du Peel den Zugriff trotzdem geben möchtest, klicke auf „Schutzfunktionen des Systems umgehen“ und dann auf „Festplattenvollzugriff aktivieren“: Unter „Systemeinstellungen“&nbsp;&gt; „Datenschutz &amp; Sicherheit“ kannst du ihn jederzeit wieder&nbsp;deaktivieren</li>
+              <li>Apple erklärt beide Möglichkeiten in diesem Artikel: <a href="https://support.apple.com/de-de/149699" target="_blank" rel="noopener">Wenn eine App auf deinem Mac „Festplattenvollzugriff“ oder das Umgehen von Schutzfunktionen für System und Apps&nbsp;anfordert</a></li>
+            </ul>
           </details>
           <details>
             <summary>Sammelt Peel Daten?</summary>

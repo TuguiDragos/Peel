@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -285,7 +285,7 @@
             "name": "Peel會刪除我需要的東西嗎？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Peel會將檔案丟到「垃圾桶」而不是刪除，而且只要它們還在那裡，「歷史記錄」就能將它們還原（它會保留最近的20,000個項目，路徑很長時則會較少）。Peel會在你確認之前，先說明哪些動作無法還原，例如由Homebrew自己執行的解除安裝。它絕不會選取其他App也在使用的檔案，也拒絕移動「iCloud雲碟」、你的鑰匙圈、「郵件」、「訊息」和照片資料庫。"
+              "text": "Peel會將檔案丟到「垃圾桶」而不是刪除，而且只要它們還在那裡，「歷史記錄」就能將它們還原（它會保留最近的20,000個項目，路徑很長時則會較少）。Peel會在你確認之前，先說明哪些動作無法還原，例如由Homebrew自己執行的解除安裝。它絕不會選取其他App也在使用的檔案，也拒絕移動「iCloud雲碟」、你的鑰匙圈、「郵件」、「訊息」和照片圖庫。"
             }
           },
           {
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS會讓沒有「完全取用磁碟」權限的App，看不到其他App的資料以及「垃圾桶」。Peel沒有此權限也能運作，但無法看到App留下的所有檔案。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "為什麼我授予Peel「完全取用磁碟」權限時，macOS會發出警告？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "從macOS 27.3起，macOS會對部分要求此權限的App顯示這個警告視窗：其中的文字來自macOS，說明的是任何App取得此權限後能做到的事，例如看到你隱藏的照片，或以你本人的身分瀏覽網站，而不是Peel所做的事。Peel沒有任何程式碼會讀取你照片圖庫中的內容或你的瀏覽記錄。Peel使用此權限，是為了找出App在受macOS保護的檔案夾中留下的檔案，以及察覺你自行丟到「垃圾桶」的App。你可以不開啟此權限：Peel仍會以它能讀取的內容運作，並指出哪些檔案夾無法讀取。macOS會建議改為選擇檔案夾，但這對Peel來說並不夠：「垃圾桶」不在你可以選擇的檔案夾之中，而存放所有App檔案的檔案夾，例如「資源庫」和Application Support，則會遭macOS拒絕。如果你仍想授予Peel此權限，請按一下「繞過系統防護」，然後按一下「開啟『完全取用磁碟』」：你隨時可以在「系統設定」>「隱私權與安全性」中再次將它關閉。Apple在〈如果有 App 在 Mac 上要求「完全取用磁碟」或「覆蓋系統與 App 防護」〉一文中說明了這兩種選擇。"
             }
           },
           {
@@ -506,7 +514,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8.5M8.8 11.5 12 8.3l3.2 3.2"/></svg>
             <h3>App的更新項目。</h3>
-            <p>Peel會在每個App取得更新的地方尋找更新：App自己的Feed、App Store（適用於從App Store安裝的App），或Homebrew（適用於由Homebrew安裝或列在其目錄中的App）。接著，它會顯示更新內容。</p>
+            <p>Peel會在每個App取得更新的地方尋找更新：App自己的更新列表、App Store（適用於從App Store安裝的App），或Homebrew（適用於由Homebrew安裝或列在其目錄中的App）。接著，它會顯示更新內容。</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>安裝程式與備份</h3>
-            <p>「下載項目」、「桌面」、「文件」、「公用」和「共享」中的磁碟映像檔和套件。另外還有macOS安裝程式、裝置韌體、未完成的下載項目，以及等待安裝的更新項目。Peel取得「完全取用磁碟」權限後，會列出你的iPhone和iPad備份及其大小，但絕不會移動它們。這裡不會替你選取任何項目，而且磁碟映像檔可能是你自己製作的，所以請先查看再選取。</p>
+            <p>「下載項目」、「桌面」、「文件」、「公用」和「共享」中的磁碟映像檔和套件。另外還有macOS安裝程式、裝置韌體、未完成的下載項目，以及你的App下載的更新項目。Peel取得「完全取用磁碟」權限後，會列出你的iPhone和iPad備份及其大小，但絕不會移動它們。這裡不會替你選取任何項目，而且磁碟映像檔可能是你自己製作的，所以請先查看再選取。</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="Peel的「微調」頁面，位於「截圖」標籤頁：截圖後不顯示浮動縮覽圖、截圖的儲存位置、擷取的視窗周圍不加陰影等，每一項都有自己的控制項">
+              alt="Peel的「微調」頁面，位於「截圖」標籤頁：截圖後不顯示浮動縮覽圖、截圖的儲存位置、screencapture指令擷取的視窗不含陰影等，每一項都有自己的控制項目">
           </picture>
         </a>
       </div>
@@ -684,7 +692,7 @@
           <li data-chosen>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
             <h3>有些位置是禁區。</h3>
-            <p>Peel拒絕移動「iCloud雲碟」，以及任何會同步到你其他裝置的項目。它會讓你的鑰匙圈、SSH密鑰和簽署密鑰、加密貨幣錢包的密鑰，以及「郵件」、「訊息」、Safari、「聯絡人」、「行事曆」、「備忘錄」、你的照片和音樂資料庫，還有你的iPhone和iPad備份，都留在原處。「桌面」、「文件」和「下載項目」檔案夾本身絕不會移動。任何選取都無法改變這一點。</p>
+            <p>Peel拒絕移動「iCloud雲碟」，以及任何會同步到你其他裝置的項目。它會讓你的鑰匙圈、SSH密鑰和簽署密鑰、加密貨幣錢包的密鑰，以及「郵件」、「訊息」、Safari、「聯絡人」、「行事曆」、「備忘錄」、你的照片圖庫和音樂資料庫，還有你的iPhone和iPad備份，都留在原處。「桌面」、「文件」和「下載項目」檔案夾本身絕不會移動。任何選取都無法改變這一點。</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
@@ -754,7 +762,7 @@
         <div class="feature-head center">
           <p class="eyebrow">隱私權</p>
           <h2 class="headline" id="privacy-title">沒有使用分析，<br>也不需要帳號。</h2>
-          <p class="lede">Peel自行連線的唯一目的，是為你的App和它自己檢查更新，而且你可以關閉此功能。<strong>每次檢查只會詢問一個App</strong>，透過該App自己的更新Feed或App Store進行。它不會傳送App的版本、你的macOS版本或你使用的語言。App Store只會得知一個國家：若是iPhone或iPad App，則是它來源商店所屬的國家，否則就是你的Mac所設定的地區。整體而言，這些檢查會讓App Store得知你有哪些它的App，並讓GitHub得知你的哪些App是透過它更新。當某個Feed以多種語言提供版本附註時，Peel會要求你所用語言的版本，因此存放這些附註的伺服器可以得知你閱讀哪種語言。</p>
+          <p class="lede">Peel自行連線的唯一目的，是為你的App和它自己檢查更新，而且你可以關閉此功能。<strong>每次檢查只會詢問一個App</strong>，透過該App自己的更新列表或App Store進行。它不會傳送App的版本、你的macOS版本或你使用的語言。App Store只會得知一個國家：若是iPhone或iPad App，則是它來源商店所屬的國家，否則就是你的Mac所設定的地區。整體而言，這些檢查會讓App Store得知你有哪些它的App，並讓GitHub得知你的哪些App是透過它更新。當某個更新列表以多種語言提供版本附註時，Peel會要求你所用語言的版本，因此存放這些附註的伺服器可以得知你閱讀哪種語言。</p>
           <p class="lede">Homebrew只會在你要求時連線，以及在更新失敗使它自己的Ruby副本落後時，重新取得該副本。它的漏洞掃描由你自己啟動，也是唯一會傳送已安裝項目列表的功能：它會將每個formula的來源和版本傳送到api.osv.dev。</p>
           <p class="lede">「設定」&gt;「隱私權」會列出Peel傳送的內容，以及它或Homebrew可能連線的每個網址。</p>
           <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">查看Peel傳送的內容</a></p>
@@ -808,7 +816,7 @@
                     <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel uninstall Spotify <span class="f">--dry-run</span></code></dt>
                     <dd># 只顯示計畫</dd>
                     <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel orphans</code></dt>
-                    <dd># 已不再安裝的App留下的檔案</dd>
+                    <dd># 已解除安裝的App留下的檔案</dd>
                     <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel duplicates ~/Downloads</code></dt>
                     <dd># 內容相同的檔案和檔案夾</dd>
                     <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel history</code></dt>
@@ -904,7 +912,7 @@
           </details>
           <details>
             <summary>Peel會刪除我需要的東西嗎？</summary>
-            <p>Peel會將檔案丟到「垃圾桶」而不是刪除，而且只要它們還在那裡，「歷史記錄」就能將它們還原（它會保留最近的20,000個項目，路徑很長時則會較少）。Peel會在你確認之前，先說明哪些動作無法還原，例如由Homebrew自己執行的解除安裝。它絕不會選取其他App也在使用的檔案，也拒絕移動「iCloud雲碟」、你的鑰匙圈、「郵件」、「訊息」和照片資料庫。</p>
+            <p>Peel會將檔案丟到「垃圾桶」而不是刪除，而且只要它們還在那裡，「歷史記錄」就能將它們還原（它會保留最近的20,000個項目，路徑很長時則會較少）。Peel會在你確認之前，先說明哪些動作無法還原，例如由Homebrew自己執行的解除安裝。它絕不會選取其他App也在使用的檔案，也拒絕移動「iCloud雲碟」、你的鑰匙圈、「郵件」、「訊息」和照片圖庫。</p>
           </details>
           <details>
             <summary>為什麼Peel顯示的大小比Finder小？</summary>
@@ -917,6 +925,18 @@
           <details>
             <summary>為什麼Peel要求「完全取用磁碟」權限？</summary>
             <p>macOS會讓沒有「完全取用磁碟」權限的App，看不到其他App的資料以及「垃圾桶」。Peel沒有此權限也能運作，但無法看到App留下的所有檔案。</p>
+          </details>
+          <details>
+            <summary>為什麼我授予Peel「完全取用磁碟」權限時，macOS會發出警告？</summary>
+            <ul>
+              <li>從macOS 27.3起，macOS會對部分要求此權限的App顯示這個警告視窗：其中的文字來自macOS，說明的是任何App取得此權限後能做到的事，例如看到你隱藏的照片，或以你本人的身分瀏覽網站，而不是Peel所做的事</li>
+              <li>Peel沒有任何程式碼會讀取你照片圖庫中的內容或你的瀏覽記錄</li>
+              <li>Peel使用此權限，是為了找出App在受macOS保護的檔案夾中留下的檔案，以及察覺你自行丟到「垃圾桶」的App</li>
+              <li>你可以不開啟此權限：Peel仍會以它能讀取的內容運作，並指出哪些檔案夾無法讀取</li>
+              <li>macOS會建議改為選擇檔案夾，但這對Peel來說並不夠：「垃圾桶」不在你可以選擇的檔案夾之中，而存放所有App檔案的檔案夾，例如「資源庫」和Application Support，則會遭macOS拒絕</li>
+              <li>如果你仍想授予Peel此權限，請按一下「繞過系統防護」，然後按一下「開啟『完全取用磁碟』」：你隨時可以在「系統設定」&gt;「隱私權與安全性」中再次將它關閉</li>
+              <li>Apple在〈<a href="https://support.apple.com/zh-tw/149699" target="_blank" rel="noopener">如果有 App 在 Mac 上要求「完全取用磁碟」或「覆蓋系統與 App 防護」</a>〉一文中說明了這兩種選擇</li>
+            </ul>
           </details>
           <details>
             <summary>Peel會蒐集任何資料嗎？</summary>

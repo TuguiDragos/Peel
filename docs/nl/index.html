@@ -133,7 +133,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
-        "dateModified": "2026-12-27"
+        "dateModified": "2026-12-29"
       },
       {
         "@type": "Person",
@@ -310,6 +310,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "macOS houdt de gegevens van andere apps, en de prullenmand, buiten het zicht van elke app die deze toegang niet heeft. Peel werkt ook zonder, maar kan dan niet alles zien wat een app achterlaat."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Waarom waarschuwt macOS me als ik Peel volledige schijftoegang geef?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sinds macOS 27.3 toont macOS dat waarschuwingsvenster bij sommige apps die om deze toegang vragen: de tekst erin komt van macOS en beschrijft wat elke app met die toegang zou kunnen doen, zoals je verborgen foto's bekijken of browsen alsof jij het bent, en niet wat Peel doet. Peel bevat geen code die leest wat er in je fotobibliotheek of je browsergeschiedenis staat. Peel gebruikt de toegang om te vinden wat een app achterlaat in de mappen die macOS beschermt, en om het op te merken als je zelf een app naar de prullenmand verplaatst. Je kunt de toegang uitgeschakeld laten: Peel werkt dan met wat het kan lezen, en vermeldt welke mappen het niet kon lezen. macOS biedt aan om in plaats daarvan mappen te kiezen, maar dat is voor Peel niet genoeg: de prullenmand staat niet tussen de mappen die je kunt kiezen, en macOS weigert de mappen waarin de bestanden van alle apps staan, zoals Bibliotheek en Application Support. Wil je Peel de toegang toch geven, klik dan op 'Negeer systeembeveiligingen' en daarna op de knop Schakel 'Volledige schijftoegang' in: je kunt de toegang op elk moment weer uitschakelen in Systeeminstellingen > Privacy en beveiliging. Apple legt beide keuzes uit in 'Als een app op de Mac vraagt om Volledige Schijftoegang of Opheffing Systeem- en Appbeveiliging'."
             }
           },
           {
@@ -555,7 +563,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
             <h3>Installatieprogramma's en back-ups</h3>
-            <p>Schijfkopieën en pakketten in de mappen Downloads, Bureaublad, Documenten, Publiek en Gedeeld. Ook macOS-installatieprogramma's, apparaatfirmware, onvoltooide downloads en updates die klaarstaan om te worden geïnstalleerd. De back-ups van je iPhone en iPad worden met hun grootte getoond zodra Peel volledige schijftoegang heeft, en worden nooit verplaatst. Er wordt niets voor je geselecteerd, en een schijfkopie kan er een zijn die je zelf hebt gemaakt, dus bekijk hem voordat je hem&nbsp;selecteert.</p>
+            <p>Schijfkopieën en pakketten in de mappen Downloads, Bureaublad, Documenten, Publiek en Gedeeld. Ook macOS-installatieprogramma's, apparaatfirmware, onvoltooide downloads en updates die door je apps zijn gedownload. De back-ups van je iPhone en iPad worden met hun grootte getoond zodra Peel volledige schijftoegang heeft, en worden nooit verplaatst. Er wordt niets voor je geselecteerd, en een schijfkopie kan er een zijn die je zelf hebt gemaakt, dus bekijk hem voordat je hem&nbsp;selecteert.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
@@ -650,7 +658,7 @@
             <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
               sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
               width="1307" height="890" loading="lazy" decoding="async"
-              alt="De pagina 'Aanpassingen' van Peel, op het tabblad 'Screenshots': geen zwevende miniatuur, waar schermafbeeldingen worden bewaard, geen schaduw rond een vastgelegd venster, en meer, elk met een eigen bedieningselement">
+              alt="De pagina 'Aanpassingen' van Peel, op het tabblad 'Screenshots': geen zwevende miniatuur, waar schermafbeeldingen worden bewaard, geen vensterschaduw bij het commando screencapture, en meer, elk met een eigen bedieningselement">
           </picture>
         </a>
       </div>
@@ -917,6 +925,18 @@
           <details>
             <summary>Waarom vraagt Peel om volledige schijftoegang?</summary>
             <p>macOS houdt de gegevens van andere apps, en de prullenmand, buiten het zicht van elke app die deze toegang niet heeft. Peel werkt ook zonder, maar kan dan niet alles zien wat een app achterlaat.</p>
+          </details>
+          <details>
+            <summary>Waarom waarschuwt macOS me als ik Peel volledige schijftoegang geef?</summary>
+            <ul>
+              <li>Sinds macOS 27.3 toont macOS dat waarschuwingsvenster bij sommige apps die om deze toegang vragen: de tekst erin komt van macOS en beschrijft wat elke app met die toegang zou kunnen doen, zoals je verborgen foto's bekijken of browsen alsof jij het bent, en niet wat Peel&nbsp;doet</li>
+              <li>Peel bevat geen code die leest wat er in je fotobibliotheek of je browsergeschiedenis&nbsp;staat</li>
+              <li>Peel gebruikt de toegang om te vinden wat een app achterlaat in de mappen die macOS beschermt, en om het op te merken als je zelf een app naar de prullenmand&nbsp;verplaatst</li>
+              <li>Je kunt de toegang uitgeschakeld laten: Peel werkt dan met wat het kan lezen, en vermeldt welke mappen het niet kon&nbsp;lezen</li>
+              <li>macOS biedt aan om in plaats daarvan mappen te kiezen, maar dat is voor Peel niet genoeg: de prullenmand staat niet tussen de mappen die je kunt kiezen, en macOS weigert de mappen waarin de bestanden van alle apps staan, zoals Bibliotheek en Application&nbsp;Support</li>
+              <li>Wil je Peel de toegang toch geven, klik dan op 'Negeer systeembeveiligingen' en daarna op de knop Schakel 'Volledige schijftoegang' in: je kunt de toegang op elk moment weer uitschakelen in Systeeminstellingen &gt; Privacy en&nbsp;beveiliging</li>
+              <li>Apple legt beide keuzes uit in '<a href="https://support.apple.com/nl-nl/149699" target="_blank" rel="noopener">Als een app op de Mac vraagt om Volledige Schijftoegang of Opheffing Systeem- en&nbsp;Appbeveiliging</a>'</li>
+            </ul>
           </details>
           <details>
             <summary>Verzamelt Peel gegevens?</summary>
