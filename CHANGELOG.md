@@ -819,6 +819,8 @@ Every change is below, in detail.
 - An uninstall takes the log Velopack keeps for an app, such as osu!, in `~/Library/Logs`.
 - The settings of a helper an app keeps beside its own program, such as the menu bar helper of DBngin, are selected with
   the app. They were left for you to review, with no reason given.
+- An app of Apple from the App Store takes with it what is named for an extension inside it, such as the container macOS
+  keeps for the extension, and Orphaned Files lists that once the app is gone. Peel left it alone as part of macOS.
 - An app whose last use Spotlight holds and does not give shows no date and never counts as unused. It read as never
   opened.
 - The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second

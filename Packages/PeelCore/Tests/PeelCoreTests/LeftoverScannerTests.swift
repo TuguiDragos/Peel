@@ -2747,14 +2747,22 @@ struct LeftoverScannerTests {
             "Containers/com.apple.iWork.Pages", "Preferences/com.apple.iWork.Pages.plist",
             "Caches/com.apple.iWork.Pages", "Application Scripts/com.apple.iWork.Pages",
             "Saved Application State/com.apple.iWork.Pages.savedState",
+            "Containers/com.apple.iWork.Pages.Share", "Application Scripts/com.apple.iWork.Pages.Share",
         ]
-        for place in own + ["Caches/com.apple.iWork.Keynote", "Caches/com.apple.iWork.TSKit"] {
+        let others = [
+            "Caches/com.apple.iWork.Keynote", "Caches/com.apple.iWork.TSKit", "Caches/com.apple.iWork.Pages.Import",
+            "Containers/com.apple.iWork.PagesShare",
+        ]
+        for place in own + others {
             try directory.file("home/Library/\(place)/data", bytes: 64)
         }
         func pages(signedByTheAppStore: Bool) -> InstalledApp {
             InstalledApp(
                 url: URL(filePath: "/Applications/Pages.app"), bundleIdentifier: "com.apple.iWork.Pages", name: "Pages",
-                teamIdentifier: "ABCDE12345", embeddedBundleIdentifiers: ["com.apple.iWork.TSKit"],
+                teamIdentifier: "ABCDE12345",
+                embeddedBundleIdentifiers: [
+                    "com.apple.iWork.Pages.Share", "com.apple.iWork.PagesShare", "com.apple.iWork.TSKit",
+                ],
                 isFromAppStore: true, isSignedByTheAppStore: signedByTheAppStore
             )
         }

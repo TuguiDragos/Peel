@@ -106,7 +106,7 @@ public struct OrphanScanner: Sendable {
     ) -> AppOwnership {
         AppOwnership(
             installedApps: installedApps, loadedCode: loadedCode, goneApps: gone.map(\.bundleIdentifier),
-            goneFromTheAppStore: gone.filter { $0.isSignedByTheAppStore == true }.map(\.bundleIdentifier),
+            goneFromTheAppStore: Set(gone.map { $0.asRemembered(at: $0.lastPlace) }.flatMap(\.appStoreIdentifiers)),
             toolsFolders: toolsFolders, isRegisteredApp: isRegisteredApp
         )
     }

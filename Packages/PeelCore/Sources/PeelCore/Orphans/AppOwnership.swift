@@ -18,7 +18,7 @@ struct AppOwnership: Sendable {
         installedApps: [InstalledApp],
         loadedCode: [InstalledApp] = [],
         goneApps: [String] = [],
-        goneFromTheAppStore: [String] = [],
+        goneFromTheAppStore: Set<String> = [],
         toolsFolders: DeveloperCaches.FoldersLeftToDeveloper? = nil,
         isRegisteredApp: @escaping @Sendable (String) -> Bool
     ) {
@@ -28,7 +28,7 @@ struct AppOwnership: Sendable {
         profiles = owners.map(LeftoverMatcher.Profile.init)
         claimants = Claimants(profiles)
         wordRuns = Set(profiles.flatMap(\.wordRuns))
-        self.goneFromTheAppStore = Set(goneFromTheAppStore.map { $0.lowercased() })
+        self.goneFromTheAppStore = goneFromTheAppStore
         self.toolsFolders = toolsFolders
         self.isRegisteredApp = isRegisteredApp
         declared = Set(owners.compactMap { $0.bundleIdentifier?.lowercased() }).union(gone.identifiers)
@@ -63,7 +63,7 @@ struct AppOwnership: Sendable {
         gone.identifiers.contains(identifier.lowercased())
     }
 
-    /// Whether `identifier` is a gone app's that the App Store signed under it, which names that app's files alone.
+    /// Whether the App Store signed a gone app, or a part of it, under `identifier`, which names its files alone.
     func isAGoneAppStoreApp(_ identifier: String) -> Bool {
         goneFromTheAppStore.contains(identifier.lowercased())
     }

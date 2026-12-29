@@ -167,6 +167,14 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     /// Whether Apple made the app, as its identifier says. An app with no identifier is somebody else's.
     var isApples: Bool { bundleIdentifier.map(ProtectedData.isApplesName) ?? false }
 
+    /// The identifiers the App Store signed the app and its parts under, lowercased. It asks that each part begin with
+    /// the one of the app (Apple, "What is a bundle ID?"), so any other name of Apple may belong to macOS.
+    var appStoreIdentifiers: Set<String> {
+        guard isSignedByTheAppStore, let identifier = bundleIdentifier?.lowercased() else { return [] }
+        let parts = embeddedBundleIdentifiers.map { $0.lowercased() }.filter { $0.hasPrefix(identifier + ".") }
+        return Set(parts + [identifier])
+    }
+
     /// Whether this is a web app Safari made (`SafariWebApp`), whose identifier names it and nothing of Apple's.
     public var isASafariWebApp: Bool { webApp == .safari }
 

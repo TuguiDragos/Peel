@@ -147,7 +147,7 @@ extension RememberedApp {
     }
 
     private var folder: String { (lastPath as NSString).deletingLastPathComponent }
-    private var lastPlace: URL { URL(filePath: lastPath, directoryHint: .isDirectory) }
+    var lastPlace: URL { URL(filePath: lastPath, directoryHint: .isDirectory) }
 }
 
 public struct AppMemory: Sendable {

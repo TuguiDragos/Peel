@@ -972,8 +972,8 @@ selects nothing for the person.
   since an installer can put one in place with no app. One that came with an app Peel saw go claims nothing, so it is
   listed with what is named for it.
 - **A name that begins with `com.apple.`** is never listed. The one exception is a name that is exactly the identifier
-  the App Store signed a gone app under, the App Store apps from Apple among them
-  (`RememberedApp.isSignedByTheAppStore`).
+  the App Store signed a gone app or a part of it under, the App Store apps from Apple among them
+  (`InstalledApp.appStoreIdentifiers`).
 - **Learned names.** Once every location is read, the identifiers the scanner found teach it the names of their apps
   (`learnedNames`). It looks for those names in the places an app keeps a folder under its name. A name, remembered or
   learned, is compared without case, spaces, or punctuation (`GoneNames.key(of:)`).

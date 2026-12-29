@@ -442,13 +442,16 @@ struct OrphanScannerTests {
         try directory.file("home/Library/Containers/com.apple.iWork.Pages/Data/data")
         try directory.file("home/Library/Preferences/com.apple.iWork.Pages.plist")
         try directory.file("home/Library/Caches/com.apple.iWork.Pages/data")
+        try directory.file("home/Library/Containers/com.apple.iWork.Pages.Share/Data/data")
         try directory.file("home/Library/Caches/com.apple.iWork.Keynote/data")
         try directory.file("home/Library/Caches/com.apple.iWork.Pages.helper/data")
+        try directory.file("home/Library/Caches/com.apple.iWork.TSKit/data")
         func pages(signedByTheAppStore: Bool?) -> RememberedApp {
             RememberedApp(
                 bundleIdentifier: "com.apple.iWork.Pages", name: "Pages", teamIdentifier: "ABCDE12345",
                 lastSeen: .now.addingTimeInterval(-30 * 86_400), lastPath: "/Applications/Pages.app",
-                goneSince: .now.addingTimeInterval(-30 * 86_400), isSignedByTheAppStore: signedByTheAppStore
+                goneSince: .now.addingTimeInterval(-30 * 86_400), isSignedByTheAppStore: signedByTheAppStore,
+                embeddedBundleIdentifiers: ["com.apple.iWork.Pages.Share", "com.apple.iWork.TSKit"]
             )
         }
         let calculator = InstalledApp(
@@ -464,8 +467,8 @@ struct OrphanScannerTests {
         )
 
         #expect(signed.groups.map(\.identifier) == ["com.apple.iWork.Pages"])
-        #expect(signed.groups.first?.items.count == 3)
-        #expect(still.count == 3)
+        #expect(signed.groups.first?.items.count == 4)
+        #expect(still.count == 4)
         #expect(unsigned.groups.isEmpty)
     }
 
