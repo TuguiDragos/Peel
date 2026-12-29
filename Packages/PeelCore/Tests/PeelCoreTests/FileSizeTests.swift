@@ -149,6 +149,28 @@ struct FileSizeTests {
         #expect(size > 0 && size < 1_048_576)
     }
 
+    /// macOS counts no clone changed since, which keeps what it did not change. So here the size is far too big.
+    @Test func aCloneElsewhereChangedSinceKeepsWhatItSharesAndTheSizeDoesNotKnowIt() async throws {
+        let directory = try TemporaryDirectory()
+        let original = try directory.savedFile("tree/original.bin", bytes: 1_048_576)
+        let folder = original.deletingLastPathComponent()
+        let elsewhere = directory.url.appending(path: "elsewhere.bin")
+        try directory.clone(original, to: folder.appending(path: "copy.bin"))
+        try directory.clone(original, to: elsewhere)
+        let handle = try FileHandle(forWritingTo: elsewhere)
+        try handle.write(contentsOf: Data("changed".utf8))
+        try handle.synchronize()
+        try handle.close()
+
+        let size = try #require(await FileSize.reclaimableSize(of: folder))
+        let before = ReclaimableSpace.of(elsewhere)
+        try FileManager.default.removeItem(at: folder)
+        let kept = ReclaimableSpace.of(elsewhere) - before
+
+        #expect(size == ReclaimableSpace.allocated(elsewhere))
+        #expect(kept > size / 2, "the copy elsewhere still holds \(kept) of the \(size) said to go free")
+    }
+
     @Test func aFileWithEveryNameInsideAndACloneElsewhereFreesNothing() async throws {
         let directory = try TemporaryDirectory()
         let original = try directory.savedFile("tree/original.bin", bytes: 524_288)
