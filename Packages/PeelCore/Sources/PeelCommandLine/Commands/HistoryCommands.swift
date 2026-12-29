@@ -73,7 +73,7 @@ struct HistoryCommand: AsyncParsableCommand {
 
     static let defaultLimit = 20
 
-    @Option(help: "Show at most this many removals. Without it, \(defaultLimit).")
+    @Option(parsing: .unconditional, help: "Show at most this many removals. Without it, \(defaultLimit).")
     var limit: Int?
 
     @Flag(help: "List what stayed and why, instead of what moved.")

@@ -1005,7 +1005,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
     @Option(help: "Only files of this kind.")
     var kind: KindArgument?
 
-    @Option(name: .customLong("min-size"), help: "Only files at least this large, and folders holding at least this much, like 500KB or 1.5GB, or 0 for every size. Without it, \(DuplicateScanOptions.defaultMinimumSize / 1_000)KB, as in the Peel app.")
+    @Option(name: .customLong("min-size"), parsing: .unconditional, help: "Only files at least this large, and folders holding at least this much, like 500KB or 1.5GB, or 0 for every size. Without it, \(DuplicateScanOptions.defaultMinimumSize / 1_000)KB, as in the Peel app.")
     var minimumSize: ByteSize?
 
     @Flag(help: RemovalOptions.movesWhatPeelSuggests)
@@ -1425,10 +1425,10 @@ struct SearchCommand: AsyncParsableCommand {
     @Option(help: "The kind of file.")
     var kind: KindArgument?
 
-    @Option(name: .customLong("min-size"), help: "Only files at least this large, like 500KB or 1.5GB.")
+    // A number is unconditional, or `-1` reads as an option and nothing says what is wrong with it.
+    @Option(name: .customLong("min-size"), parsing: .unconditional, help: "Only files at least this large, like 500KB or 1.5GB.")
     var minimumSize: ByteSize?
 
-    // Unconditional, or `-1` reads as an option and `validate` never says what is wrong with it.
     @Option(name: .customLong("older-than"), parsing: .unconditional, help: "Only files not modified in this many days.")
     var olderThan: Int?
 

@@ -1617,6 +1617,7 @@ Every change is below, in detail.
 - `peel search` names the disks Spotlight leaves out as a list, as File Search does.
 - `peel history` fits its rows to the terminal it prints in, cutting a long name with three dots; a pipe or a file
   still gets every name whole.
+- A negative number after `--limit` or `--min-size` says what is wrong with it. `peel` said that the value was missing.
 - `peel uninstall` says beside a file that its job is loaded in launchd, as the 1.4.0 entry promised.
 - On macOS 27, `peel uninstall` moves an app of another developer without App Management, as macOS allows there. Once
   macOS had kept your terminal from changing such an app, it refused to move one and asked for that permission.

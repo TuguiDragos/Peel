@@ -839,12 +839,18 @@ struct CommandLineTests {
         #expect(collected.output.isEmpty, "a script reading standard output finds no list there")
     }
 
-    @Test func aNegativeAgeReachesTheCommandsOwnWords() throws {
+    @Test(arguments: [
+        ("search --name report --older-than -1", "--older-than can't be negative."),
+        ("search --min-size -5KB", "The value '-5KB' is invalid for '--min-size <min-size>'"),
+        ("duplicates --min-size -5", "The value '-5' is invalid for '--min-size <min-size>'"),
+        ("history --limit -3", "--limit has to be at least 1."),
+    ])
+    func aNegativeNumberIsReadAsTheValueItIs(command: String, answer: String) throws {
         let failure = #expect(throws: (any Error).self) {
-            try PeelCommand.parseAsRoot(["search", "--name", "report", "--older-than", "-1"])
+            try PeelCommand.parseAsRoot(command.split(separator: " ").map(String.init))
         }
 
-        #expect(PeelCommand.message(for: try #require(failure)).contains("--older-than can't be negative."))
+        #expect(PeelCommand.message(for: try #require(failure)).contains(answer))
     }
 
     @Test func leftoversAndUninstallSayWhichAppFoldersCouldNotBeRead() {
