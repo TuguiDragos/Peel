@@ -56,7 +56,7 @@ Every change is below, in detail.
   Peel recommends leaving it off.
 - The uninstall of a browser built on Chromium, such as Chrome, lists as Copy of the App the copy of itself it keeps
   while it runs and can leave behind when it is stopped abruptly. It stays unselected while the browser runs, and the
-  Shares storage note says that this copy is why moving the app alone frees much less than its size.
+  Shares storage note says that the space the 2 share is free once both have gone.
 - More apps are left to the uninstaller or the step their maker documents. The page of each and `peel uninstall` name
   it, link to the instructions of the maker, and move nothing of the app: the apps of Intego X9, LuLu, BlockBlock,
   RansomWhere?, SoundSource and Loopback while the audio driver they share is installed, NTFS for Mac and extFS for
@@ -647,6 +647,9 @@ Every change is below, in detail.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
   which could make macOS say that Peel was prevented from modifying apps.
+- An app and a clone of it on the same disk, such as the copy of itself Chrome keeps while it runs, count the space
+  they share once when both go: on the page, in the question, in `peel uninstall`, and in History. Peel said Zero kB for
+  each and left that space out of the total, about 750 MB for Chrome. A row still says what moving it alone frees.
 - When Google Chrome goes, what belongs to the updater Google installs once for all its apps stays unselected, and the
   row says why: it keeps the others up to date, and removes itself once the last of them has gone. Peel selected its
   job and its caches, so another Google app, such as Google Japanese Input, was no longer updated. A reset of Chrome
@@ -1519,6 +1522,8 @@ Every change is below, in detail.
   takes them.
 - A move of many pages at once writes History once, when it ends, so a thousand pages no longer take minutes; a stop
   still leaves it in History.
+- A folder that holds a file and all of its clones, such as copies Finder made there, counts their space once, which is
+  what moving it frees. It read Zero kB.
 - On a FAT32 disk, as many USB sticks are, a folder weighs what its files take. It read Zero kB, and a size floor
   could leave it out.
 - What sits in a folder the Nextcloud client keeps in step with your other devices stays where it is, as for the

@@ -43,7 +43,6 @@ final class RemovalPlan: UninstallPlan {
     private(set) var total = SizeTotal([])
     private(set) var foundSize = SizeTotal([])
     private(set) var itemsInsideOthers = ItemsInsideOthers([])
-    private var leftoverSizes: [URL: (size: Int64, isMeasured: Bool)] = [:]
 
     /// What the list of apps last heard, which holds until the first scan has asked.
     private let removedElsewhereInTheList: RemovedElsewhere?
@@ -149,15 +148,8 @@ final class RemovalPlan: UninstallPlan {
     var request: RemovalRequest {
         RemovalRequest(
             urls: selectedURLs,
-            sizes: [URL: Int64](measured: selectedURLs.map { url in
-                (
-                    url,
-                    url == app.url
-                        ? (isAppMeasured ? appSize : nil)
-                        : leftoverSizes[url].flatMap { $0.isMeasured ? $0.size : nil }
-                )
-            }),
-            sharingStorage: appSharesStorage ? [app.url] : []
+            sizes: uninstallation?.sizes(moving: selectedURLs) ?? [:],
+            sharingStorage: uninstallation?.sharingStorage(moving: selectedURLs) ?? []
         )
     }
 
@@ -229,10 +221,6 @@ final class RemovalPlan: UninstallPlan {
         foundSize = result.foundSize
         itemsInsideOthers = result.itemsInsideOthers
         countMovable(in: result)
-        leftoverSizes = Dictionary(
-            leftovers.map { ($0.url, ($0.size, $0.isMeasured)) },
-            uniquingKeysWith: { first, _ in first }
-        )
         self.installedApps = installedApps
         selectsEverything = ApplicationsSetting.selectsEverything.isOn(in: defaults)
         vendorUninstaller = bundle

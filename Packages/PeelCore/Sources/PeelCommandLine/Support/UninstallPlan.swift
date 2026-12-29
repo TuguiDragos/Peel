@@ -33,7 +33,7 @@ struct UninstallPlan {
     var leftForAnAdministrator = 0
     var letsItsProgramsRun = false
     var makersFolderNames: Set<String> = []
-    var appSharesStorage = false
+    var appsSharingStorage: Set<URL> = []
 
     var moving: [Item] { appStays == nil ? items.filter { $0.refusal == nil } : [] }
     var staying: [Item] { items.filter { $0.refusal != nil } }
@@ -90,13 +90,14 @@ struct UninstallPlan {
             uniquingKeysWith: { first, _ in first }
         )
 
+        let refusals = Dictionary(uniqueKeysWithValues: selection.compactMap { url in refusal(url).map { (url, $0) } })
+        let moving = selection.subtracting(refusals.keys)
+        let sizes = uninstallation.sizes(moving: moving)
         let items = ordered.filter(selection.contains).map { url in
             let leftover = leftovers[url]
-            let size = url == app
-                ? (uninstallation.isAppMeasured ? uninstallation.appSize : nil)
-                : (leftover?.isMeasured == true ? leftover?.size : nil)
             return Item(
-                url: url, size: size, refusal: refusal(url), leadsTo: leftover?.leadsTo,
+                url: url, size: sizes[url] ?? uninstallation.sizes(moving: [url])[url], refusal: refusals[url],
+                leadsTo: leftover?.leadsTo,
                 isALoadedJob: leftover?.isALoadedJob ?? false, foundBelow: leftover?.foundBelow,
                 scanIdentity: leftover?.scanIdentity
             )
@@ -116,7 +117,7 @@ struct UninstallPlan {
             leftForAnAdministrator: forAnAdministrator.count,
             letsItsProgramsRun: uninstallation.uninstallsItself?.letsItsProgramsRun == true,
             makersFolderNames: uninstallation.makersFolderNames,
-            appSharesStorage: uninstallation.appSharesStorage
+            appsSharingStorage: uninstallation.sharingStorage(moving: moving)
         )
     }
 
@@ -125,7 +126,7 @@ struct UninstallPlan {
     func recordedAs(_ source: String) -> RecordedRemoval {
         RecordedRemoval(
             batch: UUID(), part: RemovalPart(source: source, sourceKey: nil, tool: "applications"), sizes: sizes,
-            sharingStorage: appSharesStorage ? [app] : []
+            sharingStorage: appsSharingStorage
         )
     }
 
@@ -148,7 +149,7 @@ struct UninstallPlan {
             result,
             from: source,
             sizes: sizes,
-            sharingStorage: appSharesStorage ? [app] : [],
+            sharingStorage: appsSharingStorage,
             tool: "applications",
             in: log,
             refusals: refusals

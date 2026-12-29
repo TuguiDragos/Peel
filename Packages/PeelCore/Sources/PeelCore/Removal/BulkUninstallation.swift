@@ -47,6 +47,7 @@ public struct BulkUninstallation: Sendable {
         /// The folder the scan walked down from to find it (`Leftover.foundBelow`).
         public var foundBelow: URL? = nil
         public var scanIdentity: ScanIdentity? = nil
+        var sharedBlocks = SharedBlocks()
 
         public var id: URL { url }
 
@@ -73,6 +74,7 @@ public struct BulkUninstallation: Sendable {
     private let selectableWithoutTheHelper: Set<URL>
     private let totalWithTheHelper: SizeTotal
     private let totalWithoutTheHelper: SizeTotal
+    private let freedTogether: [FreedTogether]
 
     public var apps: [InstalledApp] { uninstallations.map(\.app) }
     public var needsFullDiskAccess: Bool {
@@ -105,10 +107,17 @@ public struct BulkUninstallation: Sendable {
                     && $0.enclosingPackage == nil && !($0.isApplication && $0.isKeptByMacOS)
             }.map(\.url)
         )
+        let freedTogether = FreedTogether.among(
+            (items.filter(\.isApplication) + items.filter { !$0.isApplication }).map { ($0.url, $0.sharedBlocks) },
+            goingWith: uninstallations.reduce(into: [:]) { copies, uninstallation in
+                copies.merge(uninstallation.scan.copiesThatGo(with: uninstallation.app)) { first, _ in first }
+            }
+        )
+        self.freedTogether = freedTogether
         selectableWithTheHelper = Self.selectable(among: items, canUseHelper: true)
         selectableWithoutTheHelper = Self.selectable(among: items, canUseHelper: false)
-        totalWithTheHelper = Self.total(of: items, in: selectableWithTheHelper)
-        totalWithoutTheHelper = Self.total(of: items, in: selectableWithoutTheHelper)
+        totalWithTheHelper = Self.total(of: items, moving: selectableWithTheHelper, freedTogether)
+        totalWithoutTheHelper = Self.total(of: items, moving: selectableWithoutTheHelper, freedTogether)
         rowsWaitingForTheHelper = privilegedURLs.intersection(selectableWithTheHelper).count
     }
 
@@ -199,10 +208,22 @@ public struct BulkUninstallation: Sendable {
     }
 
     /// What the page lists, each item counted once.
-    public var foundSize: SizeTotal {
-        SizeTotal(
-            movingItemsAt: Dictionary(items.map { ($0.url, $0.isMeasured ? $0.size : nil) }) { first, _ in first }
-        )
+    public var foundSize: SizeTotal { Self.total(of: items, moving: Set(items.map(\.url)), freedTogether) }
+
+    /// The size of each of `urls` that was measured, as they move together (`Uninstallation.sizes(moving:)`).
+    public func sizes(moving urls: Set<URL>) -> [URL: Int64] { Self.sizes(of: items, moving: urls, freedTogether) }
+
+    /// The apps among `urls` whose size leaves out most of their storage: a copy that stays holds it, or one that goes
+    /// with them counts it.
+    public func sharingStorage(moving urls: Set<URL>) -> Set<URL> {
+        urls.intersection(items.filter { $0.sharesStorage && !freedTogether.frees($0.url, moving: urls) }.map(\.url))
+    }
+
+    private static func sizes(
+        of items: [Item], moving urls: Set<URL>, _ freedTogether: [FreedTogether]
+    ) -> [URL: Int64] {
+        [URL: Int64](measured: items.filter { urls.contains($0.url) }.map { ($0.url, $0.isMeasured ? $0.size : nil) })
+            .adding(freedTogether)
     }
 
     public var itemsInsideOthers: ItemsInsideOthers {
@@ -216,9 +237,8 @@ public struct BulkUninstallation: Sendable {
         canUseHelper ? totalWithTheHelper : totalWithoutTheHelper
     }
 
-    private static func total(of items: [Item], in selectable: Set<URL>) -> SizeTotal {
-        SizeTotal(movingItemsAt: Dictionary(items.filter { selectable.contains($0.url) }
-            .map { ($0.url, $0.isMeasured ? $0.size : nil) }) { first, _ in first })
+    private static func total(of items: [Item], moving urls: Set<URL>, _ freedTogether: [FreedTogether]) -> SizeTotal {
+        RemovalRequest(urls: urls, sizes: sizes(of: items, moving: urls, freedTogether)).total
     }
 
     /// The files of the app `reference` names (`InstalledApp.reference`): its leftovers, and what it shares with
@@ -362,7 +382,8 @@ public struct BulkUninstallation: Sendable {
                     leadsTo: existing.leadsTo ?? item.leadsTo,
                     isALoadedJob: existing.isALoadedJob || item.isALoadedJob,
                     foundBelow: existing.foundBelow == item.foundBelow ? existing.foundBelow : nil,
-                    scanIdentity: existing.scanIdentity ?? item.scanIdentity
+                    scanIdentity: existing.scanIdentity ?? item.scanIdentity,
+                    sharedBlocks: existing.sharedBlocks
                 )
             } else {
                 byURL[item.url] = item
@@ -397,7 +418,8 @@ public struct BulkUninstallation: Sendable {
                     leadsTo: leftover.leadsTo,
                     isALoadedJob: leftover.isALoadedJob,
                     foundBelow: leftover.foundBelow,
-                    scanIdentity: leftover.scanIdentity
+                    scanIdentity: leftover.scanIdentity,
+                    sharedBlocks: leftover.sharedBlocks
                 ))
             }
             add(Item(
@@ -416,7 +438,8 @@ public struct BulkUninstallation: Sendable {
                 removedElsewhere: uninstallation.removedElsewhere,
                 isInTheTrash: uninstallation.isAppInTheTrash,
                 sharesStorage: uninstallation.appSharesStorage,
-                enclosingPackage: uninstallation.app.enclosingPackage
+                enclosingPackage: uninstallation.app.enclosingPackage,
+                sharedBlocks: uninstallation.appSharedBlocks
             ))
         }
 

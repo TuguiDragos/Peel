@@ -157,8 +157,10 @@ unselected.
 
 `FileSize` walks each folder on a thread of its own, with a time budget.
 
-- **A size is what moving the item would free.** A file that shares its blocks with an APFS clone counts only what it
-  holds alone, and a file with another name outside the folder counts nothing.
+- **A size is what moving the item would free.** A file that shares its blocks with an APFS clone elsewhere counts only
+  what it holds alone, and a file with another name outside the folder counts nothing. When all of its clones, or all
+  of its names, are inside, it counts once: macOS says how many there are (`SharedBlocks`). The total of an uninstall
+  counts the same way what an app and its copy hold together (`Uninstallation.sizes(moving:)`).
 - **A size that is not known is never 0.** A folder has an unknown size when it does not answer in time, or when
   macOS will not open it or even one folder inside it. Every list shows it that way.
 - **A walk that runs out of time goes on,** and its answer waits for the next question. Applications and Space ask

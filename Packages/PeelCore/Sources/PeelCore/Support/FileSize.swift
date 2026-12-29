@@ -39,6 +39,8 @@ public struct FolderContents: Sendable, Hashable {
     /// True when anything but the `.DS_Store` Finder writes was seen inside, however little it frees: a clone, a
     /// link, or an empty file holds something while `size` is 0.
     public let holdsSomething: Bool
+    /// What `size` leaves out because a name or a clone elsewhere keeps it.
+    let sharedBlocks: SharedBlocks
 
     /// True when moving the folder would free less than half the space it takes, because most of its files share
     /// their blocks with a copy elsewhere: what it frees is then no measure of how big it is.
@@ -57,7 +59,8 @@ public struct FolderContents: Sendable, Hashable {
         closedByPermissions: Bool = false,
         isAFile: Bool = false,
         taken: Int64? = nil,
-        holdsSomething: Bool? = nil
+        holdsSomething: Bool? = nil,
+        sharedBlocks: SharedBlocks = SharedBlocks()
     ) {
         self.size = size
         self.taken = taken ?? size
@@ -72,6 +75,7 @@ public struct FolderContents: Sendable, Hashable {
         self.couldNotBeRead = couldNotBeRead
         self.closedByPermissions = closedByPermissions
         self.isAFile = isAFile
+        self.sharedBlocks = sharedBlocks
     }
 }
 
@@ -181,18 +185,21 @@ public enum FileSize {
         do {
             let values = try url.resourceValues(forKeys: [
                 .totalFileAllocatedSizeKey, .fileSizeKey, .contentModificationDateKey, .linkCountKey,
-                .mayShareFileContentKey,
+                .fileIdentifierKey, .mayShareFileContentKey,
             ])
-            let blocks = allocated(url, values)
+            var tally = Tally(ofItemAt: url)
+            tally.add(url, values)
+            let sum = tally.finish()
             return FolderContents(
-                size: (values.linkCount ?? 1) > 1 ? 0 : freed(by: url, values, blocks: blocks),
+                size: sum.freed,
                 holdsRepository: repositoryMarkers.contains(url.lastPathComponent),
                 holdsWallet: isWallet(url.lastPathComponent),
                 holdsPasswordDatabase: isPasswordDatabase(url.lastPathComponent),
                 holdsTerraformState: isTerraformState(url.lastPathComponent),
                 newestChange: values.contentModificationDate,
                 isAFile: true,
-                taken: blocks
+                taken: sum.taken,
+                sharedBlocks: sum.kept
             )
         } catch CocoaError.fileReadNoSuchFile {
             // Nothing is there, which holds nothing.
@@ -235,8 +242,7 @@ public enum FileSize {
             }
         ) else { return FolderContents(size: 0, holdsRepository: false, couldNotBeRead: true) }
 
-        var total: Int64 = 0
-        var taken: Int64 = 0
+        var tally = Tally(ofItemAt: url)
         // The folder's own name counts as its entries' do: a `keystore` or a `.git` measured on its own.
         var holdsRepository = repositoryMarkers.contains(url.lastPathComponent)
         var holdsWallet = isWallet(url.lastPathComponent, isAFile: false)
@@ -246,9 +252,6 @@ public enum FileSize {
         var holdsTerraformState = isTerraformState(url.lastPathComponent)
         var holdsSomething = false
         var newestChange: Date?
-        // A file with several names goes only once every name has gone, so it counts once, and only when all of
-        // its names are inside.
-        var severalNames: [UInt64: (seen: Int, count: Int, size: Int64)] = [:]
         // Each entry gets its own autorelease pool, or what reading every name leaves behind would pile up in
         // memory until the walk ends.
         walking: while true {
@@ -283,14 +286,7 @@ public enum FileSize {
                 if !holdsWorkMadeWithAnApp, enumerator.level == 1, KeptOnlyHere.namesWorkMadeWithAnApp(name) {
                     holdsWorkMadeWithAnApp = true
                 }
-                if let links = values.linkCount, links > 1, let identifier = values.fileIdentifier {
-                    severalNames[identifier, default: (0, links, allocated(file, values))].seen += 1
-                    return .next
-                }
-                // Capped: a server can report any size.
-                let blocks = allocated(file, values)
-                taken = taken.addingCapped(blocks)
-                total = total.addingCapped(freed(by: file, values, blocks: blocks))
+                tally.add(file, values)
                 return .next
             }
             switch step {
@@ -299,10 +295,9 @@ public enum FileSize {
             case .stopped: return nil
             }
         }
-        total = total.addingCapped(severalNames.values.map { $0.seen >= $0.count ? $0.size : 0 }.cappedSum)
-        taken = taken.addingCapped(severalNames.values.map(\.size).cappedSum)
+        let sum = tally.finish()
         return FolderContents(
-            size: total,
+            size: sum.freed,
             holdsRepository: holdsRepository,
             holdsWallet: holdsWallet,
             holdsPasswordDatabase: holdsPasswordDatabase,
@@ -312,8 +307,9 @@ public enum FileSize {
             newestChange: newestChange,
             couldNotBeRead: refused.happened,
             closedByPermissions: refused.closedByPermissions,
-            taken: taken,
-            holdsSomething: holdsSomething
+            taken: sum.taken,
+            holdsSomething: holdsSomething,
+            sharedBlocks: sum.kept
         )
     }
 
@@ -321,10 +317,59 @@ public enum FileSize {
         case next, finished, stopped
     }
 
-    /// What removing a file with one name frees: what it holds alone when it may share blocks with an APFS clone
-    /// (`ReclaimableSpace`), and every block it takes otherwise.
-    private static func freed(by file: URL, _ values: URLResourceValues, blocks: Int64) -> Int64 {
-        values.mayShareFileContent == true ? ReclaimableSpace.of(file) : blocks
+    /// What the files of an item free and take. A file with several names, or with clones, goes only once each of them
+    /// has gone, so it counts once, and only when all of them are inside.
+    private struct Tally {
+        /// `alone` is what the file does not share with a clone, whatever other names it has.
+        private typealias Blocks = (allocated: Int64, alone: Int64, clones: ReclaimableSpace.Clones?)
+
+        private var freed: Int64 = 0
+        private var taken: Int64 = 0
+        private var shared = SharedBlocks()
+        private var severalNames: [UInt64: (going: Int, names: Int, blocks: Blocks)] = [:]
+        private let disk: dev_t
+
+        init(ofItemAt url: URL) {
+            var info = stat()
+            disk = lstat(url.path(percentEncoded: false), &info) == 0 ? info.st_dev : 0
+        }
+
+        mutating func add(_ file: URL, _ values: URLResourceValues) {
+            if let names = values.linkCount, names > 1, let identifier = values.fileIdentifier {
+                severalNames[identifier, default: (0, names, Self.blocks(of: file, values))].going += 1
+            } else {
+                count(Self.blocks(of: file, values), isGoing: true)
+            }
+        }
+
+        private static func blocks(of file: URL, _ values: URLResourceValues) -> Blocks {
+            let allocated = allocated(file, values)
+            guard values.mayShareFileContent == true else { return (allocated, allocated, nil) }
+            let held = ReclaimableSpace.file(at: file)
+            return (allocated, held.alone, held.clones)
+        }
+
+        private mutating func count(_ blocks: Blocks, isGoing: Bool) {
+            let clones = blocks.clones.map { SharedBlocks.Held.clones($0.id, onDisk: $0.disk) }
+            // Capped: a server can report any size.
+            if clones.map(shared.holds) != true { taken = taken.addingCapped(blocks.allocated) }
+            if let clones, let holders = blocks.clones?.count,
+               shared.add(clones, going: isGoing ? 1 : 0, of: holders, size: blocks.allocated) { return }
+            if isGoing { freed = freed.addingCapped(blocks.alone) }
+        }
+
+        mutating func finish() -> (freed: Int64, taken: Int64, kept: SharedBlocks) {
+            for (identifier, file) in severalNames {
+                let isGoing = file.going >= file.names
+                count(file.blocks, isGoing: isGoing)
+                if !isGoing, file.blocks.clones == nil {
+                    shared.add(
+                        .file(identifier, onDisk: disk), going: file.going, of: file.names, size: file.blocks.alone
+                    )
+                }
+            }
+            return (freed.addingCapped(shared.freed), taken, shared.kept)
+        }
     }
 
     /// The blocks a file takes, from `stat` when `values` say none for a file that holds something: FAT32 answers

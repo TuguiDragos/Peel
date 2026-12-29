@@ -680,7 +680,8 @@ public struct LeftoverScanner: Sendable {
             holdsDamagedSettings: kind == .preferences && PreferenceFile.isDamaged(url),
             syncedBy: syncedBy,
             leadsTo: leadsElsewhere(url, match: match),
-            scanIdentity: scanIdentity
+            scanIdentity: scanIdentity,
+            sharedBlocks: contents?.sharedBlocks ?? SharedBlocks()
         )
     }
 

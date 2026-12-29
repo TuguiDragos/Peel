@@ -116,6 +116,53 @@ struct FileSizeTests {
         #expect(try #require(await FileSize.reclaimableSize(of: project.appending(path: "linked.bin"))) == 0)
     }
 
+    @Test func theClonesOfAFileCountOnceWhenTheyAllGoTogether() async throws {
+        let directory = try TemporaryDirectory()
+        let original = try directory.savedFile("tree/original.bin", bytes: 1_048_576)
+        let folder = original.deletingLastPathComponent()
+        try directory.clone(original, to: folder.appending(path: "copy.bin"))
+
+        let together = try #require(await FileSize.contents(of: folder))
+        try directory.clone(original, to: directory.url.appending(path: "elsewhere.bin"))
+        let apart = try #require(await FileSize.contents(of: folder))
+
+        let blocks = ReclaimableSpace.allocated(original)
+        #expect(together.size == blocks, "moving both frees them once")
+        #expect(apart.size == 0, "the copy elsewhere keeps them")
+        #expect([together.taken, apart.taken] == [blocks, blocks], "they take the disk once")
+    }
+
+    @Test func aCloneChangedSinceCountsOnlyWhatItHoldsAlone() async throws {
+        let directory = try TemporaryDirectory()
+        let original = try directory.savedFile("tree/original.bin", bytes: 1_048_576)
+        let changed = original.deletingLastPathComponent().appending(path: "changed.bin")
+        try directory.clone(original, to: changed)
+        let handle = try FileHandle(forWritingTo: changed)
+        try handle.write(contentsOf: Data("changed".utf8))
+        try handle.synchronize()
+        try handle.close()
+
+        let size = try #require(await FileSize.reclaimableSize(of: original.deletingLastPathComponent()))
+
+        // macOS says no more of two files that share a part of their blocks, so the rest is not promised.
+        #expect(size == ReclaimableSpace.of(original) + ReclaimableSpace.of(changed))
+        #expect(size > 0 && size < 1_048_576)
+    }
+
+    @Test func aFileWithEveryNameInsideAndACloneElsewhereFreesNothing() async throws {
+        let directory = try TemporaryDirectory()
+        let original = try directory.savedFile("tree/original.bin", bytes: 524_288)
+        try FileManager.default.linkItem(
+            at: original, to: original.deletingLastPathComponent().appending(path: "again.bin")
+        )
+        try directory.clone(original, to: directory.url.appending(path: "elsewhere.bin"))
+
+        let contents = try #require(await FileSize.contents(of: original.deletingLastPathComponent()))
+
+        #expect(contents.size == 0)
+        #expect(contents.taken == ReclaimableSpace.allocated(original))
+    }
+
     /// A folder whose files are mostly APFS clones of a copy kept elsewhere takes its full size on disk and frees
     /// little, which is what tells a copy that shares its storage from one that is all its own.
     @Test func saysWhenAFolderSharesMostOfItsStorage() async throws {

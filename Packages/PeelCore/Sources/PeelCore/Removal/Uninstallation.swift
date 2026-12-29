@@ -14,6 +14,8 @@ public struct Uninstallation: Sendable {
     /// True when moving the bundle would free less than half the space it takes, because most of its files share
     /// their blocks with another copy, such as one in the Trash: `appSize` is then far below the app's size.
     public var appSharesStorage = false
+    var appSharedBlocks = SharedBlocks()
+    var freedTogether: [FreedTogether] = []
     /// True when the app needs administrator rights and the helper can't move it, so it is never selected. An app
     /// inside another package stays as part of it instead, the one reason its page gives.
     public var isAppBeyondTheHelper = false
@@ -149,6 +151,7 @@ public struct Uninstallation: Sendable {
         let reach = HelperReach(environment: environment)
         scan = await scan.holdingBack(beyond: reach, leaving: app.url).markingTheJobsLaunchdHasLoaded()
         let appRequiresPrivileges = !isAppInTheTrash && FileAccess.requiresPrivilegesToRemove(app.url)
+        let sharedBlocks = await bundle?.sharedBlocks ?? SharedBlocks()
         return Uninstallation(
             app: app,
             appSize: await bundle?.size ?? 0,
@@ -156,6 +159,11 @@ public struct Uninstallation: Sendable {
             scan: scan,
             isAppMeasured: await bundle.map { !$0.couldNotBeRead } ?? false,
             appSharesStorage: await bundle?.sharesMostOfItsStorage ?? false,
+            appSharedBlocks: sharedBlocks,
+            freedTogether: FreedTogether.among(
+                [(app.url, sharedBlocks)] + scan.leftovers.map { ($0.url, $0.sharedBlocks) },
+                goingWith: scan.copiesThatGo(with: app)
+            ),
             isAppBeyondTheHelper: appRequiresPrivileges && !app.isSystemProtected && app.enclosingPackage == nil
                 && reach.isBeyond(app.url),
             whyNobodyCanMoveTheApp: isAppInTheTrash ? nil : FileAccess.whyNobodyCanMove(app.url),
@@ -608,11 +616,23 @@ public struct Uninstallation: Sendable {
     }
 
     /// What the page lists, the app included, each item counted once.
-    public var foundSize: SizeTotal {
-        let leftovers = scan.leftovers.map { ($0.url, $0.isMeasured ? $0.size : nil) }
-        return SizeTotal(movingItemsAt: Dictionary([(app.url, isAppMeasured ? appSize : nil)] + leftovers) { first, _ in
-            first
-        })
+    public var foundSize: SizeTotal { total(moving: Set([app.url] + scan.leftovers.map(\.url))) }
+
+    /// The size of each of `urls` that was measured, as they move together: what the app holds with others among them,
+    /// such as the copy a browser left of itself, counts with the app.
+    public func sizes(moving urls: Set<URL>) -> [URL: Int64] {
+        let sizes = [(app.url, isAppMeasured ? appSize : nil)]
+            + scan.leftovers.map { ($0.url, $0.isMeasured ? $0.size : nil) }
+        return [URL: Int64](measured: sizes.filter { urls.contains($0.0) }).adding(freedTogether)
+    }
+
+    private func total(moving urls: Set<URL>) -> SizeTotal {
+        RemovalRequest(urls: urls, sizes: sizes(moving: urls)).total
+    }
+
+    /// The app, when most of its storage stays with a copy that is not among `urls`.
+    public func sharingStorage(moving urls: Set<URL>) -> Set<URL> {
+        appSharesStorage && !freedTogether.frees(app.url, moving: urls) ? urls.intersection([app.url]) : []
     }
 
     public var itemsInsideOthers: ItemsInsideOthers {
@@ -627,14 +647,8 @@ public struct Uninstallation: Sendable {
         canUseHelper: Bool
     ) -> (count: Int, size: SizeTotal) {
         let selectable = selectable(canUseHelper: canUseHelper)
-        let movable = leftovers.filter { selectable.contains($0.url) }
-        var sizes = Dictionary(movable.map { ($0.url, $0.isMeasured ? $0.size : nil) }) { first, _ in first }
-        var count = movable.count
-        if withApp, selectable.contains(app.url) {
-            sizes.updateValue(isAppMeasured ? appSize : nil, forKey: app.url)
-            count += 1
-        }
-        return (count, SizeTotal(movingItemsAt: sizes))
+        let movable = ((withApp ? [app.url] : []) + leftovers.map(\.url)).filter(selectable.contains)
+        return (movable.count, total(moving: Set(movable)))
     }
 
     /// A list of `rows` on the app's page, for its Select menu: what a checkbox can select now, and what Peel

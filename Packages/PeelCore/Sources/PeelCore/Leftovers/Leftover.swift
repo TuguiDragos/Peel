@@ -461,6 +461,7 @@ public struct Leftover: Sendable, Hashable, Identifiable {
     /// as a cask's paths.
     public var foundBelow: URL? = nil
     public var scanIdentity: ScanIdentity? = nil
+    var sharedBlocks = SharedBlocks()
 
     public var id: URL { url }
 
@@ -469,7 +470,7 @@ public struct Leftover: Sendable, Hashable, Identifiable {
             url: url, kind: kind, match: match.sharing(with: apps), size: size, isMeasured: isMeasured,
             requiresPrivileges: requiresPrivileges, holdsDamagedSettings: holdsDamagedSettings,
             isLeftForAnAdministrator: isLeftForAnAdministrator, syncedBy: syncedBy, leadsTo: leadsTo,
-            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity
+            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks
         )
     }
 
@@ -481,7 +482,7 @@ public struct Leftover: Sendable, Hashable, Identifiable {
             url: url, kind: kind, match: match.forReview(reason), size: size, isMeasured: isMeasured,
             requiresPrivileges: requiresPrivileges, holdsDamagedSettings: holdsDamagedSettings,
             isLeftForAnAdministrator: isLeftForAnAdministrator, syncedBy: syncedBy, leadsTo: leadsTo,
-            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity
+            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks
         )
     }
 }
@@ -584,6 +585,12 @@ public struct LeftoverScan: Sendable {
             crowdedFolders: crowdedFolders,
             needsFullDiskAccess: needsFullDiskAccess
         )
+    }
+
+    /// The copy `app` keeps while it runs, which the app removes as it quits.
+    func copiesThatGo(with app: InstalledApp) -> [URL: URL] {
+        let copies = leftovers.filter { $0.match.heldBack == .keptWhileTheAppRuns }.map(\.url)
+        return Dictionary(copies.map { ($0, app.url) }) { first, _ in first }
     }
 
     /// Holds back the copy of itself `app` keeps in `X/` while a program runs from inside the app, unless something

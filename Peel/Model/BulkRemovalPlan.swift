@@ -41,7 +41,6 @@ final class BulkRemovalPlan: UninstallPlan {
     /// What Peel selects for the person, worked out again whenever the helper changes.
     private(set) var suggested: Set<URL> = []
     var selectable: Set<URL> { choices.selectable }
-    private var measuredSizes: [URL: Int64] = [:]
     /// The bundle identifiers of the chosen apps that stay (`BulkUninstallation.staying(selected:)`), worked out
     /// again whenever the selection changes.
     private(set) var staying: Set<String> = []
@@ -88,8 +87,8 @@ final class BulkRemovalPlan: UninstallPlan {
     var request: RemovalRequest {
         RemovalRequest(
             urls: selectedURLs,
-            sizes: [URL: Int64](measured: selectedURLs.map { ($0, measuredSizes[$0]) }),
-            sharingStorage: Set(items.filter(\.sharesStorage).map(\.url))
+            sizes: bulk?.sizes(moving: selectedURLs) ?? [:],
+            sharingStorage: bulk?.sharingStorage(moving: selectedURLs) ?? []
         )
     }
 
@@ -201,7 +200,6 @@ final class BulkRemovalPlan: UninstallPlan {
         foundSize = result.foundSize
         itemsInsideOthers = result.itemsInsideOthers
         appsInTheTrash = Set(result.uninstallations.filter(\.isAppInTheTrash).map(\.app.url))
-        measuredSizes = [URL: Int64](measured: result.items.map { ($0.url, $0.isMeasured ? $0.size : nil) })
         suggested = result.suggestedSelection(canUseHelper: canUseHelper)
         let selected = choices.update(
             selectedURLs, in: result, canUseHelper: canUseHelper, suggestingEverything: selectsEverything

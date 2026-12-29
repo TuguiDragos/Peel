@@ -1,4 +1,5 @@
 import Foundation
+@testable import PeelCommandLine
 @testable import PeelCore
 import Testing
 
@@ -86,6 +87,92 @@ struct CodeSignCloneTests {
         #expect(clones(running.suggestedSelection(canUseHelper: false)).isEmpty)
         #expect(quit.scan.leftovers.first { $0.kind == .codeSignClones }?.match.heldBack == nil)
         #expect(clones(quit.suggestedSelection(canUseHelper: false)) == [clone.lastPathComponent])
+    }
+
+    /// A browser whose files its copy in `X/` holds too, as Chrome clones itself there, and the bytes they take.
+    private func browserWithItsCopy(
+        in directory: borrowing TemporaryDirectory
+    ) throws -> (app: InstalledApp, copy: URL, bytes: Int64) {
+        let pages = try directory.savedFile("Applications/Browser.app/Contents/Resources/pages.pak", bytes: 1_048_576)
+        try directory.file("var/C/placeholder", bytes: 1)
+        let app = InstalledApp(
+            url: directory.url.appending(path: "Applications/Browser.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.browser", name: "Browser"
+        )
+        let copy = directory.url.appending(path: "var/X/org.example.browser.code_sign_clone")
+        try directory.directory("var/X/org.example.browser.code_sign_clone/code_sign_clone.tKdILk")
+        try directory.clone(app.url, to: copy.appending(path: "code_sign_clone.tKdILk/Browser.app.bundle"))
+        return (app, copy, ReclaimableSpace.allocated(pages))
+    }
+
+    @Test func anAppAndTheCopyItLeftFreeWhatTheyHoldTogetherOnceBothGo() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+
+        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment(in: directory))
+        try directory.clone(app.url, to: directory.url.appending(path: "Another.app"))
+        let kept = await Uninstallation.prepare(app, installedApps: [app], environment: environment(in: directory))
+
+        #expect(plan.appSize == 0 && plan.scan.leftovers.map(\.size) == [0], "alone, each frees nothing")
+        #expect(plan.sizes(moving: [app.url, copy]) == [app.url: bytes, copy: 0])
+        #expect(plan.sizes(moving: [app.url]) == [app.url: 0])
+        #expect(plan.foundSize == SizeTotal([bytes]))
+        #expect(plan.movable(among: plan.scan.leftovers, withApp: true, canUseHelper: false).size == SizeTotal([bytes]))
+        #expect(kept.sizes(moving: [app.url, copy]) == [app.url: 0, copy: 0], "a third clone keeps it all")
+    }
+
+    @Test func theCopyAnAppKeepsWhileItRunsGoesWithTheApp() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+        let program = try directory.runningProgram("Applications/Browser.app/Contents/MacOS/Browser")
+        defer { program.terminate() }
+
+        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment(in: directory))
+
+        #expect(plan.scan.leftovers.first { $0.url.lastPathComponent == copy.lastPathComponent }?.match.heldBack
+            == .keptWhileTheAppRuns)
+        #expect(try #require(plan.sizes(moving: [app.url])[app.url]) >= bytes)
+    }
+
+    @Test func theCommandAndHistoryCountWhatAnAppAndItsCopyFree() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+        let uninstallation = await Uninstallation.prepare(
+            app, installedApps: [app], environment: environment(in: directory)
+        )
+
+        let whole = UninstallPlan.make(uninstallation, keepLeftovers: false) { _ in nil }
+        let withoutTheCopy = UninstallPlan.make(uninstallation, keepLeftovers: false) {
+            $0.lastPathComponent == copy.lastPathComponent ? .changedSinceScan : nil
+        }
+
+        #expect(whole.total == SizeTotal([bytes]))
+        #expect(whole.recordedAs("Browser").sizes[app.url] == bytes)
+        #expect(whole.recordedAs("Browser").sharingStorage.isEmpty)
+        #expect(withoutTheCopy.total == SizeTotal([0]))
+        #expect(withoutTheCopy.recordedAs("Browser").sharingStorage == [app.url])
+    }
+
+    @Test func twoClonedAppsChosenTogetherCountWhatTheyShareOnce() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, copy, bytes) = try browserWithItsCopy(in: directory)
+        try directory.clone(app.url, to: directory.url.appending(path: "Applications/Browser copy.app"))
+        let other = InstalledApp(
+            url: directory.url.appending(path: "Applications/Browser copy.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.browser", name: "Browser copy"
+        )
+
+        let bulk = await BulkUninstallation.prepare(
+            [app, other], installedApps: [app, other], environment: environment(in: directory)
+        )
+
+        #expect(bulk.total(canUseHelper: false) == SizeTotal([bytes]))
+        #expect(bulk.foundSize == SizeTotal([bytes]))
+        let all: Set = [app.url, other.url, copy]
+        #expect(bulk.sizes(moving: all) == [other.url: bytes, app.url: 0, copy: 0], "with the first app listed")
+        #expect(bulk.sharingStorage(moving: all) == [app.url])
+        #expect(bulk.sizes(moving: [app.url, other.url]) == [other.url: 0, app.url: 0], "the copy it left stays")
+        #expect(bulk.sharingStorage(moving: [app.url]) == [app.url])
     }
 
     @Test func anUninstallAndOrphanedFilesListTheCloneOfTheAppAndNothingElseOfThatFolder() async throws {

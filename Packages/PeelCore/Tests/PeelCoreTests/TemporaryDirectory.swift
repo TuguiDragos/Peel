@@ -44,6 +44,20 @@ struct TemporaryDirectory: ~Copyable {
         return fileURL
     }
 
+    /// Random bytes already on the disk: a file still in memory takes no blocks yet.
+    func savedFile(_ path: String, bytes: Int) throws -> URL {
+        let fileURL = try file(path, contents: Data((0..<bytes).map { _ in UInt8.random(in: 0...255) }))
+        let handle = try FileHandle(forWritingTo: fileURL)
+        try handle.synchronize()
+        try handle.close()
+        return fileURL
+    }
+
+    /// Clones a file, or a folder with everything inside it, as Finder and `clonefile(2)` do on APFS.
+    func clone(_ original: URL, to copy: URL) throws {
+        try #require(clonefile(original.path(percentEncoded: false), copy.path(percentEncoded: false), 0) == 0)
+    }
+
     @discardableResult
     func directory(_ path: String) throws -> URL {
         let directoryURL = url.appending(path: path, directoryHint: .isDirectory)
