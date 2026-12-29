@@ -1491,6 +1491,31 @@ struct OrphanScannerTests {
         #expect(afterwards.isEmpty)
     }
 
+    @Test func findsWhatAnAppThatLeftKeptUnderItsNameWithoutTheReleaseInIt() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Application Support/Inkwell/workflows.json")
+        try directory.file("home/Library/Application Support/Quill/notes.json")
+        let memory = AppMemory(url: directory.url.appending(path: "apps.json"))
+        func app(_ name: String, _ identifier: String) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/org.example.missing/\(name).app"), bundleIdentifier: identifier, name: name
+            )
+        }
+        await memory.rememberLeaving(app("Inkwell 6", "org.example.inkwellsix"))
+        // The app called just that keeps the folder, whichever left last.
+        await memory.rememberLeaving(app("Quill", "org.example.quillnotes"))
+        await memory.rememberLeaving(app("Quill 2", "org.example.quilltwo"))
+        let remembered = await memory.load()
+
+        let scan = await scanner(in: directory).scan(installedApps: installed, remembered: remembered)
+        let named = scan.groups.flatMap(\.items).map { "\($0.url.lastPathComponent): \($0.namedAfter ?? "")" }
+        let newer = await scanner(in: directory)
+            .scan(installedApps: installed + [app("Inkwell 7", "org.example.inkwellseven")], remembered: remembered)
+
+        #expect(named.sorted() == ["Inkwell: org.example.inkwellsix", "Quill: org.example.quillnotes"])
+        #expect(!newer.groups.flatMap(\.items).contains { $0.url.lastPathComponent == "Inkwell" })
+    }
+
     @Test func leavesTheFolderOfAToolWithNoAppToDeveloperThoughAGoneAppHadItsName() async throws {
         let directory = try TemporaryDirectory()
         for path in [

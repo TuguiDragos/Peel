@@ -852,6 +852,8 @@ Every change is below, in detail.
 
 #### Orphaned Files
 
+- What an app kept under its name without the release in it, such as the folder of Alfred 6 called Alfred, is listed once
+  that app is gone.
 - When nothing is listed and Peel left a folder unread because it holds too many items, or looked through only part of
   one, the page names it in its middle and says that not everything could be read. It said No Orphaned Files under the
   note that named the folder.

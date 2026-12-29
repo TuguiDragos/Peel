@@ -10,6 +10,8 @@ public struct RememberedApp: Sendable, Hashable, Codable, Identifiable {
     public let lastSeen: Date
     /// Where it was the last time Peel saw it, which is worth showing when its files turn up later.
     public let lastPath: String
+    /// The other names its files go by (`InstalledApp.matchingNames`), such as `Alfred` for Alfred 6.
+    public var otherNames: [String]? = nil
     /// The other places Peel has seen it, such as a copy on another disk, each of which keeps it installed.
     public var otherPaths: [String]? = nil
     /// The folders its own product file named for its data (`InstalledApp.productFolders`).
@@ -214,12 +216,14 @@ public struct AppMemory: Sendable {
             let others = earlier.filter { $0 != path }.prefix(Self.mostOtherPaths)
             var disks = (byIdentifier[identifier]?.disks ?? [:]).filter { others.contains($0.key) }
             disks[path] = DiskPlace(of: app.url)
+            let otherNames = app.matchingNames.subtracting([app.name]).sorted()
             byIdentifier[identifier] = RememberedApp(
                 bundleIdentifier: identifier,
                 name: app.name,
                 teamIdentifier: app.teamIdentifier,
                 lastSeen: now,
                 lastPath: path,
+                otherNames: otherNames.isEmpty ? nil : otherNames,
                 otherPaths: others.isEmpty ? nil : Array(others),
                 productFolders: app.productFolders.isEmpty ? nil : app.productFolders,
                 isSignedByTheAppStore: app.isSignedByTheAppStore ? true : nil,

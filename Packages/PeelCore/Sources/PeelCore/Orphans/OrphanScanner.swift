@@ -174,9 +174,10 @@ public struct OrphanScanner: Sendable {
         let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let linkedApps = LinkedApps(remembered, gone: gone)
 
+        // An app called just that comes before one whose file or bundle only answers to the name.
         let goneNames = Dictionary(
-            gone.compactMap { app in
-                Self.nameKey(of: app.name).map { ($0, app.bundleIdentifier) }
+            (gone.map { ($0, [$0.name]) } + gone.map { ($0, $0.otherNames ?? []) }).flatMap { app, names in
+                names.compactMap(Self.nameKey).map { ($0, app.bundleIdentifier) }
             },
             uniquingKeysWith: { first, _ in first }
         )
