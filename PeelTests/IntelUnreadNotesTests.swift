@@ -27,7 +27,7 @@ struct IntelUnreadNotesTests {
         let defaults = try MadeUpDefaults()
         defer { defaults.forget() }
         func heard(unread: [URL]) async -> [String] {
-            let page = await page(over: madeUp, defaults: defaults.defaults, finding: [], unread: unread)
+            let page = await page(over: madeUp, defaults: defaults, finding: [], unread: unread)
             return VoiceOverHears(in: page, size: CGSize(width: ListColumn.width, height: 700)).inOrder
         }
         let nothing = String(localized: IntelList.empty(
@@ -50,7 +50,7 @@ struct IntelUnreadNotesTests {
         defer { defaults.forget() }
         let tide = IntelFinding(url: URL(filePath: "/org.example/Tide.app"), kind: .app, name: "Tide", owner: nil)
         func rows(unread: [URL]) async throws -> Int {
-            let page = await page(over: madeUp, defaults: defaults.defaults, finding: [tide], unread: unread)
+            let page = await page(over: madeUp, defaults: defaults, finding: [tide], unread: unread)
             return try await rowsListed(on: page)
         }
 
@@ -62,12 +62,15 @@ struct IntelUnreadNotesTests {
 
     @MainActor
     private func page(
-        over madeUp: MadeUpPages, defaults: UserDefaults, finding found: [IntelFinding], unread: [URL]
+        over madeUp: MadeUpPages, defaults: MadeUpDefaults, finding found: [IntelFinding], unread: [URL]
     ) async -> some View {
         let intel = IntelLibrary { _, _, _ in IntelScan(findings: found, unreadable: unread) }
         await intel.refresh(installedApps: [], knownSizes: [:])
         // No app is read, so the page starts no scan of its own.
-        let apps = AppLibrary(defaults: defaults, scanning: { _, _ in AppScan(apps: []) })
+        let apps = AppLibrary(
+            defaults: defaults.defaults, appMemory: AppMemory(url: defaults.folder.appending(path: "apps.json")),
+            scanning: { _, _ in AppScan(apps: []) }
+        )
         return madeUp.inPeel(IntelList().environment(intel).environment(apps))
     }
 
