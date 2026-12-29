@@ -635,7 +635,8 @@ page.
 <summary><strong>Every kind of data Peel treats as kept only on this Mac</strong></summary>
 
 - local mail and message history
-- the vaults and backups of a password manager, and the codes of an authenticator
+- the vaults and backups of a password manager, the codes of an authenticator, and the keys an SSH client keeps only
+  on this Mac
 - the saved passwords of a browser or of a remote access app, and the ID a remote access app gave the Mac
 - VPN connections and identities
 - the list of torrents of a torrent client
@@ -645,11 +646,14 @@ page.
   an app shares with its extensions
 - virtual machines and Windows bottles: the packages of VirtualBuddy, Parallels, VMware Fusion, UTM, and Viable, a
   Wine prefix with its `drive_c`, an 86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop
-- a database, and the saved connections of a database client
+- a database, and the saved connections of a database client, a file transfer app, or a terminal
 - the sites in the folder of MAMP or XAMPP, and the Python environments made in JupyterLab Desktop
 - the connections and recordings of a remote desktop app
-- the rules of a debugging proxy
-- the projects of a video editor
+- the rules of a debugging proxy, and the requests and projects of an API client
+- the workflows, macros, snippets, and rules you made in an automation app
+- your tasks, journals, notes, feeds, or accounts, or the hours an app recorded, where the app keeps them on this Mac
+- the library of a media server, and the backups a backup app was set up to make
+- the projects of a video editor, and the presets and add-ons of Blender
 - the conversations of an AI app
 - the scenes and profiles of a streaming app
 - the templates and dictionaries of an office suite

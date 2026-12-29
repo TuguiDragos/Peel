@@ -757,8 +757,18 @@ Every change is below, in detail.
   it.
 - More of what may exist only on this Mac stays unselected at an uninstall, with its reason: the profiles of
   DuckDuckGo and Ardia, the workspaces of SigmaOS, the VPN profiles of Pritunl, the game saves of RetroArch, PCSX2,
-  PPSSPP, RPCS3, Cemu, Azahar, Citra, and Lime3DS, and the conversations, sign-ins, memory, or images Gemini CLI, Qwen
-  Code, Grok, goose, LocalAI, DiffusionBee, Continue, Jan, and a Chatbox built from its source keep.
+  PPSSPP, RPCS3, Cemu, Azahar, Citra, Lime3DS, and Ryujinx, and the conversations, sign-ins, memory, or images Gemini
+  CLI, Qwen Code, Grok, goose, LocalAI, DiffusionBee, Continue, Jan, and a Chatbox built from its source keep.
+- So does what you keep in more apps:
+  - for automation, Alfred, Keyboard Maestro, BetterTouchTool, Espanso, Hazel, Stream Deck, Typinator, and Dash
+  - for development, Postman, Insomnia, DBngin, Beekeeper Studio, Postico, Sequel Pro, Termius, Tabby, Sourcetree, and
+    TextMate
+  - for tasks, notes, and records, OmniFocus, Day One, NetNewsWire, Timing, ActivityWatch, AFFiNE, Anytype, and
+    MoneyMoney
+  - for messages, Session, Wire, Delta Chat, SimpleX, nheko, QQ, WeChat, and Signal Beta
+  - for the web, Opera GX, the beta and developer builds of Opera, Vivaldi Snapshot, BrowserOS, Pale Moon, SeaMonkey,
+    Cyberduck, OpenVPN Connect, and Clash Verge
+  - for media, games, and backups, Jellyfin, Kodi, Blender, Godot, Duplicati, and Vorta
 - The saves of any game or emulator stay unselected at its uninstall when they are in a folder called `saves`,
   `SaveGames`, `savestates`, or `memcards`, however deep that folder is. A game from the App Store went with its saves
   selected.

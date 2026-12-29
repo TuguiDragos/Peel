@@ -29,6 +29,18 @@ enum KeptOnlyHere {
         // WhatsApp's "How to restore your chat history": chats on WhatsApp on Mac can't be backed up or restored
         // there, and aren't on its servers. The app's entitlements name this group, where it keeps them.
         ("Library/Group Containers/group.net.whatsapp.WhatsApp.shared", nil, .holdsMessageHistory),
+        // Session's FAQ: an account brings back only the messages of the last 14 days. Wire's "Why did I lose my
+        // conversation history on desktop?", and Delta Chat's `application-constants.ts`.
+        ("Library/Application Support/Session", nil, .holdsMessageHistory),
+        ("Library/Containers/com.wearezeta.zclient.mac", nil, .holdsMessageHistory),
+        ("Library/Application Support/DeltaChat", "accounts", .holdsMessageHistory),
+        ("Library/Containers/chat.delta.desktop.electron", nil, .holdsMessageHistory),
+        // SimpleX's `Platform.desktop.kt` and nheko's `Cache.cpp`. Signal Beta's, QQ's, and WeChat's from their casks.
+        (".local/share/simplex", nil, .holdsMessageHistory),
+        ("Library/Application Support/nheko", nil, .holdsMessageHistory),
+        ("Library/Application Support/Signal Beta", nil, .holdsMessageHistory),
+        ("Library/Containers/com.tencent.qq", nil, .holdsMessageHistory),
+        ("Library/Containers/com.tencent.xinWeChat", nil, .holdsMessageHistory),
         // 1Password's "Migrate your existing 1Password data from standalone vaults" and "1Password backups":
         // 1Password 7 and earlier kept standalone vaults and daily backups in this group, which 1Password 8 claims too.
         ("Library/Group Containers/2BUA8C4S2C.com.agilebits", nil, .holdsPasswordsOrCodes),
@@ -38,6 +50,8 @@ enum KeptOnlyHere {
         ("Library/Containers/io.ente.auth.mac", nil, .holdsPasswordsOrCodes),
         // Proton Authenticator's entitlements; Apple: the app's primary group container holds its store.
         ("Library/Group Containers/group.me.proton.authenticator", nil, .holdsPasswordsOrCodes),
+        // Termius' "Glossary": its Local Vault, with SSH keys and passwords, is only on this device and not backed up.
+        ("Library/Application Support/Termius", nil, .holdsPasswordsOrCodes),
         // Mozilla's "Profiles - Where Firefox stores your bookmarks, passwords and other user data": each profile keeps
         // the saved passwords in `key4.db` and `logins.json`, and Firefox can be uninstalled without losing them.
         ("Library/Application Support/Firefox", "Profiles", .holdsPasswordsOrCodes),
@@ -90,12 +104,24 @@ enum KeptOnlyHere {
         ("Library/Containers/com.sigmaos.sigmaos.macos", nil, .holdsWorkMadeWithTheApp),
         // Helium's macOS patch `change-product-dir-name.patch` names its folder.
         ("Library/Application Support/net.imput.helium", "Default", .holdsPasswordsOrCodes),
+        // More browsers built on Firefox or Chromium, and other channels of Opera and Vivaldi, from their casks.
+        ("Library/Application Support/Pale Moon", "Profiles", .holdsPasswordsOrCodes),
+        ("Library/Application Support/SeaMonkey", "Profiles", .holdsPasswordsOrCodes),
+        ("Library/Application Support/com.operasoftware.OperaGX", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/com.operasoftware.OperaNext", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/com.operasoftware.OperaDeveloper", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/Vivaldi Snapshot", "Default", .holdsPasswordsOrCodes),
+        ("Library/Application Support/BrowserOS", "Default", .holdsPasswordsOrCodes),
         // Kagi's "Technical Information" for Orion: its profiles and bookmarks are in its folder.
         ("Library/Application Support/Orion", nil, .holdsWorkMadeWithTheApp),
         // Tunnelblick's "File Locations" and "Uninstalling Tunnelblick".
         ("Library/Application Support/Tunnelblick", "Configurations", .holdsVPNConnections),
         // SparkLabs' "Uninstalling Viscosity (Mac)": connection data.
         ("Library/Application Support/Viscosity", nil, .holdsVPNConnections),
+        // OpenVPN Connect's "Manage OpenVPN Connect from the Command Line": an imported profile keeps its passwords.
+        // Clash Verge Rev's `dirs.rs`: its profiles, with their servers.
+        ("Library/Application Support/OpenVPN Connect", nil, .holdsVPNConnections),
+        ("Library/Application Support/io.github.clash-verge-rev.clash-verge-rev", "profiles", .holdsVPNConnections),
         // CrashPlan's "Uninstall the CrashPlan app", for a copy installed for one account: backups another computer
         // sent here.
         ("Library/Application Support/CrashPlan", "backupArchives", .holdsWorkMadeWithTheApp),
@@ -125,6 +151,11 @@ enum KeptOnlyHere {
         ("Library/Application Support/Azahar", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/Citra", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/Lime3DS", nil, .holdsWorkMadeWithTheApp),
+        // Ryujinx's `AppDataManager.cs`: its saves too, in `~/.config` before .NET 8.
+        ("Library/Application Support/Ryujinx", nil, .holdsWorkMadeWithTheApp),
+        (".config/Ryujinx", nil, .holdsWorkMadeWithTheApp),
+        // Godot's "File paths in Godot projects": what a game made with it saves, unless the game names a folder.
+        ("Library/Application Support/Godot", "app_userdata", .holdsWorkMadeWithTheApp),
         // Chatbox's "Data Storage": the conversations stay on this device, and its team can't recover them. Its
         // repository's `docs/technical/storage-map.md` and its cask name the folder it uses by default on a Mac.
         ("Library/Application Support/chatbox", nil, .holdsWorkMadeWithTheApp),
@@ -149,6 +180,11 @@ enum KeptOnlyHere {
         ("Library/Application Support/neo4j-desktop", "Application", .holdsWorkMadeWithTheApp),
         // UniFi's "How to Uninstall the Self-Hosted UniFi Network Server": a backup first, then this folder.
         ("Library/Application Support/UniFi", nil, .holdsWorkMadeWithTheApp),
+        // Jellyfin Server's README, and Kodi's folder from its cask: the library, what was watched, and the accounts.
+        ("Library/Application Support/jellyfin", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Kodi", "userdata", .holdsWorkMadeWithTheApp),
+        // DBngin's folder from its cask: the data of the database servers it runs, in `Engines`.
+        ("Library/Application Support/com.tinyapp.DBngin", "Engines", .holdsWorkMadeWithTheApp),
         // Jan's "Data Folder": threads, assistants, memories, skills and subagents live there permanently.
         ("Library/Application Support/Jan", "data/threads", .holdsWorkMadeWithTheApp),
         ("Library/Application Support/Jan", "data/assistants", .holdsWorkMadeWithTheApp),
@@ -265,6 +301,56 @@ enum KeptOnlyHere {
         // Bear's "Where are Bear's notes located" and "Bear Pro Sync Troubleshooting": the notes' database, which
         // syncs only with Bear Pro.
         ("Library/Group Containers/9K33E3U3T4.net.shinyfrog.bear", "Application Data", .holdsWorkMadeWithTheApp),
+        // Day One's "Uninstalling and Reinstalling Day One for macOS": the backups of the journals.
+        ("Library/Group Containers/5U8NS4GX82.dayoneapp2", nil, .holdsWorkMadeWithTheApp),
+        // OmniFocus' "Reverting to an OmniFocus for Mac database backup": its database and the backups beside it.
+        (
+            "Library/Containers/com.omnigroup.OmniFocus4", "Data/Library/Application Support/OmniFocus",
+            .holdsWorkMadeWithTheApp
+        ),
+        (
+            "Library/Containers/com.omnigroup.OmniFocus3", "Data/Library/Application Support/OmniFocus",
+            .holdsWorkMadeWithTheApp
+        ),
+        (
+            "Library/Containers/com.omnigroup.OmniFocus3.MacAppStore", "Data/Library/Application Support/OmniFocus",
+            .holdsWorkMadeWithTheApp
+        ),
+        (
+            "Library/Containers/com.omnigroup.OmniFocus2", "Data/Library/Application Support/OmniFocus",
+            .holdsWorkMadeWithTheApp
+        ),
+        (
+            "Library/Containers/com.omnigroup.OmniFocus2.MacAppStore", "Data/Library/Application Support/OmniFocus",
+            .holdsWorkMadeWithTheApp
+        ),
+        // NetNewsWire's `Technotes/Accounts.markdown`: the feeds of the On My Mac account, which sync nowhere.
+        (
+            "Library/Containers/com.ranchero.NetNewsWire-Evergreen", "Data/Library/Application Support/NetNewsWire",
+            .holdsWorkMadeWithTheApp
+        ),
+        // Timing's "Frequently Asked Questions" and ActivityWatch's "Directories": what they recorded.
+        ("Library/Application Support/info.eurocomp.Timing2", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/info.eurocomp.Timing", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/info.eurocomp.Timing-lite", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/info.eurocomp.Timing-setapp", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/activitywatch", nil, .holdsWorkMadeWithTheApp),
+        // AFFiNE's `workspace/meta.ts` and Anytype's "Local-only": the workspaces that sync nowhere. MoneyMoney's
+        // accounts and transactions, in its container, from its cask.
+        ("Library/Application Support/AFFiNE", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/anytype", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Containers/com.moneymoney-app.retail", nil, .holdsWorkMadeWithTheApp),
+        // The workflows, macros, and gestures a person made: Alfred's "Disabling Sync Folder", Keyboard Maestro's
+        // "Frequently Asked Questions", and BetterTouchTool's "Restoring Automatic Backups".
+        ("Library/Application Support/Alfred", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Keyboard Maestro", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/BetterTouchTool", nil, .holdsWorkMadeWithTheApp),
+        // The snippets, rules, and profiles: Espanso's "Configuration Basics" and Hazel's "Restoring Hazel from
+        // backups". Stream Deck's and Typinator's folders come from their casks.
+        ("Library/Application Support/espanso", "match", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Hazel", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/com.elgato.StreamDeck", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Typinator", nil, .holdsWorkMadeWithTheApp),
         // OBS Studio keeps its profiles and scene collections in `obs-studio/basic` in its configuration folder
         // (`frontend/OBSApp.cpp`), and nowhere else.
         ("Library/Application Support/obs-studio", "basic", .holdsWorkMadeWithTheApp),
@@ -275,6 +361,10 @@ enum KeptOnlyHere {
         // settings and the packages they made in `Packages`, which can't be installed again.
         ("Library/Application Support/Sublime Text", "Packages", .holdsWorkMadeWithTheApp),
         ("Library/Application Support/Sublime Text 3", "Packages", .holdsWorkMadeWithTheApp),
+        // The TextMate manual's "Bundles" and the Blender manual's "Blender's Directory Layout": the bundles, presets,
+        // startup file, and add-ons a person made or installed.
+        ("Library/Application Support/TextMate", "Bundles", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Blender", nil, .holdsWorkMadeWithTheApp),
         // LibreOffice's and Apache OpenOffice's user profile (`UserInstallation`, `<name>/4` on a Mac). LibreOffice
         // Help's "Paths": the person's templates, AutoText, AutoCorrect texts, dictionaries, and documents' backups.
         ("Library/Application Support/LibreOffice", nil, .holdsWorkMadeWithTheApp),
@@ -326,6 +416,28 @@ enum KeptOnlyHere {
         // TablePlus' "Connections" page: saved connections stay on this Mac unless a synced folder is chosen. Its
         // folder from its cask.
         ("Library/Application Support/com.tinyapp.TablePlus", nil, .holdsWorkMadeWithTheApp),
+        // Beekeeper Studio's "Data Storage Location", and Postico's and Sequel Pro's folders from their casks.
+        ("Library/Application Support/Beekeeper Studio", "app.db", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/beekeeper-studio", "app.db", .holdsWorkMadeWithTheApp),
+        (
+            "Library/Containers/at.eggerapps.Postico", "Data/Library/Application Support/Postico",
+            .holdsWorkMadeWithTheApp
+        ),
+        ("Library/Application Support/Sequel Pro", "Data/Favorites.plist", .holdsWorkMadeWithTheApp),
+        // Cyberduck's "Bookmarks", Tabby's `app/lib/config.ts`, and Sourcetree's "How to Wipe SourceTree Preferences".
+        (
+            "Library/Group Containers/G69SCX94XU.duck", "Library/Application Support/duck/Bookmarks",
+            .holdsWorkMadeWithTheApp
+        ),
+        ("Library/Application Support/tabby", "config.yaml", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/SourceTree", nil, .holdsWorkMadeWithTheApp),
+        // Postman's "Build and send requests offline using the lightweight Postman API Client" and Insomnia's
+        // "Collected data": without an account, everything a person makes stays here.
+        ("Library/Application Support/Postman", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Insomnia", nil, .holdsWorkMadeWithTheApp),
+        // Duplicati's "The server database" and Vorta's `config.py`: the backups each was set up to make.
+        ("Library/Application Support/Duplicati", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Vorta", nil, .holdsWorkMadeWithTheApp),
         // Sequel Ace's "Migrating from Sequel Pro": its favorites, the saved connections.
         (
             "Library/Containers/com.sequel-ace.sequel-ace",
@@ -381,6 +493,9 @@ enum KeptOnlyHere {
     /// Places in the home that hold what may exist only on this Mac while one item of theirs is there: the folder is
     /// held then, and of what is in it, only that item.
     static let placesWhileTheyHold: [(folder: String, inside: String, reason: HoldBack)] = [
+        // Dash's "Syncing Snippets": the person's snippets, unless another place is chosen for them. The rest of the
+        // folder is documentation it downloads.
+        ("Library/Application Support/Dash", "library.dash", .holdsWorkMadeWithTheApp),
         // JupyterLab Desktop's "Python environment management": the environments made there, not the one it installs.
         ("Library/jupyterlab-desktop", "envs", .holdsWorkMadeWithTheApp),
         // AnyDesk's "Back up AnyDesk ID and Settings": service.conf keeps the ID and alias, in ~/.anydesk for an

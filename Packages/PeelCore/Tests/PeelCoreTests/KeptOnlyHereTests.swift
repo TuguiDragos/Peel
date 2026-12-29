@@ -237,7 +237,75 @@ struct KeptOnlyHereTests {
                 "Library/Application Support/PrismLauncher/instances/1.21.4/minecraft/saves/New World/level.dat",
                 .holdsWorkMadeWithTheApp
             ),
+            ("Library/Application Support/Ryujinx", .holdsWorkMadeWithTheApp),
+            (".config/Ryujinx/bis/user/save/0000000000000001/0/main", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Godot", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Godot/app_userdata/Tide Pools/save.dat", .holdsWorkMadeWithTheApp),
             (".config/ExampleValley/Saves", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Session", .holdsMessageHistory),
+            ("Library/Containers/com.wearezeta.zclient.mac", .holdsMessageHistory),
+            ("Library/Application Support/DeltaChat", .holdsMessageHistory),
+            ("Library/Application Support/DeltaChat/accounts/1a2b/dc.db", .holdsMessageHistory),
+            ("Library/Containers/chat.delta.desktop.electron", .holdsMessageHistory),
+            (".local/share/simplex/simplex_v1_chat.db", .holdsMessageHistory),
+            ("Library/Application Support/nheko", .holdsMessageHistory),
+            ("Library/Application Support/Signal Beta/sql/db.sqlite", .holdsMessageHistory),
+            ("Library/Containers/com.tencent.qq", .holdsMessageHistory),
+            ("Library/Containers/com.tencent.xinWeChat", .holdsMessageHistory),
+            ("Library/Application Support/Termius/IndexedDB", .holdsPasswordsOrCodes),
+            ("Library/Application Support/Pale Moon/Profiles/a.default/key3.db", .holdsPasswordsOrCodes),
+            ("Library/Application Support/SeaMonkey", .holdsPasswordsOrCodes),
+            ("Library/Application Support/com.operasoftware.OperaGX/Default/Login Data", .holdsPasswordsOrCodes),
+            ("Library/Application Support/com.operasoftware.OperaNext", .holdsPasswordsOrCodes),
+            ("Library/Application Support/com.operasoftware.OperaDeveloper", .holdsPasswordsOrCodes),
+            ("Library/Application Support/Vivaldi Snapshot", .holdsPasswordsOrCodes),
+            ("Library/Application Support/BrowserOS/Default/Login Data", .holdsPasswordsOrCodes),
+            ("Library/Application Support/OpenVPN Connect", .holdsVPNConnections),
+            ("Library/Application Support/io.github.clash-verge-rev.clash-verge-rev", .holdsVPNConnections),
+            ("Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/a.yaml", .holdsVPNConnections),
+            ("Library/Application Support/jellyfin/data/jellyfin.db", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Kodi", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Kodi/userdata/Database/MyVideos131.db", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/com.tinyapp.DBngin", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/com.tinyapp.DBngin/Engines/redis/1A2B/dump.rdb", .holdsWorkMadeWithTheApp),
+            ("Library/Group Containers/5U8NS4GX82.dayoneapp2", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus4", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus4/Data/Library/Application Support/OmniFocus/Backups", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus3", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus3.MacAppStore", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus2", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.omnigroup.OmniFocus2.MacAppStore", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.ranchero.NetNewsWire-Evergreen", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/info.eurocomp.Timing2/SQLite.db", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/info.eurocomp.Timing", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/info.eurocomp.Timing-lite", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/info.eurocomp.Timing-setapp", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/activitywatch", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/AFFiNE/workspaces/local", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/anytype", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/com.moneymoney-app.retail", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Alfred/Alfred.alfredpreferences", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Keyboard Maestro", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/BetterTouchTool", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/espanso", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/espanso/match/base.yml", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Hazel", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/com.elgato.StreamDeck", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Typinator", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/TextMate", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/TextMate/Bundles/Mine.tmbundle", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Blender/5.3/scripts/presets", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Beekeeper Studio/app.db", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/beekeeper-studio", .holdsWorkMadeWithTheApp),
+            ("Library/Containers/at.eggerapps.Postico", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Sequel Pro/Data/Favorites.plist", .holdsWorkMadeWithTheApp),
+            ("Library/Group Containers/G69SCX94XU.duck", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/tabby/config.yaml", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/SourceTree", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Postman", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Insomnia", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Duplicati", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/Vorta", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/chatbox", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/chatbox/chatbox-data.json", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/xyz.chatboxapp.app", .holdsWorkMadeWithTheApp),
@@ -364,6 +432,19 @@ struct KeptOnlyHereTests {
         for free in ["group.org.example.shown", "group.org.example.state", "group.org.example.gone", ""] {
             #expect(reason(free) == nil, "\(free)")
         }
+    }
+
+    @Test func holdsTheFolderOfDashOnlyWhileTheSnippetsAreThere() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let dash = "Library/Application Support/Dash"
+        try directory.file("\(dash)/Data/Example.docset/Contents/Info.plist")
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+
+        #expect(reason(dash) == nil)
+        try directory.file("\(dash)/library.dash")
+        #expect(reason(dash) == .holdsWorkMadeWithTheApp)
+        #expect(reason("\(dash)/Data") == nil)
     }
 
     @Test func holdsTheEnvironmentsMadeInJupyterLabAndNotTheOneItInstalls() throws {
@@ -572,7 +653,16 @@ struct KeptOnlyHereTests {
             "Library/Application Support/Microsoft Edge Beta/NativeMessagingHosts/org.example.host.json",
             "Library/Application Support/Microsoft", "Library/Application Support/Microsoft/EdgeUpdater",
             "Library/Application Support/Yandex/YandexDisk", "Library/Application Support/Vivaldi/NativeMessagingHosts",
-            "Library/Application Support/Signal Beta", "Library/Thunderbird/Crash Reports",
+            "Library/Thunderbird/Crash Reports",
+            "Library/Application Support/espanso/config", "Library/Application Support/Kodi/addons",
+            "Library/Application Support/tabby/plugins", "Library/Application Support/com.tinyapp.DBngin/Operations",
+            "Library/Application Support/SeaMonkey/Crash Reports",
+            "Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/logs",
+            "Library/Application Support/TextMate/Managed", "Library/Application Support/beekeeper-studio/Cache",
+            "Library/Containers/com.omnigroup.OmniFocus4/Data/Library",
+            "Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Preferences",
+            "Library/Containers/at.eggerapps.Postico/Data/Library/Caches",
+            "Library/Group Containers/G69SCX94XU.duck/Library/Caches", "Library/Application Support/DeltaChat/logs",
             "Library/Group Containers/group.strongbox.mac.mcguill/Library/Caches",
             "Library/Application Support/Tunnelblick/Logs", "Library/Logs/Viscosity",
             "Library/Group Containers/group.net.whatsapp.family", "Library/Group Containers/2BUA8C4S2C.com.1password",
@@ -587,7 +677,7 @@ struct KeptOnlyHereTests {
             "Library/Caches/Sublime Text", "Library/Application Support/Sublime Merge",
             "Library/Application Support/minecraft/versions", "Library/Application Support/Minecraft Launcher",
             "Library/Application Support/PrismLauncher/assets", "Library/Application Support/PrismLauncher/cache",
-            "Library/Application Support/Example/Autosaves",
+            "Library/Application Support/Godot/export_templates", "Library/Application Support/Example/Autosaves",
             "Library/Application Support/Google/DriveFS/1a2b/content_cache",
             "Library/Application Support/net.imput.helium/GrShaderCache", "Library/Caches/net.imput.helium",
             ".nx/temp/D-1001-ABCD", "Documents/Notes",
