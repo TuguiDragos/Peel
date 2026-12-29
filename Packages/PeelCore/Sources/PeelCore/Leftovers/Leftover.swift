@@ -36,7 +36,7 @@ public enum MatchReason: String, Sendable, Hashable {
     /// The folder the app's updater keeps its downloads in: electron-updater's, which the app's own settings name, or
     /// Velopack's, named for its id (`InstalledApp.updaterFolder`, `velopackID`).
     case updaterDownloads
-    /// A folder the app's own product file names for its data (`InstalledApp.productFolders`).
+    /// What the app's own files name: the folder of its data (`InstalledApp.productFolders`), or the log of Velopack.
     case namedByTheApp
     /// A place the app's maker documents as the app's, which the search can't tell is (`DocumentedPlaces`).
     case documentedByItsMaker

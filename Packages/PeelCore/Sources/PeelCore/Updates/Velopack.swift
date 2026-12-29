@@ -5,6 +5,9 @@ enum Velopack {
     /// Where it keeps each app's update packages, in a folder named for the app's Velopack id.
     static let place = "Library/Caches/velopack"
 
+    /// Where it writes the log of the app with this id (`logging.rs` at f2edcbca).
+    static func log(of id: String) -> String { "Library/Logs/velopack_\(id).log" }
+
     private static let largestManifest = 64 * 1_024
 
     /// What an app or a package declares: the text of the last element of each name, as Velopack takes it.

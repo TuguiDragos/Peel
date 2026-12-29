@@ -713,8 +713,8 @@ never selects for you, and what it tells you along the way.
 - **What the updater of the app downloaded.** electron-updater keeps the downloads of an app in the folder the
   settings of the app name: the name of the app and `-updater`, in `~/Library/Caches` or, before electron-updater 6,
   in `~/Library/Application Support/Caches`. Velopack keeps them in `~/Library/Caches/velopack` and the id its
-  manifest in the app declares. Either folder belongs to the app whatever the app is called, and is shared only with
-  another app or copy that names the same folder.
+  manifest in the app declares, and names its log in `~/Library/Logs` after that id too. Each belongs to the app
+  whatever the app is called, and is shared only with another app or copy that names the same one.
 - **The folders the product file of the app names.** A JetBrains IDE names its settings, caches, and logs folders in
   its `product-info.json`, such as `JetBrains/IdeaIC2025.2` in Application Support, Caches, and Logs, and only a name
   that carries the release is believed. A code editor built on VS Code names its extensions folder and its shared data

@@ -89,18 +89,18 @@ struct LeftoverMatcher: Sendable {
         others.filter { $0.isACopy(of: target) }.map(\.url)
     }
 
-    /// This app's claim on the folder its updater keeps its downloads in: electron-updater's, which its
-    /// `app-update.yml` names, or Velopack's, named for its id.
-    func updatersFolder(at url: URL, home: String) -> LeftoverMatch? {
+    /// This app's claim on what its updater keeps: the folder of its downloads, electron-updater's, which its
+    /// `app-update.yml` names, or Velopack's, named for its id, and the log Velopack names the same way.
+    func updatersPlace(at url: URL, home: String) -> LeftoverMatch? {
         guard !target.updaterPlaces.isEmpty else { return nil }
         let path = PathComponents.of(url.path(percentEncoded: false))
         let home = PathComponents.of(home)
         guard path.count > home.count, path.starts(with: home) else { return nil }
         let place = path.dropFirst(home.count).joined(separator: "/").lowercased()
-        guard target.updaterPlaces.contains(place) else { return nil }
-        let naming = others.filter { $0.updaterPlaces.contains(place) }
+        guard let reason = target.updaterPlaces[place] else { return nil }
+        let naming = others.filter { $0.updaterPlaces[place] != nil }
         return LeftoverMatch(
-            reason: .updaterDownloads,
+            reason: reason,
             confidence: .certain,
             sharedWith: Set(naming.filter { !$0.isACopy(of: target) }.map(\.reference)).sorted(),
             otherCopies: naming.filter { $0.isACopy(of: target) }.map(\.url)
@@ -478,8 +478,8 @@ extension LeftoverMatcher {
         let isApplesOwn: Bool
         let isSignedByTheAppStore: Bool
         let isASafariWebApp: Bool
-        /// Where the app's updater keeps its downloads, below the home, lowercased.
-        let updaterPlaces: Set<String>
+        /// What the app's updater keeps, below the home, lowercased, and what says it is the app's.
+        let updaterPlaces: [String: MatchReason]
         let productFolders: [ProductFolder]
 
         init(_ app: InstalledApp) {
@@ -523,10 +523,15 @@ extension LeftoverMatcher {
             isASafariWebApp = app.isASafariWebApp
             // Only electron-builder's `<name>-updater`: any other name could be a folder other programs share.
             let electron = app.updaterFolder.map { $0.lowercased() }.flatMap { $0.hasSuffix("-updater") ? $0 : nil }
-            updaterPlaces = Set(
-                (electron.map { folder in ElectronUpdater.places.map { "\($0)/\(folder)".lowercased() } } ?? [])
-                    + [app.velopackID.map { "\(Velopack.place)/\($0)".lowercased() }].compactMap(\.self)
-            )
+            var updaterPlaces: [String: MatchReason] = [:]
+            for place in electron.map({ folder in ElectronUpdater.places.map { "\($0)/\(folder)" } }) ?? [] {
+                updaterPlaces[place.lowercased()] = .updaterDownloads
+            }
+            if let id = app.velopackID {
+                updaterPlaces["\(Velopack.place)/\(id)".lowercased()] = .updaterDownloads
+                updaterPlaces[Velopack.log(of: id).lowercased()] = .namedByTheApp
+            }
+            self.updaterPlaces = updaterPlaces
             productFolders = app.productFolders
         }
 

@@ -2518,7 +2518,7 @@ struct LeftoverScannerTests {
         #expect(Set(found) == Set(releases))
     }
 
-    @Test func takesTheFolderVelopackKeepsTheAppsUpdatesIn() async throws {
+    @Test func takesTheUpdatesAndTheLogVelopackKeepsForTheApp() async throws {
         let directory = try TemporaryDirectory()
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Tidewater Studio.app"), bundleIdentifier: "org.example.tidewater",
@@ -2526,13 +2526,15 @@ struct LeftoverScannerTests {
         )
         try directory.file("home/Library/Caches/velopack/TidewaterStudio/packages/TidewaterStudio-2.0-full.nupkg")
         try directory.file("home/Library/Caches/velopack/OtherTool/packages/OtherTool-1.0-full.nupkg")
+        for log in ["velopack_TidewaterStudio", "velopack_OtherTool", "velopack"] {
+            try directory.file("home/Library/Logs/\(log).log")
+        }
 
         let scan = await LeftoverScanner(environment: environment(in: directory)).scan(app, installedApps: [app])
 
-        let found = scan.leftovers.map { $0.url.lastPathComponent }
-        #expect(found == ["TidewaterStudio"])
-        #expect(scan.leftovers.first?.match.reason == .updaterDownloads)
-        #expect(scan.leftovers.first?.match.confidence == .certain)
+        let found = Dictionary(uniqueKeysWithValues: scan.leftovers.map { ($0.url.lastPathComponent, $0.match.reason) })
+        #expect(found == ["TidewaterStudio": .updaterDownloads, "velopack_TidewaterStudio.log": .namedByTheApp])
+        #expect(scan.leftovers.allSatisfy { $0.match.confidence == .certain && $0.match.isRecommended })
     }
 
     @Test func showsTheMakersThingsInPreferencesAsFilesAndNamedByItsDomain() async throws {
