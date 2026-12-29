@@ -1689,23 +1689,22 @@ struct PackageReceiptsTests {
         #expect(receipt.items.first { $0.url == rules }?.refusal == .protectedLocation)
     }
 
-    @Test func leavesAloneASignInPlugIn() async throws {
+    /// The sign-in package of TeamViewer installs into the folder itself, and puts a `Component.plist` there too.
+    @Test(arguments: [
+        ("", "Library/Security/SecurityAgentPlugins/Example.bundle\nLibrary/Application Support/Example\n"),
+        ("Library/Security/SecurityAgentPlugins", "Component.plist\nExample.bundle\nExample.bundle/Contents\n"),
+    ])
+    func leavesAloneASignInPlugIn(location: String, files: String) async throws {
         let directory = try TemporaryDirectory()
-        let volume = PathPattern.canonical(directory.url)
-        let plugIn = PathPattern.canonical(try directory.directory("Library/Security/SecurityAgentPlugins/Example.bundle"))
-        let settings = PathPattern.canonical(try directory.directory("Library/Application Support/Example"))
-        let info = try #require(String(
-            data: PropertyListSerialization.data(
-                fromPropertyList: ["volume": volume.path(percentEncoded: false), "install-location": ""],
-                format: .xml, options: 0
-            ),
-            encoding: .utf8
-        ))
+        let volume = PathPattern.canonical(directory.url).path(percentEncoded: false)
+        try directory.directory("Library/Security/SecurityAgentPlugins/Example.bundle/Contents")
+        try directory.file("Library/Security/SecurityAgentPlugins/Component.plist")
+        try directory.directory("Library/Application Support/Example")
         let pkgutil: PackageReceipts.Pkgutil = { arguments in
             switch arguments.first {
             case "--pkgs-plist": PkgutilAnswer.packages("com.example.pkg")
-            case "--pkg-info-plist": info
-            case "--files": "Library/Security/SecurityAgentPlugins/Example.bundle\nLibrary/Application Support/Example\n"
+            case "--pkg-info-plist": PkgutilAnswer.packageInfo("com.example.pkg", volume: volume, location: location)
+            case "--files": files
             default: ""
             }
         }
@@ -1718,8 +1717,10 @@ struct PackageReceiptsTests {
             await PackageReceipts.list(exclusions: .none, pkgutil: pkgutil, environment: environment).receipts.first
         )
 
-        #expect(receipt.items.first { $0.url == plugIn }?.heldBack == .signInPlugIn)
-        #expect(receipt.items.first { $0.url == settings }?.heldBack == nil)
+        #expect(receipt.items.count == 2)
+        for item in receipt.items {
+            #expect(item.heldBack == (item.url.lastPathComponent == "Example" ? nil : .signInPlugIn))
+        }
     }
 
     /// An item that needs an administrator is left alone when the helper would refuse it. The helper refuses
