@@ -15,8 +15,8 @@ In short:
   keeps of itself: the unified log, and what the services of the system write under `/Library/Logs`
 - What nothing could bring back is refused, whoever asks: iCloud Drive, keychains, crypto wallets, Mail, Messages,
   photo libraries, and more.
-- Peel selects for you only what it is sure, or nearly sure, belongs to the app and to no other app. What may exist
-  nowhere else is shown with its reason and left to you.
+- Peel selects for you only what it is sure, or nearly sure, belongs to the app and to no other app. What Peel knows
+  may exist nowhere else is shown with its reason and left to you. The kinds it knows are listed below.
 - Nothing moves from under a program of yours that is using it.
 - The few things History cannot undo say so before you confirm them.
 - The helper that runs as root does only a few things, for an administrator or with the approval of an administrator,
@@ -657,7 +657,7 @@ page.
 - the conversations of an AI app
 - the scenes and profiles of a streaming app
 - the templates and dictionaries of an office suite
-- the scripts and profiles of a terminal
+- the scripts and dynamic profiles of a terminal
 - for a code editor: its notes, the chat sessions of its agent, unsaved files, local history, scratch files, query
   consoles, and the packages you made for it
 - the files a sync app could not upload
