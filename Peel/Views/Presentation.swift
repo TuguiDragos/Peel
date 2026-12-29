@@ -235,6 +235,8 @@ extension PermissionStep {
         case .helperTooOld: "A newer Peel has run on this Mac"
         case .appManagementRefused(let app?): "macOS did not let Peel move \(app)"
         case .appManagementRefused(nil): "macOS did not let Peel move an app"
+        case .homebrewRefused(let app?): "macOS did not let Homebrew change \(app)"
+        case .homebrewRefused(nil): "macOS did not let Homebrew change an app"
         }
     }
 
@@ -264,7 +266,7 @@ extension PermissionStep {
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
         case .helperTooOld: "The helper of this older version no longer does anything. Update Peel to use it."
-        case .appManagementRefused:
+        case .appManagementRefused, .homebrewRefused:
             "Turn on Peel under \(MacOSName.kept(HomeModel.Permission.appManagement.title)), or add it with +. Then click \(quitAndReopen) and try again."
         }
     }
@@ -272,7 +274,8 @@ extension PermissionStep {
     /// The card's button, or nil where the card has none: the row then keeps its own.
     var button: LocalizedStringResource? {
         switch self {
-        case .turnOnFullDiskAccess, .fullDiskAccessStillOff, .appManagementRefused: "Open System Settings"
+        case .turnOnFullDiskAccess, .fullDiskAccessStillOff, .appManagementRefused, .homebrewRefused:
+            "Open System Settings"
         case .reopenForFullDiskAccess: "Reopen Peel"
         case .installTheHelper: "Install"
         case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: "Open Login Items & Extensions"
@@ -344,8 +347,11 @@ extension String {
 }
 
 extension HomeModel.AppManagementRefusal {
-    var sentence: String {
-        String(localized: "macOS did not let Peel move \(app) to the Trash on \(day.formatted(date: .long, time: .omitted)).")
+    func sentence(on release: PermissionStep.Release) -> String {
+        let day = day.formatted(date: .long, time: .omitted)
+        return release == .macOS26
+            ? String(localized: "macOS did not let Peel move \(app) to the Trash on \(day).")
+            : String(localized: "macOS did not let Homebrew change \(app) on \(day).")
     }
 }
 

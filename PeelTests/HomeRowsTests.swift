@@ -51,6 +51,42 @@ struct HomeRowsTests {
         #expect(refused.action(for: .appManagement) == "Open System Settings")
     }
 
+    @Test(arguments: [PermissionStep.Release.macOS27, .macOS27Point3])
+    func fromMacOS27OnAppManagementIsOptionalAndWaitsForHomebrew(release: PermissionStep.Release) async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let appManagement = HomeModel.Permission.appManagement
+        #expect(appManagement.isRecommended(on: .macOS26) && !appManagement.isRecommended(on: release))
+        let why = "Homebrew needs this when Peel runs it to upgrade an app that another account installed. Peel moves apps to the Trash without it."
+        for isAdministrator in [true, false] {
+            let row = home(
+                helper(.enabled, isAdministrator: isAdministrator), fullDiskAccess: .granted, defaults: madeUp.defaults,
+                release: release
+            )
+            await row.refresh()
+            #expect(row.status(of: .appManagement) == "Nothing to do until Homebrew needs it.")
+            #expect(row.action(for: .appManagement) == nil)
+            #expect(row.appManagementNote == why)
+        }
+
+        let frontmost = FrontmostApp(observing: false)
+        let refused = home(
+            helper(.enabled), fullDiskAccess: .granted, defaults: madeUp.defaults, release: release,
+            frontmost: frontmost
+        )
+        await refused.refresh()
+        refused.record(appManagement: .missing, refusedApp: "Editor")
+        #expect(refused.step == .homebrewRefused(app: "Editor"))
+        #expect(refused.status(of: .appManagement) == "Off")
+        #expect(refused.action(for: .appManagement) == nil, "the card holds the button")
+        #expect(refused.detail(of: .appManagement) == Text(verbatim: why), "the card says what was refused")
+
+        frontmost.note("com.apple.systempreferences")
+        refused.followSystemSettings()
+        #expect(refused.status(of: .appManagement) == "Nothing to do until Homebrew needs it.")
+        #expect(refused.appManagementNote.hasPrefix(why + " macOS did not let Homebrew change Editor on "))
+    }
+
     @Test func anOptionalRowThatIsOffAlwaysHasAButton() async throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
@@ -113,7 +149,8 @@ struct HomeRowsTests {
         let model = HomeModel(
             helper: helper(.enabled), loginItem: loginItem(), defaults: madeUp.defaults, frontmost: frontmost,
             readsFinderExtension: (isEnabled: { false }, runsFromAnotherCopy: { false }),
-            readsFullDiskAccess: { .missing }, readsModelName: { nil }, readsNotifications: { .notDetermined }
+            readsFullDiskAccess: { .missing }, readsModelName: { nil }, readsNotifications: { .notDetermined },
+            release: .macOS26
         )
         await model.refresh()
         #expect(model.detail(of: .fullDiskAccess) == Text(HomeModel.Permission.fullDiskAccess.detail))
@@ -121,7 +158,7 @@ struct HomeRowsTests {
 
         let why = String(localized: HomeModel.Permission.appManagement.detail)
         let edge = "An app the helper moves, or one no developer signed, tells Peel nothing, so this row can stay as it is after an uninstall."
-        #expect(model.appManagementNotKnownYet == why + " " + edge)
+        #expect(model.appManagementNote == why + " " + edge)
 
         frontmost.note("com.apple.systempreferences")
         frontmost.note("org.example.other")
@@ -129,8 +166,8 @@ struct HomeRowsTests {
         frontmost.note("com.apple.systempreferences")
         model.followSystemSettings()
         #expect(model.state(of: .appManagement) == .pending)
-        #expect(model.appManagementNotKnownYet.hasPrefix(why + " macOS did not let Peel move Editor to the Trash on "))
-        #expect(model.appManagementNotKnownYet.hasSuffix(" " + edge))
+        #expect(model.appManagementNote.hasPrefix(why + " macOS did not let Peel move Editor to the Trash on "))
+        #expect(model.appManagementNote.hasSuffix(" " + edge))
     }
 
     @Test func aRowPutsItsButtonUnderItsWordsWhenTheyDoNotFitBesideIt() async throws {
@@ -151,10 +188,10 @@ struct HomeRowsTests {
     private func home(
         _ helper: HelperModel, fullDiskAccess: AccessState, defaults: UserDefaults,
         notifications: UNAuthorizationStatus = .notDetermined, finderExtensionInAnotherCopy: Bool = false,
-        release: PermissionStep.Release = .macOS26
+        release: PermissionStep.Release = .macOS26, frontmost: FrontmostApp = FrontmostApp(observing: false)
     ) -> HomeModel {
         HomeModel(
-            helper: helper, loginItem: loginItem(), defaults: defaults, frontmost: FrontmostApp(observing: false),
+            helper: helper, loginItem: loginItem(), defaults: defaults, frontmost: frontmost,
             readsFinderExtension: (isEnabled: { false }, runsFromAnotherCopy: { finderExtensionInAnotherCopy }),
             readsFullDiskAccess: { fullDiskAccess }, readsModelName: { nil }, readsNotifications: { notifications },
             release: release

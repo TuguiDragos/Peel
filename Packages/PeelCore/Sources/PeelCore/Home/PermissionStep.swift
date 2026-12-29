@@ -20,6 +20,8 @@ public enum PermissionStep: Sendable, Equatable {
     case helperTooOld
     /// macOS refused to move the app, named when Peel knows it, for want of App Management.
     case appManagementRefused(app: String?)
+    /// The same from macOS 27 on, where App Management stops no move: macOS refused Homebrew, which writes in the app.
+    case homebrewRefused(app: String?)
 
     /// Who asks for an administrator name and password when the helper is installed.
     public enum Installer: Sendable, Equatable {
@@ -94,10 +96,14 @@ public enum PermissionStep: Sendable, Equatable {
     /// The step for `readings` on `release`, or nil when nothing is asked.
     public init?(_ readings: Readings, on release: Release = .running) {
         guard let step = Self.fullDiskAccess(readings, on: release) ?? Self.ofTheHelper(readings, on: release)
-            ?? (readings.appManagementRefused ? .appManagementRefused(app: readings.refusedApp) : nil)
+            ?? (readings.appManagementRefused ? .refused(app: readings.refusedApp, on: release) : nil)
             ?? (readings.fullDiskAccess == .unknown ? .checkFullDiskAccess : nil)
         else { return nil }
         self = step
+    }
+
+    public static func refused(app: String?, on release: Release) -> PermissionStep {
+        release == .macOS26 ? .appManagementRefused(app: app) : .homebrewRefused(app: app)
     }
 
     private static func fullDiskAccess(_ readings: Readings, on release: Release) -> PermissionStep? {
@@ -142,7 +148,7 @@ public enum PermissionStep: Sendable, Equatable {
         case .installTheHelper, .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart, .repairTheHelper,
              .helperOfAnotherCopy, .helperTooOld:
             .helper
-        case .appManagementRefused: .appManagement
+        case .appManagementRefused, .homebrewRefused: .appManagement
         }
     }
 

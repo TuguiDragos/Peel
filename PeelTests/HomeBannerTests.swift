@@ -26,6 +26,11 @@ struct HomeBannerTests {
         #expect(PermissionStep.reopenForFullDiskAccess.button?.key == "Reopen Peel")
         #expect(PermissionStep.appManagementRefused(app: "Editor").title.key == "macOS did not let Peel move %@")
         #expect(PermissionStep.appManagementRefused(app: nil).title.key == "macOS did not let Peel move an app")
+        let homebrew = PermissionStep.homebrewRefused(app: "Editor"), refused = PermissionStep.appManagementRefused(app: nil)
+        #expect(homebrew.title.key == "macOS did not let Homebrew change %@")
+        #expect(PermissionStep.homebrewRefused(app: nil).title.key == "macOS did not let Homebrew change an app")
+        #expect(homebrew.line(on: .macOS27)?.key == refused.line(on: .macOS26)?.key)
+        #expect(homebrew.button?.key == refused.button?.key)
     }
 
     @Test func aNameMacOSShowsStandsWholeInEveryLineThatNamesIt() throws {

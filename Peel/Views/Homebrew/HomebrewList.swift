@@ -884,7 +884,7 @@ struct HomebrewOutputView: View {
     }
 
     private var refusal: PermissionStep? {
-        result.keptApp.map { .appManagementRefused(app: $0) }
+        result.keptApp.map { .refused(app: $0, on: home.release) }
     }
 
     /// Nil on an account that may use `sudo` when the settings of Homebrew turn it off, which the output says.

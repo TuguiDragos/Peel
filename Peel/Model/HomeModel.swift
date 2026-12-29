@@ -19,9 +19,10 @@ final class HomeModel {
 
         var id: String { rawValue }
 
-        var isRequired: Bool {
+        func isRecommended(on release: PermissionStep.Release) -> Bool {
             switch self {
-            case .fullDiskAccess, .helper, .appManagement: true
+            case .fullDiskAccess, .helper: true
+            case .appManagement: release == .macOS26
             case .notifications, .finderExtension, .openAtLogin, .commandLine: false
             }
         }
@@ -101,6 +102,7 @@ final class HomeModel {
     private static let appManagementKey = "appManagementState"
     private static let refusedAppKey = "appManagementRefusedApp"
     private static let refusedOnKey = "appManagementRefusedOn"
+    private static let refusedHomebrewKey = "appManagementRefusedHomebrew"
     private static let modelNameKey = "modelName."
     private static let helperStillWaitingKey = "helperStillWaitingIn"
 
@@ -187,8 +189,10 @@ final class HomeModel {
         self.start = start
         helperStillWaitingIn = defaults.string(forKey: Self.helperStillWaitingKey)
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
-        appManagement = stored == .missing ? .unknown : stored
-        if stored == .missing, let app = defaults.string(forKey: Self.refusedAppKey),
+        appManagement = stored == .granted && release == .macOS26 ? .granted : .unknown
+        // One kept on macOS 26 was of a move, and is not told as one of Homebrew once the Mac has macOS 27.
+        if stored == .missing, defaults.bool(forKey: Self.refusedHomebrewKey) == (release != .macOS26),
+           let app = defaults.string(forKey: Self.refusedAppKey),
            let day = defaults.object(forKey: Self.refusedOnKey) as? Date {
             appManagementRefusal = AppManagementRefusal(app: app, day: day)
         }
@@ -238,7 +242,7 @@ final class HomeModel {
         case .installTheHelper: return await helper.install()
         case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: openLoginItemsSettings()
         case .repairTheHelper: return await helper.repair()
-        case .appManagementRefused: openAppManagementSettings()
+        case .appManagementRefused, .homebrewRefused: openAppManagementSettings()
         case .checkFullDiskAccess, .helperOfAnotherCopy, .helperTooOld: break
         }
         return nil
@@ -464,6 +468,7 @@ final class HomeModel {
         appManagementRefusal = state == .missing ? refusedApp.map { AppManagementRefusal(app: $0, day: .now) } : nil
         defaults.set(appManagementRefusal?.app, forKey: Self.refusedAppKey)
         defaults.set(appManagementRefusal?.day, forKey: Self.refusedOnKey)
+        defaults.set(release != .macOS26, forKey: Self.refusedHomebrewKey)
         guard state != appManagement else { return }
         appManagement = state
         defaults.set(state.stored, forKey: Self.appManagementKey)

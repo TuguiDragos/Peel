@@ -226,20 +226,26 @@ struct AccessTests {
         func state(signedBy team: String) async -> AccessState? {
             await AppManagement.state(after: trashed, appBundles: [bundle], ownTeam: "PEELTEAM01", teamOf: { _ in team })
         }
-        #expect(await state(signedBy: "OTHERTEAM1") == .granted)
-        #expect(await state(signedBy: "PEELTEAM01") == nil)
+        #expect(await onMacOS26 { await state(signedBy: "OTHERTEAM1") } == .granted)
+        #expect(await fromMacOS27On { await state(signedBy: "OTHERTEAM1") } == nil)
+        #expect(await onMacOS26 { await state(signedBy: "PEELTEAM01") } == nil)
 
         let refused = TrashResult(failures: [
             TrashFailure(url: bundle, reason: .needsAPermission, isAnotherTeamsApp: true),
         ])
-        #expect(await AppManagement.state(after: refused, appBundles: [bundle]) == .missing)
-        #expect(AppManagement.refused(refused.failures[0]), "the removal alert asks the same")
+        func state(after result: TrashResult, moving bundles: Set<URL>) async -> AccessState? {
+            await onMacOS26 { await AppManagement.state(after: result, appBundles: bundles) }
+        }
+        #expect(await state(after: refused, moving: [bundle]) == .missing)
+        #expect(await onMacOS26 { AppManagement.refused(refused.failures[0]) }, "the removal alert asks the same")
+        #expect(await fromMacOS27On { await AppManagement.state(after: refused, appBundles: [bundle]) } == nil)
+        #expect(await !fromMacOS27On { AppManagement.refused(refused.failures[0]) })
         let ours = TrashResult(failures: [TrashFailure(url: bundle, reason: .needsAPermission)])
-        #expect(await AppManagement.state(after: ours, appBundles: [bundle]) == nil, "App Management guards only another team")
+        #expect(await state(after: ours, moving: [bundle]) == nil, "App Management guards only another team")
 
         let other = TrashResult(failures: [TrashFailure(url: bundle, reason: .failed("busy"), isAnotherTeamsApp: true)])
-        #expect(await AppManagement.state(after: other, appBundles: [bundle]) == nil)
-        #expect(await AppManagement.state(after: refused, appBundles: []) == nil)
+        #expect(await state(after: other, moving: [bundle]) == nil)
+        #expect(await state(after: refused, moving: []) == nil)
     }
 
     @Test func namesTheAppOfTheRemovalThatWasRefusedNotALeftoverThatIsAnApp() throws {
@@ -255,9 +261,14 @@ struct AccessTests {
         let refused = { (url: URL) in TrashFailure(url: url, reason: .needsAPermission, isAnotherTeamsApp: true) }
         let result = TrashResult(failures: [refused(leftover), refused(second.url)])
 
-        #expect(AppManagement.refusedApp(among: [first, second], after: result)?.name == "Second")
-        #expect(AppManagement.refusedApp(among: [first, second], after: result, movedByTheHelper: [second.url]) == nil)
-        #expect(AppManagement.refusedApp(among: [first], after: result) == nil)
+        AppManagement.$stopsAMove.withValue(true) {
+            #expect(AppManagement.refusedApp(among: [first, second], after: result)?.name == "Second")
+            let helped = AppManagement.refusedApp(
+                among: [first, second], after: result, movedByTheHelper: [second.url]
+            )
+            #expect(helped == nil)
+            #expect(AppManagement.refusedApp(among: [first], after: result) == nil)
+        }
     }
 
     @MainActor @Test func whatARemovalShowsAboutAppManagementIsReadOffTheMainThread() async throws {
@@ -266,9 +277,11 @@ struct AccessTests {
         let trashed = TrashResult(trashed: [TrashedItem(originalURL: bundle, trashedURL: bundle, date: .now)])
         let readOnMain = Mutex<Bool?>(nil)
 
-        _ = await AppManagement.state(after: trashed, appBundles: [bundle], ownTeam: nil) { _ in
-            readOnMain.withLock { $0 = Thread.isMainThread }
-            return nil
+        _ = await AppManagement.$stopsAMove.withValue(true) {
+            await AppManagement.state(after: trashed, appBundles: [bundle], ownTeam: nil) { _ in
+                readOnMain.withLock { $0 = Thread.isMainThread }
+                return nil
+            }
         }
 
         #expect(readOnMain.withLock { $0 } == false, "a signature is read while the window can't answer")
@@ -300,22 +313,30 @@ struct AccessTests {
     }
 }
 
+private func onMacOS26<T>(_ body: () async -> T) async -> T {
+    await AppManagement.$stopsAMove.withValue(true) { await body() }
+}
+
+private func fromMacOS27On<T>(_ body: () async -> T) async -> T {
+    await AppManagement.$stopsAMove.withValue(false) { await body() }
+}
+
 struct AppManagementTests {
     /// The root helper needs no permission of Peel's, so a bundle it moved proves nothing about App Management.
     @Test func aBundleTheHelperMovedProvesNothing() async {
         let bundle = URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory)
         let trashed = TrashResult(trashed: [TrashedItem(originalURL: bundle, trashedURL: bundle, date: .now)])
 
-        let otherTeam: @Sendable (URL) -> String? = { _ in "OTHERTEAM1" }
-        #expect(
-            await AppManagement.state(after: trashed, appBundles: [bundle], ownTeam: "PEELTEAM01", teamOf: otherTeam)
-                == .granted
-        )
-        #expect(
-            await AppManagement.state(
-                after: trashed, appBundles: [bundle], movedByTheHelper: [bundle], ownTeam: "PEELTEAM01", teamOf: otherTeam
-            ) == nil
-        )
+        func state(movedByTheHelper helped: Set<URL>) async -> AccessState? {
+            await AppManagement.$stopsAMove.withValue(true) {
+                await AppManagement.state(
+                    after: trashed, appBundles: [bundle], movedByTheHelper: helped, ownTeam: "PEELTEAM01",
+                    teamOf: { _ in "OTHERTEAM1" }
+                )
+            }
+        }
+        #expect(await state(movedByTheHelper: []) == .granted)
+        #expect(await state(movedByTheHelper: [bundle]) == nil)
     }
 
     /// A link left by a Peel that is gone, or somebody else's `peel`, is not Peel's tool. It is never counted as

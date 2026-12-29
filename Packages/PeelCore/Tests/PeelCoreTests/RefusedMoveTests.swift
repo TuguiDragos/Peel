@@ -85,8 +85,10 @@ struct RefusedMoveTests {
         }
 
         #expect(result.failures.map(\.reason) == [.needsAPermission])
-        #expect(result.failures.allSatisfy(AppManagement.refused))
-        #expect(await AppManagement.state(after: result, appBundles: [app]) == .missing)
+        await AppManagement.$stopsAMove.withValue(true) {
+            #expect(result.failures.allSatisfy(AppManagement.refused))
+            #expect(await AppManagement.state(after: result, appBundles: [app]) == .missing)
+        }
     }
 
     /// Turning App Management on changes nothing for these, so neither Home nor the alert asks for it.
@@ -106,7 +108,9 @@ struct RefusedMoveTests {
         let result = await service.trash([locked, closed])
 
         #expect(result.failures.map(\.reason) == [.locked, .needsAnAdministrator])
-        #expect(!result.failures.contains(where: AppManagement.refused))
-        #expect(await AppManagement.state(after: result, appBundles: [locked, closed]) == nil)
+        await AppManagement.$stopsAMove.withValue(true) {
+            #expect(!result.failures.contains(where: AppManagement.refused))
+            #expect(await AppManagement.state(after: result, appBundles: [locked, closed]) == nil)
+        }
     }
 }

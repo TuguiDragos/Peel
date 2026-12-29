@@ -33,7 +33,7 @@ struct HomeAppManagementTests {
         let frontmost = FrontmostApp(observing: false)
         let home = HomeModel(
             helper: .answering(), defaults: madeUp.defaults, frontmost: frontmost, readsFullDiskAccess: { .granted },
-            readsModelName: { nil }
+            readsModelName: { nil }, release: .macOS26
         )
         await home.refresh()
         #expect(home.step == nil)
@@ -46,7 +46,7 @@ struct HomeAppManagementTests {
         frontmost.note("com.tuguidragos.Peel")
         home.followSystemSettings()
         #expect(home.step == nil)
-        #expect(home.appManagementNotKnownYet.contains("macOS did not let Peel move Editor to the Trash on"))
+        #expect(home.appManagementNote.contains("macOS did not let Peel move Editor to the Trash on"))
     }
 
     @Test func aRefusalFromAnEarlierLaunchWaitsForTheNextRemoval() throws {
@@ -65,7 +65,9 @@ struct HomeAppManagementTests {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
         let frontmost = FrontmostApp(observing: false)
-        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
+        let home = HomeModel(
+            helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost, release: .macOS26
+        )
         await home.refresh()
         let notSeen: LocalizedStringResource = "Nothing to do now. Peel cannot see this switch until it uninstalls an app."
         #expect(home.status(of: .appManagement) == notSeen)
@@ -77,6 +79,25 @@ struct HomeAppManagementTests {
         frontmost.note("com.tuguidragos.Peel")
         home.followSystemSettings()
         #expect(home.status(of: .appManagement) == notSeen)
+    }
+
+    /// A move says nothing of App Management from macOS 27 on, though an earlier Peel kept it as an answer.
+    @Test func anAnswerFromAMoveIsNotShownFromMacOS27On() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        madeUp.defaults.set("granted", forKey: "appManagementState")
+        func state(on release: PermissionStep.Release) async -> HomeModel.State {
+            let home = HomeModel(
+                helper: .notAsking(), defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
+                readsModelName: { nil }, release: release
+            )
+            await home.refresh()
+            return home.state(of: .appManagement)
+        }
+
+        #expect(await state(on: .macOS26) == .on)
+        #expect(await state(on: .macOS27) == .pending)
+        #expect(await state(on: .macOS27Point3) == .pending)
     }
 
     @Test func keepsTheRefusedAppAndTheDayUntilAnotherAnswer() throws {
@@ -96,6 +117,24 @@ struct HomeAppManagementTests {
         #expect(home.appManagementRefusal == nil)
         let afterTheAnswer = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
         #expect(afterTheAnswer.appManagementRefusal == nil)
+    }
+
+    /// On macOS 26 it was a move of Peel that macOS refused, and from macOS 27 on it is Homebrew.
+    @Test func aRefusalKeptOnMacOS26IsNotTakenForOneOfHomebrewOnceTheMacHasMacOS27() throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        func opened(on release: PermissionStep.Release) -> HomeModel {
+            HomeModel(
+                helper: .notAsking(), defaults: madeUp.defaults,
+                frontmost: FrontmostApp(observing: false, frontmost: nil), release: release
+            )
+        }
+        opened(on: .macOS26).record(appManagement: .missing, refusedApp: "Editor")
+        #expect(opened(on: .macOS26).appManagementRefusal?.app == "Editor")
+        #expect(opened(on: .macOS27).appManagementRefusal == nil)
+
+        opened(on: .macOS27).record(appManagement: .missing, refusedApp: "Tide")
+        #expect(opened(on: .macOS27Point3).appManagementRefusal?.app == "Tide")
     }
 
     @Test func theRowsDontWaitForTheQuestionAboutAnotherCopy() async throws {

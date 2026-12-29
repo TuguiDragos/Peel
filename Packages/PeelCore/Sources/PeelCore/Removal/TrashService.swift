@@ -1675,7 +1675,8 @@ public struct TrashService: Sendable {
     private static func whyMacOSKeeps(_ item: TrashedItem) -> RestoreFailure? {
         if isAnyInAClosedTrash([item]) { return FullDiskAccess.mayBeMissing() ? .needsFullDiskAccess : .notPermitted }
         guard FileAccess.isProtectedByPrivacy(item.trashedURL) else { return nil }
-        return AppBundleLayout.isAnApp(item.trashedURL) ? .needsAppManagement : refusedByPrivacy
+        return AppManagement.stopsAMove && AppBundleLayout.isAnApp(item.trashedURL)
+            ? .needsAppManagement : refusedByPrivacy
     }
 
     /// The nearest folder on `item`'s way back that exists, as the kernel names it, which its Put Back writes into:

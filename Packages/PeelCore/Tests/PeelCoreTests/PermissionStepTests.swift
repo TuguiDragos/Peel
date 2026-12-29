@@ -66,10 +66,12 @@ struct PermissionStepTests {
 
     @Test func aRefusedMoveComesAfterTheHelperAndKeepsItsApp() {
         let refused = Readings(fullDiskAccess: .granted, appManagementRefused: true, refusedApp: "Editor")
-        #expect(PermissionStep(refused) == .appManagementRefused(app: "Editor"))
+        #expect(PermissionStep(refused, on: .macOS26) == .appManagementRefused(app: "Editor"))
+        #expect(PermissionStep(refused, on: .macOS27) == .homebrewRefused(app: "Editor"))
+        #expect(PermissionStep(refused, on: .macOS27Point3) == .homebrewRefused(app: "Editor"))
         var unnamed = refused
         unnamed.refusedApp = nil
-        #expect(PermissionStep(unnamed) == .appManagementRefused(app: nil))
+        #expect(PermissionStep(unnamed, on: .macOS26) == .appManagementRefused(app: nil))
         var withTheHelper = refused
         withTheHelper.helper = .notAnswering
         #expect(PermissionStep(withTheHelper) == .repairTheHelper)
@@ -95,5 +97,6 @@ struct PermissionStepTests {
         #expect(PermissionStep.helperStillWaiting.subject == .helper)
         #expect(PermissionStep.helperWaitingAfterARestart(isAdministrator: false).subject == .helper)
         #expect(PermissionStep.appManagementRefused(app: nil).subject == .appManagement)
+        #expect(PermissionStep.homebrewRefused(app: nil).subject == .appManagement)
     }
 }

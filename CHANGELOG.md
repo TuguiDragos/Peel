@@ -205,10 +205,14 @@ Every change is below, in detail.
   is clicked, in the words macOS shows on your version. It takes the place of the banner that sent you to the rows.
 - The card of the permissions Peel asks for reads Recommended, where it read Required: Peel works without them, and
   does more with each one.
+- On macOS 27, App Management stands with the optional rows: macOS lets Peel move an app to the Trash without it, and
+  only Homebrew needs it, to upgrade an app that another account installed. The row says there is nothing to do until
+  then. It no longer reads On after an uninstall, which does not show whether the switch is on, and the alert after a
+  removal no longer asks for it.
 - On macOS 27.3, the step for Full Disk Access says to add Peel with + when the list does not have it, in Settings too.
   After folders were chosen instead, it says that Peel still cannot look in the Trash.
-- Each row says its state in a few words, and a row that is off has a button, the optional rows included. App
-  Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
+- Each row says its state in a few words, and a row that is off has a button, the optional rows included. On macOS 26,
+  App Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
   administrator, that the helper moves its apps. The circled i of a row says why Peel needs that permission.
 - When the helper still waits after System Settings was open, Home says to restart your Mac if its switch is on
   already. After a restart it still leads to the switch, and a second card under it gives the command that resets
@@ -455,11 +459,12 @@ Every change is below, in detail.
   Home, Full Disk Access keeps its button to System Settings beside it.
 - On macOS 27, Peel no longer offers Reopen Peel for Full Disk Access, nor says that access reaches only an app opened
   after it: macOS 27 gives the access to Peel while it runs.
-- The App Management row says there is nothing to do until Peel uninstalls an app, since Peel cannot see that switch
-  before then, and offers to open System Settings only once macOS refuses a move.
-- After macOS refuses to move an app for want of App Management, Home names that app, with the day behind the circled
-  i of the row, instead of asking at every launch to check System Settings. A refused move counts as App Management
-  only for an app another team signs, on Home, in the alert after a removal, and in `peel uninstall`.
+- The App Management row offers to open System Settings only once macOS refuses something for want of it, since Peel
+  cannot see that switch before then.
+- After macOS refuses to move an app for want of App Management, or on macOS 27 to let Homebrew change one, Home names
+  that app, with the day behind the circled i of the row, instead of asking at every launch to check System Settings. A
+  refused move counts as App Management only for an app another team signs, on Home, in the alert after a removal, and
+  in `peel uninstall`.
 - Home no longer slides into place when Peel opens, at the moment the window learns its title bar.
 - While macOS does not answer whether the Finder extension, the helper, or Open Peel at Login is on, only that row says
   Checking, and Home reads it again once macOS answers. Every row stayed at Checking, and Rescan never ended.

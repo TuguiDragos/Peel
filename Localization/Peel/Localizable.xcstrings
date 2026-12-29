@@ -88710,6 +88710,7 @@
         }
       }
     },
+    "Homebrew needs this when Peel runs it to upgrade an app that another account installed. Peel moves apps to the Trash without it." : {},
     "Homebrew needs to update first" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -170362,6 +170363,7 @@
         }
       }
     },
+    "Nothing to do until Homebrew needs it." : {},
     "Nothing to do. On this account the helper moves apps." : {
       "localizations" : {
         "cs" : {
@@ -351620,6 +351622,18 @@
         }
       }
     },
+    "macOS did not let Homebrew change %@" : {},
+    "macOS did not let Homebrew change %@ on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not let Homebrew change %1$@ on %2$@."
+          }
+        }
+      }
+    },
+    "macOS did not let Homebrew change an app" : {},
     "macOS did not let Peel move %@" : {
       "localizations" : {
         "cs" : {

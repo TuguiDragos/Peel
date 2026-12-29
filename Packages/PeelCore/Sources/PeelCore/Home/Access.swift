@@ -246,14 +246,12 @@ public enum CommandLineTool {
     }
 }
 
-/// App Management has no API, so only a removal shows whether Peel has it.
+/// App Management has no API, so only what macOS refuses, and on macOS 26 a removal, shows whether Peel has it.
 public enum AppManagement {
     public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
 
     /// From macOS 27 on, App Management guards what is inside another developer's app, and lets the app itself move.
-    static var stopsAMove: Bool {
-        if #available(macOS 27, *) { false } else { true }
-    }
+    @TaskLocal static var stopsAMove = { if #available(macOS 27, *) { false } else { true } }()
 
     public static func keepsFromMoving(_ app: URL) -> Bool {
         stopsAMove && FileAccess.isProtectedByPrivacy(app)
@@ -284,6 +282,7 @@ public enum AppManagement {
         ownTeam: String?,
         teamOf: @Sendable (URL) -> String? = CodeSignature.teamIdentifier(at:)
     ) async -> AccessState? {
+        guard stopsAMove else { return nil }
         let asked = appBundles.subtracting(movedByTheHelper)
         let guarded = result.trashed.contains { item in
             asked.contains(item.originalURL) && teamOf(item.trashedURL).map { $0 != ownTeam } == true
@@ -307,6 +306,6 @@ public enum AppManagement {
     /// Whether macOS refused `failure` for want of App Management: an app another team signs, refused from a folder
     /// the user can write to, with nothing locking it. The removal alert asks the same.
     public static func refused(_ failure: TrashFailure) -> Bool {
-        failure.reason == .needsAPermission && failure.isAnotherTeamsApp
+        stopsAMove && failure.reason == .needsAPermission && failure.isAnotherTeamsApp
     }
 }

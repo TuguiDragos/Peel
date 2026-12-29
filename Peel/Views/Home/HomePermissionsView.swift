@@ -27,9 +27,13 @@ struct HomePermissionsContent: View {
         VStack(alignment: .leading, spacing: 0) {
             banner
             RoomForATape(angle: Self.tapeAngle) { TapeHeader(title: Text(Self.recommended)).hidden() }
-            card(HomeModel.Permission.allCases.filter(\.isRequired), named: Self.recommended, tapedAt: .topTrailing)
             card(
-                HomeModel.Permission.allCases.filter { !$0.isRequired },
+                HomeModel.Permission.allCases.filter { $0.isRecommended(on: home.release) },
+                named: Self.recommended,
+                tapedAt: .topTrailing
+            )
+            card(
+                HomeModel.Permission.allCases.filter { !$0.isRecommended(on: home.release) },
                 named: "Optional",
                 tapedAt: .bottomLeading,
                 fill: Album.cream,
@@ -381,6 +385,7 @@ extension HomeModel {
         case (_, .notThisAccount): "Needs an administrator"
         // Only a move Peel makes itself says whether App Management is on, and the helper moves the apps of an account
         // that is not an administrator, since only an administrator can change the Applications folder.
+        case (.appManagement, .pending) where release != .macOS26: "Nothing to do until Homebrew needs it."
         case (.appManagement, .pending):
             helper.isAdministrator
                 ? "Nothing to do now. Peel cannot see this switch until it uninstalls an app."
@@ -408,8 +413,8 @@ extension HomeModel {
             Text(PermissionStep.helperOfAnotherCopy.line(on: release) ?? permission.detail)
         case .openAtLogin where loginItem.failure != nil:
             Text(verbatim: loginItem.failure ?? "")
-        case .appManagement where state(of: .appManagement) == .pending:
-            Text(verbatim: appManagementNotKnownYet)
+        case .appManagement where release != .macOS26 || state(of: .appManagement) == .pending:
+            Text(verbatim: appManagementNote)
         case .commandLine:
             Text(verbatim: [permission.detail, Self.commandLineNextStep(
                 state: state(of: permission), standing: Self.commandLineStanding, place: Self.commandLinePlace
@@ -421,12 +426,18 @@ extension HomeModel {
 
     private static let commandLinePlace = CommandLineTool.place()
 
-    /// The note while App Management is not known: `AppManagement.state` reads it only from an app another developer
-    /// signed, moved by Peel itself.
-    var appManagementNotKnownYet: String {
-        [
+    /// The note of App Management. On macOS 26 it is the one while the row is not known: `AppManagement.state` reads it
+    /// only from an app another developer signed, moved by Peel itself.
+    var appManagementNote: String {
+        // The card says a refusal while it stands.
+        let refusal = state(of: .appManagement) == .pending ? appManagementRefusal?.sentence(on: release) : nil
+        guard release == .macOS26 else {
+            let why = String(localized: "Homebrew needs this when Peel runs it to upgrade an app that another account installed. Peel moves apps to the Trash without it.")
+            return [why, refusal].compactMap(\.self).joinedAsSentences()
+        }
+        return [
             String(localized: Permission.appManagement.detail),
-            appManagementRefusal?.sentence,
+            refusal,
             String(localized: "An app the helper moves, or one no developer signed, tells Peel nothing, so this row can stay as it is after an uninstall."),
         ].compactMap(\.self).joinedAsSentences()
     }

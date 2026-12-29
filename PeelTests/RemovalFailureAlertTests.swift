@@ -35,7 +35,12 @@ struct RemovalFailureAlertTests {
             outcome.report(TrashResult(failures: [
                 TrashFailure(url: bundle, reason: .needsAPermission, isAnotherTeamsApp: isAnotherTeamsApp),
             ]))
-            #expect(RemovalFailureAlert.message(for: outcome).contains(line) == isAnotherTeamsApp)
+            for stopsAMove in [true, false] {
+                let message = AppManagement.$stopsAMove.withValue(stopsAMove) {
+                    RemovalFailureAlert.message(for: outcome)
+                }
+                #expect(message.contains(line) == (isAnotherTeamsApp && stopsAMove))
+            }
         }
     }
 
