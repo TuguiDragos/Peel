@@ -80,7 +80,7 @@ struct AppPageHeader: View {
                 moreMenu
             }
             .disabled(isRemoving)
-            // An upgrade that brought the app up to date leaves no panel to say how it went.
+            // With no update waiting, no panel says how an upgrade went.
             if waitingVersion == nil, let upgrade = library.upgrade(of: plan.app) {
                 outcome(of: upgrade)
                     .font(.caption)
@@ -353,8 +353,8 @@ struct AppPageHeader: View {
         }
     }
 
-    /// Upgrades the app with Homebrew, which can take a while. The button shows progress while it runs, the
-    /// line under it shows the result, and a notification reports it too, in case the user has moved on.
+    /// Upgrades the app with Homebrew, which can take a while: the button shows progress while it runs, and a
+    /// notification reports the result too, in case the user has moved on.
     private func upgrade(_ cask: HomebrewPackage, reopening reopen: () async -> Void) async {
         let app = plan.app
         library.record(nil, of: app)
@@ -362,7 +362,7 @@ struct AppPageHeader: View {
         guard let result = await homebrew.run(.upgrade(cask.id), showsResult: false, reopening: reopen) else { return }
         upgradeOutput = result.succeeded || homebrew.replacedPeel != nil ? nil : result
         guard result.ending != .notRun else {
-            library.record(AppLibrary.Upgrade(app: app, ending: .notRun), of: app)
+            library.record(AppLibrary.Upgrade(of: app, to: app, ending: .notRun), of: app)
             return
         }
 
@@ -371,7 +371,7 @@ struct AppPageHeader: View {
         await library.refresh()
         library.loadHomebrewCasks(homebrew.caskEvidence, knowsItsOwnApps: homebrew.knowsItsOwnApps)
         let upgraded = library.apps.first { $0.id == app.id } ?? app
-        library.record(AppLibrary.Upgrade(app: upgraded, ending: result.ending), of: upgraded)
+        library.record(AppLibrary.Upgrade(of: app, to: upgraded, ending: result.ending), of: upgraded)
         await library.checkForUpdates([upgraded], force: true)
 
         // A notification, so the user learns how it went even after leaving the page. A stop was theirs.
@@ -387,7 +387,7 @@ struct AppPageHeader: View {
         switch upgrade.ending {
         case .finished:
             StatusLabel(
-                title: upgrade.app.version.map { Text("Now on \($0).") } ?? Text("Homebrew finished the upgrade."),
+                title: Text("Homebrew finished the upgrade."),
                 systemImage: "checkmark.circle.fill",
                 tint: .green
             )

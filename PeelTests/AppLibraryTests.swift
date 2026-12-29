@@ -425,6 +425,25 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.apps.contains { $0.bundleIdentifier == "org.example.kept" }, "no app was read")
     }
 
+    @Test func anUpgradeThatShowsInTheVersionLeavesNothingMoreToSay() {
+        let app = { (version: String?, running: String?) in
+            InstalledApp(
+                url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example",
+                version: version, runningVersion: running
+            )
+        }
+        let said = { (before: InstalledApp, after: InstalledApp, ending: HomebrewLibrary.CommandResult.Ending) in
+            AppLibrary.Upgrade(of: before, to: after, ending: ending)?.ending
+        }
+
+        #expect(said(app("5.0", nil), app("5.1", nil), .finished) == nil)
+        #expect(said(app("5.0", nil), app("5.0", nil), .finished) == .finished)
+        #expect(said(app("5.0", nil), app(nil, nil), .finished) == .finished)
+        #expect(said(app("5.0", "5.2"), app("5.1", "5.2"), .finished) == .finished)
+        #expect(said(app("5.0", nil), app("5.1", nil), .failed) == .failed)
+        #expect(said(app("5.0", nil), app("5.1", nil), .stopped) == .stopped)
+    }
+
     @Test func remembersTheSortItWasLeftOn() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

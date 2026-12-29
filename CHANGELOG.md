@@ -653,6 +653,9 @@ Every change is below, in detail.
 - A removal that had an app quit first goes on when a link, a Shortcut, a notification, or Uninstall with Peel in Finder
   asks for another page meanwhile. That page opened as soon as the app had quit, and Peel asked nothing, moved nothing,
   and said nothing. It now opens once you have answered, or the move has begun. The same holds in Package Receipts.
+- After an upgrade with Homebrew from the page of an app, the version beside its name says that it worked. The page also
+  said Now on and that version under its buttons, until you quit Peel. An upgrade that leaves the version as it was,
+  fails, or is stopped is still told there.
 - The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is on a
   network disk that stopped answering, through a link or because the disk is mounted there, and lists what it could not
   read. The search never ended.

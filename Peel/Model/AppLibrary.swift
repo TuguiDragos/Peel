@@ -1248,6 +1248,14 @@ final class AppLibrary {
         /// The app as the upgrade left it.
         let app: InstalledApp
         let ending: HomebrewLibrary.CommandResult.Ending
+
+        /// Nil where the new version beside the name of the app already says that the upgrade worked.
+        init?(of before: InstalledApp, to after: InstalledApp, ending: HomebrewLibrary.CommandResult.Ending) {
+            let showsANewVersion = after.versionItRuns != nil && after.versionItRuns != before.versionItRuns
+            guard ending != .finished || !showsANewVersion else { return nil }
+            app = after
+            self.ending = ending
+        }
     }
 
     /// How the last upgrade of `app` went, while `app` is still the build it left.
