@@ -792,6 +792,8 @@ Every change is below, in detail.
 - The page of T3 Code lists the folders it keeps in Application Support, and `~/.t3`, with your conversations and
   projects, which stays unselected. It listed neither.
 - An uninstall takes the log Velopack keeps for an app, such as osu!, in `~/Library/Logs`.
+- The settings of a helper an app keeps beside its own program, such as the menu bar helper of DBngin, are selected with
+  the app. They were left for you to review, with no reason given.
 - An app whose last use Spotlight holds and does not give shows no date and never counts as unused. It read as never
   opened.
 - The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second

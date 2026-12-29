@@ -219,6 +219,7 @@ struct AppInspectorTests {
                   at: "Fake.app/Contents/Info.plist", in: directory)
         try Data(Self.thinX86_64).write(to: directory.file("Fake.app/Contents/MacOS/Fake"))
         try plist(["CFBundleIdentifier": "com.example.fake.login"], at: "Fake.app/Contents/Library/LoginItems/Login.app/Contents/Info.plist", in: directory)
+        try plist(["CFBundleIdentifier": "com.example.fake.menu"], at: "Fake.app/Contents/MacOS/Menu.app/Contents/Info.plist", in: directory)
         try directory.file("Fake.app/Contents/Library/LaunchServices/com.example.fake.privileged")
         try plist(["Label": "com.example.fake.daemon"], at: "Fake.app/Contents/Library/LaunchDaemons/daemon.plist", in: directory)
 
@@ -227,7 +228,9 @@ struct AppInspectorTests {
         #expect(app.bundleIdentifier == "com.example.fake")
         #expect(app.bundleName == "Fake")
         #expect(app.version == "1.2")
-        #expect(app.embeddedBundleIdentifiers == ["com.example.fake.daemon", "com.example.fake.login", "com.example.fake.privileged"])
+        #expect(app.embeddedBundleIdentifiers == [
+            "com.example.fake.daemon", "com.example.fake.login", "com.example.fake.menu", "com.example.fake.privileged",
+        ])
         #expect(app.isIntelOnly)
         #expect(!app.isFromAppStore)
         #expect(!app.isSystemProtected)

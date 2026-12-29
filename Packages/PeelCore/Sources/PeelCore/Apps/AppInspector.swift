@@ -332,6 +332,7 @@ public enum AppInspector {
         "XPCServices",
         "Helpers",
         "Frameworks",
+        "MacOS",
     ]
 
     private static let embeddedBundleExtensions: Set<String> = ["app", "appex", "xpc", "systemextension"]
