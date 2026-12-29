@@ -641,7 +641,8 @@ page.
 - the list of torrents of a torrent client
 - the saves of a game, those of any game made with Unity among them, and what is in a folder called `saves`,
   `SaveGames`, `savestates`, or `memcards`, as games and emulators name theirs, however deep it is
-- the documents you have not saved yet, which macOS keeps in the container of an app
+- the documents you have not saved yet, which macOS keeps in the container of an app, and the documents in the container
+  an app shares with its extensions
 - virtual machines and Windows bottles: the packages of VirtualBuddy, Parallels, VMware Fusion, UTM, and Viable, a
   Wine prefix with its `drive_c`, an 86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop
 - a database, and the saved connections of a database client

@@ -477,7 +477,19 @@ enum KeptOnlyHere {
         let name = item.last ?? ""
         if let held = reason(forThePlaceOf: item, home: home, root: root) { return held }
         if namesAVirtualMachine(name) { return .holdsVirtualMachines }
-        return namesWorkMadeWithAnApp(name) || namesAFolderOfWork(lowercased: name) ? .holdsWorkMadeWithTheApp : nil
+        let holdsWork = namesWorkMadeWithAnApp(name) || namesAFolderOfWork(lowercased: name)
+            || names(of: item, past: home)?.dropLast() == ["library", "group containers"] && holdsDocuments(path)
+        return holdsWork ? .holdsWorkMadeWithTheApp : nil
+    }
+
+    /// Whether an app group's container holds documents, in `Documents` or, as an app's own container does, in `Data`.
+    private static func holdsDocuments(_ group: String) -> Bool {
+        ["Documents", "Data/Documents"].contains { folder in
+            let names = try? FileManager.default.contentsOfDirectory(
+                atPath: (group as NSString).appendingPathComponent(folder)
+            )
+            return names?.contains { !ProtectedData.isLeftByFinder($0) } == true
+        }
     }
 
     /// The same, for where `item` is alone, whatever its name: its names in lowercase, from the root.

@@ -332,6 +332,25 @@ struct KeptOnlyHereTests {
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
     }
 
+    @Test func holdsTheContainerOfAnAppGroupWhileDocumentsAreInIt() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let groups = "Library/Group Containers"
+        for file in [
+            "ABCDE12345.org.example.journal/Data/Documents/Journal.sqlite", "group.org.example.notes/Documents/Notes.db",
+            "group.org.example.shown/Documents/.DS_Store", "group.org.example.state/Library/Caches/Documents/a.bin",
+        ] { try directory.file("\(groups)/\(file)") }
+        let reason = { (path: String) in
+            KeptOnlyHere.reason(for: "\(home)/\(groups)/\(path)", home: home, root: "/")
+        }
+
+        #expect(reason("ABCDE12345.org.example.journal/") == .holdsWorkMadeWithTheApp)
+        #expect(reason("group.org.example.notes") == .holdsWorkMadeWithTheApp)
+        for free in ["group.org.example.shown", "group.org.example.state", "group.org.example.gone", ""] {
+            #expect(reason(free) == nil, "\(free)")
+        }
+    }
+
     @Test func holdsTheEnvironmentsMadeInJupyterLabAndNotTheOneItInstalls() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
