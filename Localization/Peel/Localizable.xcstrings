@@ -324754,6 +324754,7 @@
       }
     },
     "Without Full Disk Access, files in folders such as Documents may be missing here." : {},
+    "Without Full Disk Access, macOS lets the Peel app take out of the Trash only what it moved there itself. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again." : {},
     "Without it, Move to Trash moves what is selected right away, resets the privacy permissions of the app, and removes it from the Dock. History cannot bring the permissions back. Peel still asks when it has a warning to show." : {
       "localizations" : {
         "cs" : {
@@ -357858,6 +357859,7 @@
       }
     },
     "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

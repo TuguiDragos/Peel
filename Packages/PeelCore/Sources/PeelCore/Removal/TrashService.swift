@@ -1618,11 +1618,15 @@ public struct TrashService: Sendable {
                 return .notAllowedByTheHelper(rejection.explanation)
             }
             if !canUseHelper { return .needsHelper }
-        } else if FullDiskAccess.whyUnlistable(item.trashedURL.deletingLastPathComponent()) == .privacy {
-            // Without Full Disk Access macOS keeps this process out of the home's Trash, the move back included.
-            return FullDiskAccess.mayBeMissing() ? .needsFullDiskAccess : .notPermitted
         }
         return nil
+    }
+
+    /// Without Full Disk Access, macOS lets an app take out of the Trash only what that app moved there, and only the
+    /// move tells which that is.
+    public static func isAnyInAClosedTrash(_ items: [TrashedItem]) -> Bool {
+        Set(items.map { $0.trashedURL.deletingLastPathComponent() })
+            .contains { FullDiskAccess.whyUnlistable($0) == .privacy }
     }
 
     private func refusal(
@@ -1662,6 +1666,12 @@ public struct TrashService: Sendable {
 
     private static var refusedByPrivacy: RestoreFailure {
         FullDiskAccess.mayBeMissing() ? .needsAPermission : .notPermitted
+    }
+
+    private static func whyMacOSKeeps(_ item: TrashedItem) -> RestoreFailure? {
+        if isAnyInAClosedTrash([item]) { return FullDiskAccess.mayBeMissing() ? .needsFullDiskAccess : .notPermitted }
+        guard FileAccess.isProtectedByPrivacy(item.trashedURL) else { return nil }
+        return AppBundleLayout.isAnApp(item.trashedURL) ? .needsAppManagement : refusedByPrivacy
     }
 
     /// The nearest folder on `item`'s way back that exists, as the kernel names it, which its Put Back writes into:
@@ -1714,11 +1724,10 @@ public struct TrashService: Sendable {
             } catch POSIXError.EEXIST {
                 return Self.alreadyThere(at: item.originalURL)
             } catch {
-                guard Self.isRefusal(Self.reason(for: error)) else { return .failed(error.localizedDescription) }
+                let reason = Self.reason(for: error)
+                guard Self.isRefusal(reason) else { return .failed(error.localizedDescription) }
                 // Refused by macOS rather than by the permissions, the helper couldn't do it either.
-                if FileAccess.isProtectedByPrivacy(item.trashedURL) {
-                    return AppBundleLayout.isAnApp(item.trashedURL) ? .needsAppManagement : Self.refusedByPrivacy
-                }
+                if reason == .notPermitted, let kept = Self.whyMacOSKeeps(item) { return kept }
             }
         }
         if let stopped = helper.stopped { return .failed(stopped) }

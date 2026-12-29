@@ -997,7 +997,7 @@ extension RestoreFailure {
         case .notPermitted: String(localized: "macOS did not allow it and did not say why. You can drag it out of the Trash in Finder.")
         case .needsAPermission: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.")
         case .needsFullDiskAccess:
-            String(localized: "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again.")
+            String(localized: "Without Full Disk Access, macOS lets the Peel app take out of the Trash only what it moved there itself. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again.")
         case .failed(let message): FixedSentence.translated(message)
         case .replacementStays(let reason):
             [

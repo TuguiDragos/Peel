@@ -940,6 +940,31 @@ struct HistoryCommandTests {
         #expect(collected.notes.contains("daemon.plist stays: it needs administrator access, so put it back with the Peel app"))
     }
 
+    @Test func aDryRunSaysWhatMacOSMayKeepInAClosedTrash() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = logs(in: directory)
+        let removal = try removal(in: directory)
+        _ = await logs.removals.add([removal.record])
+        let trash = directory.url.appending(path: "home/.Trash", directoryHint: .isDirectory)
+        func dryRun() async throws -> Output.Collected {
+            let collected = Output.Collected()
+            try await Output.$collected.withValue(collected) {
+                try await (command(["restore", String(removal.record.batch.uuidString.prefix(8)), "--dry-run"]) as RestoreCommand)
+                    .run(in: logs.removals, using: service(in: directory))
+            }
+            return collected
+        }
+
+        let open = try await dryRun()
+        let closed = try await FullDiskAccess.$listing.withValue(
+            FullDiskAccess.keeping([trash], closedWith: .missing), operation: dryRun
+        )
+
+        #expect(open.output.contains("report.pdf") && closed.output.contains("report.pdf"))
+        #expect(!open.notes.contains("Full Disk Access"))
+        #expect(closed.notes.contains("macOS may refuse to put this back: without Full Disk Access, your terminal app can take out of the Trash only what it moved there itself."))
+    }
+
     /// A file already sits where the item would go back, so the restore cannot finish. It exits 1 and keeps the
     /// record.
     @Test func aRestoreThatCouldNotFinishExitsOne() async throws {

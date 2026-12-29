@@ -542,9 +542,9 @@ Every change is below, in detail.
   It was for the earlier removal when some of that stayed in the Trash.
 - Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its
   whole record once for every item, so it took minutes and slowed down with each item.
-- Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything
-  moves and in `peel restore --dry-run` too, and the alert opens System Settings. It said it needed administrator
-  access.
+- When macOS keeps an item in the Trash because Full Disk Access is off, Put Back says so, and the alert opens System
+  Settings. It said the item needed administrator access. Without Full Disk Access, macOS lets an app take out of the
+  Trash only what that app moved there. `peel restore` says so before it asks.
 - When the helper stops answering during a Put Back, what is already back counts as put back, and what is left stays in
   the Trash, with the reason, to put back again. Peel said that an item already back had not gone back, and waited up
   to two minutes for each of the others.

@@ -405,7 +405,7 @@ extension RestoreFailure {
         case .notPermitted: "macOS did not allow it and did not say why; drag it out of the Trash in Finder"
         case .needsAPermission: Output.missingPermission
         case .needsFullDiskAccess:
-            "macOS lets your terminal app take things out of the Trash only with Full Disk Access; allow it in System Settings > Privacy & Security > Full Disk Access, or put it back with the Peel app"
+            "without Full Disk Access, macOS lets your terminal app take out of the Trash only what it moved there itself; allow it in System Settings > Privacy & Security > Full Disk Access, or put it back with the Peel app"
         case .failed(let message): Output.plain(message)
         case .replacementStays(let reason):
             "the version now in its place couldn't move to the Trash first (\(reason.summary))"

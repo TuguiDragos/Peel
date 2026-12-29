@@ -505,6 +505,10 @@ struct RestoreCommand: AsyncParsableCommand {
         for (record, failure) in refused {
             Output.note("\(Output.plain(Output.path(record.originalURL))) stays: \(failure.summary)")
         }
+        if TrashService.isAnyInAClosedTrash(going.map(\.trashedItem)) {
+            let what = going.count == 1 ? "this" : "some of these"
+            Output.note("macOS may refuse to put \(what) back: without Full Disk Access, your terminal app can take out of the Trash only what it moved there itself.")
+        }
         var confirmed: Set<GuardedPlace> = []
         if !yes {
             for (record, failure) in guarded {

@@ -1342,34 +1342,34 @@ struct TrashServiceTests {
         #expect(throughTheHelper?.isFinal == true, "the helper's own rule doesn't pass by asking again")
     }
 
-    /// Without Full Disk Access macOS keeps a process out of the home's Trash, which no test can make it do.
-    @Test func anItemInATrashPrivacyKeepsClosedNeedsFullDiskAccess() throws {
+    /// Without Full Disk Access, macOS answers `EPERM` when an app takes out of the Trash what another app moved there.
+    /// No test can bring that about, so the item it keeps here is one marked append only, which `EPERM` answers too.
+    @Test func whatMacOSKeepsInAClosedTrashNeedsFullDiskAccessAndTheRestGoesBack() async throws {
         let directory = try TemporaryDirectory()
         let documents = try directory.directory("home/Documents")
-        let trashed = try directory.file("home/.Trash/notes.txt", bytes: 1)
+        let kept = try directory.file("home/.Trash/kept.txt"), own = try directory.file("home/.Trash/own.txt")
         let service = TrashService(
             environment: SearchEnvironment(
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             )
         ) { $0 }
-        let item = TrashedItem(originalURL: documents.appending(path: "notes.txt"), trashedURL: trashed, date: .now)
-
-        func refusal(_ access: AccessState) -> RestoreFailure? {
-            let trash = trashed.deletingLastPathComponent()
-            return FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([trash], closedWith: access)) {
-                service.refusal(ofPuttingBack: item, canUseHelper: true)
+        let path = kept.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_APPEND)) == 0)
+        defer { chflags(path, 0) }
+        func putBack(_ trashed: URL, without access: AccessState) async -> RestoreFailure? {
+            let place = documents.appending(path: trashed.lastPathComponent)
+            let closed = FullDiskAccess.keeping([trashed.deletingLastPathComponent()], closedWith: access)
+            return await FullDiskAccess.$listing.withValue(closed) {
+                await service.restore(TrashedItem(originalURL: place, trashedURL: trashed, date: .now))
             }
         }
-        let closed = refusal(.missing)
-        let byItsPermissions = FullDiskAccess.$listing.withValue({ _ in .permissions }) {
-            service.refusal(ofPuttingBack: item, canUseHelper: true)
-        }
 
-        #expect(closed == .needsFullDiskAccess)
-        #expect(closed?.isFinal == false)
-        #expect(refusal(.granted) == .notPermitted)
-        #expect(byItsPermissions == nil)
+        #expect(await putBack(kept, without: .missing) == .needsFullDiskAccess)
+        #expect(await putBack(kept, without: .granted) == .notPermitted)
+        #expect(!RestoreFailure.needsFullDiskAccess.isFinal)
+        #expect(await putBack(own, without: .missing) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: documents.path(percentEncoded: false)) == ["own.txt"])
     }
 
     @Test func anItemLockedInTheTrashOrAFolderLockedOnItsWayBackIsSaidSo() async throws {
