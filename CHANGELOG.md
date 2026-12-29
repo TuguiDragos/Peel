@@ -647,6 +647,9 @@ Every change is below, in detail.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
   which could make macOS say that Peel was prevented from modifying apps.
+- On macOS 27, Peel moves an app of another developer itself after macOS once kept it from changing one, as during an
+  upgrade with Homebrew. From then on, the page of every such app said that it needs administrator access and waited for
+  the helper.
 - The question for several apps also says how many of the files you selected go without their app, because the app stays
   or is in the Trash already. It counted only the files of the apps that go, so it could say 3 files and move 8.
 - The question before an uninstall no longer grows past the edge of the screen with the notes of the apps you chose,
@@ -1543,8 +1546,8 @@ Every change is below, in detail.
 - `peel history` fits its rows to the terminal it prints in, cutting a long name with three dots; a pipe or a file
   still gets every name whole.
 - `peel uninstall` says beside a file that its job is loaded in launchd, as the 1.4.0 entry promised.
-- On macOS 27, `peel uninstall` names App Management for an app macOS keeps from your terminal, such as one installed
-  with Homebrew, before anything moves. It went ahead and failed with no reason.
+- On macOS 27, `peel uninstall` moves an app of another developer without App Management, as macOS allows there. Once
+  macOS had kept your terminal from changing such an app, it refused to move one and asked for that permission.
 - `peel` advises Full Disk Access only while your terminal app may not have it. Where macOS keeps a folder closed even
   with it, `peel` says so, and `closedEvenWithFullDiskAccess` says the same in the JSON of `leftovers`, `orphans`, and
   `uninstall`.

@@ -797,7 +797,7 @@ struct UninstallCommand: AsyncParsableCommand {
         return uninstaller.removedByHomebrew ? "Instructions from \(uninstaller.maker): \(page)" : "See \(page)"
     }
 
-    /// Why the app itself can't move: macOS keeps another developer's app from a terminal without App Management,
+    /// Why the app itself can't move: macOS 26 keeps another developer's app from a terminal without App Management,
     /// which the person can allow, while an app in a folder they can't write to needs an administrator, whom the Peel
     /// app asks through its helper, or Finder where the helper can't move it.
     static func whyItCannotMove(
@@ -831,7 +831,7 @@ struct UninstallCommand: AsyncParsableCommand {
 
     /// What keeps the app where it is, as `peel uninstall` says it, or nil when nothing does, as for one in the Trash.
     static func whyItStays(
-        _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
+        _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = AppManagement.keepsFromMoving
     ) -> CommandFailure? {
         let app = uninstallation.app
         if let never = neverMoves(app, removedElsewhere: uninstallation.removedElsewhere) { return never }
@@ -839,11 +839,10 @@ struct UninstallCommand: AsyncParsableCommand {
         if let nobody = uninstallation.whyNobodyCanMoveTheApp {
             return CommandFailure("\(Output.plain(app.name)) is \(nobody.summary).")
         }
-        // macOS 27 can keep an app whose bundle `access(2)` reads as writable, so the privacy check comes first.
-        let isProtected = isProtectedByPrivacy(app.url)
-        guard uninstallation.appRequiresPrivileges || isProtected else { return nil }
+        guard uninstallation.appRequiresPrivileges else { return nil }
         return whyItCannotMove(
-            app, isProtectedByPrivacy: isProtected, isBeyondTheHelper: uninstallation.isAppBeyondTheHelper
+            app, isProtectedByPrivacy: isProtectedByPrivacy(app.url),
+            isBeyondTheHelper: uninstallation.isAppBeyondTheHelper
         )
     }
 

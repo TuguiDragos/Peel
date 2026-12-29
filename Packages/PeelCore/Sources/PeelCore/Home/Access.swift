@@ -250,6 +250,15 @@ public enum CommandLineTool {
 public enum AppManagement {
     public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
 
+    /// From macOS 27 on, App Management guards what is inside another developer's app, and lets the app itself move.
+    static var stopsAMove: Bool {
+        if #available(macOS 27, *) { false } else { true }
+    }
+
+    public static func keepsFromMoving(_ app: URL) -> Bool {
+        stopsAMove && FileAccess.isProtectedByPrivacy(app)
+    }
+
     /// What a removal shows about App Management, or nil when it shows nothing. App Management keeps apps of one team
     /// from changing another's (WWDC 2022, "What's new in privacy"), so only a bundle signed by another team than
     /// Peel's says anything: moved by Peel, it means granted; refused from a folder the user can write to, when nothing

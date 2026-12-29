@@ -80,20 +80,21 @@ struct CommandLineTests {
         #expect(beyond.hasSuffix(Output.finderCanDelete))
     }
 
-    /// On macOS 27 `access(2)` answers an app App Management keeps, such as one with Homebrew's quarantine, as
-    /// writable, so the bundle needs no administrator and only the privacy check names the permission.
-    @Test func namesAppManagementForAnAppWhoseBundleReadsAsWritable() {
+    @Test func anAppTheAccountCanMoveIsNeverRefusedForWantOfAppManagement() {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),
             bundleIdentifier: "com.example.editor", name: "Editor"
         )
-        let plan = uninstallation(app: editor, leftovers: [leftover(URL(filePath: "/Users/me/Library/Caches/x"))])
+        func why(needsAnAdministrator: Bool, isProtected: Bool) -> String? {
+            UninstallCommand.whyItStays(
+                uninstallation(app: editor, leftovers: [], appRequiresPrivileges: needsAnAdministrator),
+                isProtectedByPrivacy: { _ in isProtected }
+            )?.description
+        }
 
-        let why = UninstallCommand.whyItStays(plan, isProtectedByPrivacy: { _ in true })?.description ?? ""
-
-        #expect(!plan.appRequiresPrivileges)
-        #expect(why.contains("App Management"))
-        #expect(UninstallCommand.whyItStays(plan, isProtectedByPrivacy: { _ in false }) == nil)
+        #expect(why(needsAnAdministrator: false, isProtected: true) == nil)
+        #expect(why(needsAnAdministrator: true, isProtected: true)?.contains("App Management") == true)
+        #expect(why(needsAnAdministrator: true, isProtected: false)?.contains("administrator access") == true)
     }
 
     @Test func theMoveRefusesNothingToAnAppAlreadyInTheTrash() async throws {
@@ -1139,12 +1140,13 @@ struct CommandLineTests {
         app: InstalledApp,
         leftovers: [Leftover],
         appSize: Int64 = 12_000,
-        isAppMeasured: Bool = true
+        isAppMeasured: Bool = true,
+        appRequiresPrivileges: Bool = false
     ) -> Uninstallation {
         Uninstallation(
             app: app,
             appSize: appSize,
-            appRequiresPrivileges: false,
+            appRequiresPrivileges: appRequiresPrivileges,
             scan: LeftoverScan(leftovers: leftovers, unreadableLocations: []),
             isAppMeasured: isAppMeasured
         )

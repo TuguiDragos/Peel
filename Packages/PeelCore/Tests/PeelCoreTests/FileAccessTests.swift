@@ -37,6 +37,23 @@ struct FileAccessTests {
         }
     }
 
+    /// App Management answers `access(2)` with `EPERM` for another developer's app, which no test can bring about.
+    @Test(.permissionsHold, arguments: [true, false])
+    func anAppThatAppManagementLetsMoveNeedsAnAdministratorOnlyByItsPermissions(isStopped: Bool) throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Editor.app/Contents/Info.plist")
+        let app = directory.url.appending(path: "Editor.app"), folder = try directory.directory("Editor")
+        func need(_ url: URL) -> ParentAccess.Need {
+            ParentAccess.need(ofAFolder: url, refusedWriting: EPERM, appManagementStopsAMove: isStopped)
+        }
+
+        #expect(need(app) == (isStopped ? .anAdministrator : .nothing))
+        #expect(need(folder) == .anAdministrator)
+        try directory.setPermissions(0o555, of: app)
+        defer { try? directory.setPermissions(0o755, of: app) }
+        #expect(need(app) == .anAdministrator)
+    }
+
     @Test(.permissionsHold) func countsWhatItsPermissionsKeepThisAccountFromReading() async throws {
         let directory = try TemporaryDirectory()
         let closedFolder = try directory.directory("Closed")

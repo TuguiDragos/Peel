@@ -25,7 +25,7 @@ struct ParentAccess {
         isClosedByPrivacy = answer != 0 && FullDiskAccess.whyUnlistable(url) == .privacy
     }
 
-    private enum Need {
+    enum Need {
         case nothing
         case anAdministrator
         /// macOS keeps it closed for privacy, to a program that runs as root too, until Peel has Full Disk Access.
@@ -47,7 +47,21 @@ struct ParentAccess {
         // The system's own lock keeps an administrator out too.
         let isLocked = status.st_flags & UInt32(SF_IMMUTABLE) != 0
         guard status.st_mode & S_IFMT == S_IFDIR, !isLocked, access(path, W_OK) != 0 else { return .nothing }
-        return FullDiskAccess.whyUnlistable(url) == .privacy ? .fullDiskAccess : .anAdministrator
+        return Self.need(ofAFolder: url, refusedWriting: errno)
+    }
+
+    static func need(
+        ofAFolder url: URL, refusedWriting error: Int32,
+        appManagementStopsAMove: Bool = AppManagement.stopsAMove
+    ) -> Need {
+        if FullDiskAccess.whyUnlistable(url) == .privacy { return .fullDiskAccess }
+        // The refusal hides what the permissions say. A folder that changes place needs only this right of them, since
+        // its `..` changes (`sys/unistd.h`).
+        if error == EPERM, !appManagementStopsAMove, AppBundleLayout.isAnApp(url),
+           faccessat(AT_FDCWD, url.path(percentEncoded: false), _APPEND_OK, AT_SYMLINK_NOFOLLOW) == 0 {
+            return .nothing
+        }
+        return .anAdministrator
     }
 
     func whyNobodyCanMove(_ url: URL) -> HoldBack? {
