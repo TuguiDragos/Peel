@@ -497,8 +497,8 @@ public struct LeftoverScanner: Sendable {
                 : Self.match(name, at: url, kind: kind, matcher: matcher, home: home, nested: true)
         }
         let search: NestedSearch.Findings<Found> = await NestedSearch.walk(
-            inside: folders, of: kind, limit: limit, entryLimit: entryLimit, reads: reads
-        ) { url, name, parent, canLookInside in
+            inside: folders, of: kind, limit: limit, entryLimit: entryLimit, reads: reads, opening: { $0 }
+        ) { url, name, folders, parent, canLookInside in
             let path = url.path(percentEncoded: false)
             let match = matching(url, named: name)
             // Below a location's own entries only strong evidence counts, and the app's name without its channel
@@ -508,10 +508,9 @@ public struct LeftoverScanner: Sendable {
                !isSharedWithTheWholeMac(url, home: home) {
                 guard await !reads.refuses(path, home: home), !exclusions.excludes(url) else { return .pass }
                 // Whose the folders on the way are decides what its name is worth.
-                let between = url.deletingLastPathComponent().pathComponents.dropFirst(locationLength)
                 return .take(Found(
                     url: url, match: match, parent: parent,
-                    foldersAbove: foldersAbove(between, kind: kind, matcher: matcher)
+                    foldersAbove: foldersAbove(folders, kind: kind, matcher: matcher)
                 ))
             }
             guard canLookInside, await reads.isRealFolder(url), await !reads.refuses(path, home: home),

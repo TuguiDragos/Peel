@@ -174,13 +174,7 @@ public struct OrphanScanner: Sendable {
         let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let linkedApps = LinkedApps(remembered, gone: gone)
 
-        // An app called just that comes before one whose file or bundle only answers to the name.
-        let goneNames = Dictionary(
-            (gone.map { ($0, [$0.name]) } + gone.map { ($0, $0.otherNames ?? []) }).flatMap { app, names in
-                names.compactMap(Self.nameKey).map { ($0, app.bundleIdentifier) }
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let goneNames = GoneNames(gone)
         let goneFolders = GoneFolders(
             gone, installedApps: installedApps, home: environment.homeDirectory, tools: tools
         )
@@ -198,7 +192,7 @@ public struct OrphanScanner: Sendable {
             let readsWebApps = hasFullDiskAccess(environment.homeDirectory)
             for location in environment.locations where (location.kind != .safariWebApps || readsWebApps)
                 && isRead(location) {
-                _ = group.addTaskUnlessCancelled { [exclusions, nestedFolderLimit, walk] in
+                _ = group.addTaskUnlessCancelled { [exclusions, nestedFolderLimit, walk, installedByApple] in
                     // A browser's manifest is an app's only through the program it names (`servesAProgram`).
                     guard location.kind != .nativeMessagingHosts else {
                         let found = await Self.manifests(in: location, home: home, exclusions: exclusions, walk: walk)
@@ -208,7 +202,7 @@ public struct OrphanScanner: Sendable {
                         location, ownership: ownership, jobs: jobs, linkedApps: linkedApps, goneNames: goneNames,
                         goneIdentifiers: gone.map(\.bundleIdentifier), goneFolders: goneFolders, home: home, root: root,
                         userCache: environment.userCacheDirectory, exclusions: exclusions,
-                        nestedFolderLimit: nestedFolderLimit, walk: walk
+                        nestedFolderLimit: nestedFolderLimit, walk: walk, installedByApple: installedByApple
                     ))
                 }
             }
@@ -248,12 +242,19 @@ public struct OrphanScanner: Sendable {
         for location in environment.locations
         where !learned.isEmpty && Self.learnedPlaces.contains(location.kind) && isRead(location) {
             let named = await Self.named(
-                in: location, names: learned, listed: seen, ownership: ownership,
-                home: environment.homeDirectory.path(percentEncoded: false),
-                root: environment.rootDirectory.path(percentEncoded: false), walk: walk
+                in: location, names: learned, listed: seen, ownership: ownership, exclusions: exclusions,
+                nestedFolderLimit: nestedFolderLimit, home: environment.homeDirectory.path(percentEncoded: false),
+                root: environment.rootDirectory.path(percentEncoded: false), walk: walk,
+                installedByApple: installedByApple
             )
+            let folders = named.items.map { PathPattern.comparablePath(of: $0.item.url) }
+            // What was listed inside one of them goes with it, so its size isn't counted twice.
+            found.removeAll { entry in
+                let path = PathPattern.comparablePath(of: entry.item.url)
+                return folders.contains { PathComponents.isPath(path, inside: $0) }
+            }
             found += named.items.filter { seen.insert(PathPattern.comparablePath(of: $0.item.url)).inserted }
-            unreadableLocations += named.unreadable
+            unreadableLocations += named.unreadable.filter { !unreadableLocations.contains($0) }
         }
         found += ofAppsThatLeft
 
@@ -595,10 +596,10 @@ public struct OrphanScanner: Sendable {
                 )
                 if app != nil { kept.append(item) }
             } else if let app = item.namedAfter {
-                let listing = await Self.goneApp(
-                    named: item.url,
-                    kind: item.kind,
-                    goneNames: Self.nameKey(of: item.url.lastPathComponent).map { [$0: app] } ?? [:],
+                let folder = PathPattern.comparablePath(of: item.url.deletingLastPathComponent())
+                let listing = await Self.listing(
+                    of: item.url, kind: item.kind, namedAfter: app,
+                    isInItsMakersFolder: item.foundBelow.map { PathPattern.comparablePath(of: $0) != folder } ?? false,
                     ownership: ownership
                 )
                 if listing == .listed(app) { named.append((app, item)) }
@@ -849,19 +850,12 @@ public struct OrphanScanner: Sendable {
     /// Where a name an identifier taught (`learnedNames`) is looked for.
     static let learnedPlaces = namedPlaces.subtracting([.library])
 
-    /// The name an item bears for an app, compared without case, spaces, or punctuation, so `rancher-desktop` is
-    /// Rancher Desktop's. Nil for a name too short or too generic to tell.
-    static func nameKey(of fileName: String) -> String? {
-        let key = Naming.folderName(fileName)
-        return Naming.isSignificant(key) ? key : nil
-    }
-
     /// The names the identifiers in `found` teach, each with its identifier: the third part of an app's identifier,
     /// which names the app (`VirtualBuddy` in `codes.rambo.VirtualBuddy`), while a fourth names a part of it. Never a
     /// plug-in's or a framework's, named for what it does, never a maker's name, and never a name two give.
     static func learnedNames(
-        from found: [(identifier: String, item: OrphanItem)], installedIdentifiers: [String], known: [String: String]
-    ) -> [String: String] {
+        from found: [(identifier: String, item: OrphanItem)], installedIdentifiers: [String], known: GoneNames
+    ) -> GoneNames {
         let identifiers = found.filter { !$0.item.kind.isLoadedCode && $0.item.namedAfter == nil }
             .map { groupingKey(for: $0.identifier) }
         let makers = Set((identifiers + installedIdentifiers).compactMap { identifier in
@@ -871,42 +865,70 @@ public struct OrphanScanner: Sendable {
         var twice: Set<String> = []
         for identifier in identifiers {
             let parts = identifier.split(separator: ".")
-            guard parts.count == 3, let key = nameKey(of: String(parts[2])), Naming.namesAnApp(key),
-                  !makers.contains(key), known[key] == nil
+            guard parts.count == 3, let key = GoneNames.key(of: String(parts[2])), Naming.namesAnApp(key),
+                  !makers.contains(key), known.app(named: key) == nil
             else { continue }
             if let other = names[key], other.lowercased() != identifier.lowercased() { twice.insert(key) }
             names[key] = names[key] ?? identifier
         }
-        return names.filter { !twice.contains($0.key) }
+        return GoneNames(learned: names.filter { !twice.contains($0.key) })
     }
 
-    /// What in `location` bears one of `names` and isn't listed yet, measured, each named after its identifier.
+    /// What in `location`, or inside a folder there named for one of the apps or its maker, bears one of `names` and
+    /// isn't listed yet, measured, each named after its identifier.
     private static func named(
         in location: SearchLocation,
-        names: [String: String],
+        names: GoneNames,
         listed: Set<String>,
         ownership: AppOwnership,
+        exclusions: Exclusions,
+        nestedFolderLimit: Int,
         home: String,
         root: String,
-        walk: @escaping LeftoverScanner.Measure
+        walk: @escaping LeftoverScanner.Measure,
+        installedByApple: LeftoverScanner.InstalledByApple
     ) async -> (items: [(identifier: String, item: OrphanItem)], unreadable: [SearchLocation]) {
         guard case .names(let entries) = ScanReads.listing(of: location.url) else { return ([], []) }
         let silent = await SlowRead.silentEntries(among: entries, in: location.url)
         let parent = ParentAccess(location.url)
+        let isListable = { (url: URL) in
+            !listed.contains(PathPattern.comparablePath(of: url)) && isAFileAFolderOrALink(url)
+                && !ProtectedData.refuses(url.path(percentEncoded: false), home: home) && !exclusions.excludes(url)
+        }
         var candidates: [Candidate] = []
-        var unreadable: [SearchLocation] = []
+        var unreadable: [URL] = []
+        var ownFolders: [URL] = []
         for name in entries.sorted()
         where location.considers(fileName: name) && !silent.contains(name) && !Task.isCancelled {
             let url = location.url.appending(path: name)
-            guard !listed.contains(PathPattern.comparablePath(of: url)), isAFileAFolderOrALink(url),
-                  !FileAccess.cannotBeRemoved(url), !ProtectedData.refuses(url.path(percentEncoded: false), home: home)
+            let app = names.app(named: name)
+            guard app != nil || names.haveAFolder(named: name), isListable(url), !FileAccess.cannotBeRemoved(url)
             else { continue }
-            switch await goneApp(named: url, kind: location.kind, goneNames: names, ownership: ownership) {
-            case .listed(let identifier):
-                candidates.append(Candidate(url: url, identifier: identifier, namedAfter: identifier, parent: parent))
-            case .notKnown: unreadable.append(SearchLocation(kind: location.kind, url: url))
+            guard let app else {
+                if url.isRealFolder { ownFolders.append(url) }
+                continue
+            }
+            switch await listing(of: url, kind: location.kind, namedAfter: app, ownership: ownership) {
+            case .listed: candidates.append(Candidate(url: url, identifier: app, namedAfter: app, parent: parent))
+            case .notKnown: unreadable.append(url)
             case .notListed: continue
             }
+        }
+        if NestedSearch.kinds.contains(location.kind) {
+            let inside: NestedSearch.Findings<Candidate> = await NestedSearch.walk(
+                inside: ownFolders, of: location.kind, limit: nestedFolderLimit,
+                opening: { appsOwning($0, in: location.kind, names: names) }
+            ) { url, name, apps, parent, canLookInside in
+                guard isListable(url) else { return .pass }
+                let step = await step(
+                    at: url, kind: location.kind, named: names, amongAppsOwningItsFolder: apps, ownership: ownership,
+                    parent: parent, home: home, installedByApple: installedByApple
+                )
+                let goesOn = canLookInside && names.haveAFolder(named: name) && url.isRealFolder
+                return step ?? (goesOn ? .lookInside : .pass)
+            }
+            candidates += inside.found
+            unreadable += inside.unreadable
         }
         let walked = await candidates.map(\.url).concurrentMap(width: LeftoverScanner.concurrentMeasurements) {
             await walk($0)
@@ -920,7 +942,35 @@ public struct OrphanScanner: Sendable {
                 )
             )
         }
-        return (items, unreadable)
+        return (items, unreadable.map { SearchLocation(kind: location.kind, url: $0) })
+    }
+
+    private static func appsOwning(_ folders: [String], in kind: SearchLocation.Kind, names: GoneNames) -> Set<String> {
+        SystemFolders.keeps(folders.first ?? "", in: kind) ? [] : names.apps(owning: folders)
+    }
+
+    /// What a search does with an item called for one of `apps`, whose folder it is in, or nil for any other.
+    /// macOS puts some there itself, such as `/Library/Google/Chrome`, which a package of its own lists.
+    private static func step(
+        at url: URL,
+        kind: SearchLocation.Kind,
+        named names: GoneNames,
+        amongAppsOwningItsFolder apps: Set<String>,
+        ownership: AppOwnership,
+        parent: ParentAccess,
+        home: String,
+        installedByApple: LeftoverScanner.InstalledByApple
+    ) async -> NestedSearch.Step<Candidate>? {
+        guard !apps.isEmpty, let app = names.app(named: url.lastPathComponent), apps.contains(app) else { return nil }
+        switch await listing(of: url, kind: kind, namedAfter: app, isInItsMakersFolder: true, ownership: ownership) {
+        case .notListed: return nil
+        case .notKnown: return .notKnown
+        case .listed:
+            let homePath = PathPattern.comparablePath(of: URL(filePath: home, directoryHint: .isDirectory))
+            let isInTheHome = PathComponents.isPath(PathPattern.comparablePath(of: url), inside: homePath)
+            if !isInTheHome, await installedByApple(url) { return .pass }
+            return .take(Candidate(url: url, identifier: app, namedAfter: app, parent: parent))
+        }
     }
 
     /// The file of each of `jobs` and what it runs, under the app that left them.
@@ -976,21 +1026,23 @@ public struct OrphanScanner: Sendable {
         return PackageReceipts.sharedDirectories.contains(path) || PackageReceipts.sharedInTheHome.contains(path)
     }
 
-    /// The app that left whose name `url` bears, in one of `namedPlaces`, while no installed app claims that name and
-    /// no tool with no app keeps the folder.
-    static func goneApp(
-        named url: URL,
+    /// Whether an item called for `app`, which left, is listed as its own: in one of `namedPlaces`, while no installed
+    /// app claims that name and no tool with no app keeps the folder.
+    static func listing(
+        of url: URL,
         kind: SearchLocation.Kind,
-        goneNames: [String: String],
+        namedAfter app: String,
+        isInItsMakersFolder: Bool = false,
         ownership: AppOwnership
     ) async -> Listing {
         let name = url.lastPathComponent
         guard
-            namedPlaces.contains(kind), !isSensitive(fileName: name), !SystemFolders.keeps(name, in: kind),
-            kind != .library || !isSharedLibraryFolder(name), let key = nameKey(of: name), let app = goneNames[key],
+            namedPlaces.contains(kind), !isSensitive(fileName: name),
+            isInItsMakersFolder || !SystemFolders.keeps(name, in: kind),
+            kind != .library || !isSharedLibraryFolder(name),
             !ownership.belongsToAToolWithNoApp(url),
             !ownership.isClaimed(fileName: name, kind: kind, identifier: app),
-            !ownership.anInstalledAppsNameHolds(fileName: name, kind: kind)
+            isInItsMakersFolder || !ownership.anInstalledAppsNameHolds(fileName: name, kind: kind)
         else { return .notListed }
         switch await holdsFilesOfAnInstalledApp(url, kind: kind, ownership: ownership) {
         case false?: return .listed(app)
@@ -1036,7 +1088,7 @@ public struct OrphanScanner: Sendable {
         ownership: AppOwnership,
         jobs: BackgroundItemOwnership,
         linkedApps: LinkedApps,
-        goneNames: [String: String],
+        goneNames: GoneNames,
         goneIdentifiers: [String],
         goneFolders: GoneFolders,
         home: String,
@@ -1044,7 +1096,8 @@ public struct OrphanScanner: Sendable {
         userCache: URL?,
         exclusions: Exclusions,
         nestedFolderLimit: Int,
-        walk: @escaping LeftoverScanner.Measure
+        walk: @escaping LeftoverScanner.Measure,
+        installedByApple: LeftoverScanner.InstalledByApple
     ) async -> LocationResult {
         let entries: [String]
         if location.kind == .codeSignClones {
@@ -1089,9 +1142,9 @@ public struct OrphanScanner: Sendable {
                 linkedApps: linkedApps,
                 onlyWhatCameWithAnApp: listsOnlyWhatCameWithAnApp(location, userCache: userCache)
             )
-            if listing == .notListed {
-                listing = await goneApp(named: url, kind: location.kind, goneNames: goneNames, ownership: ownership)
-                if case .listed(let app) = listing { namedAfter = app }
+            if listing == .notListed, let app = goneNames.app(named: name) {
+                listing = await Self.listing(of: url, kind: location.kind, namedAfter: app, ownership: ownership)
+                if case .listed = listing { namedAfter = app }
             }
             switch listing {
             case .listed(let identifier):
@@ -1106,12 +1159,14 @@ public struct OrphanScanner: Sendable {
         }
 
         // Inside those folders a dotted name is as often a file's own (a lock, a backup, an editor's extension) as
-        // an app's identifier, so only what came with an app Peel saw go is listed there.
+        // an app's identifier, so only what came with an app Peel saw go is listed there, or is called for one in a
+        // folder of its maker.
         let inside: NestedSearch.Findings<Candidate> = await NestedSearch.walk(
             inside: nobodysFolders,
             of: location.kind,
-            limit: nestedFolderLimit
-        ) { url, _, parent, canLookInside in
+            limit: nestedFolderLimit,
+            opening: { appsOwning($0, in: location.kind, names: goneNames) }
+        ) { url, _, apps, parent, canLookInside in
             guard isAFileAFolderOrALink(url), !ProtectedData.refuses(url.path(percentEncoded: false), home: home),
                   !exclusions.excludes(url)
             else { return .pass }
@@ -1123,8 +1178,13 @@ public struct OrphanScanner: Sendable {
             ) {
             case .listed(let identifier): return .take(Candidate(url: url, identifier: identifier, parent: parent))
             case .notKnown: return .notKnown
-            case .notListed: return canLookInside && url.isRealFolder ? .lookInside : .pass
+            case .notListed: break
             }
+            let step = await step(
+                at: url, kind: location.kind, named: goneNames, amongAppsOwningItsFolder: apps, ownership: ownership,
+                parent: parent, home: home, installedByApple: installedByApple
+            )
+            return step ?? (canLookInside && url.isRealFolder ? .lookInside : .pass)
         }
         candidates += inside.found
 

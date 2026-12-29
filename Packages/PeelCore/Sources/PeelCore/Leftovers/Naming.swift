@@ -24,6 +24,23 @@ enum Naming {
         return normalized(name.lowercased().hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name)
     }
 
+    /// What a folder of an app's or its maker's is called, as `folderName` writes it: the app's names, its
+    /// identifier, the maker's part of the identifier and that part's last name, and the leading words of the
+    /// developer its signature names (`BraveSoftware` for "Brave Software, Inc.").
+    static func ownFolders(names: Set<String>, identifier: String?, developer: String?) -> Set<String> {
+        var folders = Set(names.filter(isSignificant).map(normalized))
+        if let identifier {
+            folders.insert(normalized(identifier))
+            if let vendor = Identifier.vendor(of: identifier.lowercased()) {
+                folders.insert(normalized(vendor))
+                folders.insert(normalized(String(vendor.split(separator: ".").last ?? "")))
+            }
+        }
+        let words = (developer ?? "").split { !$0.isLetter && !$0.isNumber }.map { $0.lowercased() }
+        for end in words.indices { folders.insert(words[...end].joined()) }
+        return folders.filter { !$0.isEmpty }
+    }
+
     /// Words that name no app though an identifier holds them, as `com.spotify.client` and `com.figma.Desktop` do.
     private static let identifierWords: Set<String> = [
         "android", "arm64", "client", "com", "darwin", "desktop", "dist", "ios", "ipad", "iphone", "linux", "mac",

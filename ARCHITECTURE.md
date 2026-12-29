@@ -974,7 +974,11 @@ selects nothing for the person.
   (`RememberedApp.isSignedByTheAppStore`).
 - **Learned names.** Once every location is read, the identifiers the scanner found teach it the names of their apps
   (`learnedNames`). It looks for those names in the places an app keeps a folder under its name. A name, remembered or
-  learned, is compared without case, spaces, or punctuation (`nameKey`).
+  learned, is compared without case, spaces, or punctuation (`GoneNames.key(of:)`).
+- **The folder of a maker.** A name, remembered or learned, also counts in folders named for the app or its maker, as
+  `Google` is for Chrome (`GoneNames.apps(owning:)`). Peel remembers the developer the signature named for this, since
+  `BraveSoftware` is not in the identifier of Brave. macOS keeps such a folder too, `/Library/Google/Chrome`, so outside
+  the home the receipts of Apple are asked first.
 - **Named like an installed app.** An identifier no app claims is compared, part by part, with the names of the
   installed apps and with what their own identifiers call them (`InstalledNames`). Qt names settings for an organization
   (`QSettings`), Unity a data folder for a company, and an app can keep a folder from an identifier it had before. A

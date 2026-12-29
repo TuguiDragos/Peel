@@ -1666,6 +1666,121 @@ struct OrphanScannerTests {
         #expect(groups.isEmpty, "listed \(groups.flatMap(\.items).map(\.url.lastPathComponent))")
     }
 
+    /// Chrome keeps its profile in `Google/Chrome`. Brave keeps its own in `BraveSoftware/Brave-Browser`, and only the
+    /// developer in its signature is called so.
+    @Test func findsWhatAnAppThatLeftKeptInTheFolderOfItsMaker() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "home/Library/Application Support"
+        try directory.file("\(support)/Tidemakers/Tide/Default/Login Data", bytes: 64)
+        try directory.file("home/Library/Caches/Tidemakers/Tide/Default/index", bytes: 64)
+        try directory.file("\(support)/ReefWorks/Reef-Browser/state.db", bytes: 64)
+        for other in ["Other Maker/Tide", "Tidemakers/Reef Browser", "Tidemakers/Tidings"] {
+            try directory.file("\(support)/\(other)/state.db", bytes: 64)
+        }
+        let memory = AppMemory(url: directory.url.appending(path: "apps.json"))
+        let apps = URL(filePath: "/Applications/org.example.missing", directoryHint: .isDirectory)
+        await memory.rememberLeaving(InstalledApp(
+            url: apps.appending(path: "Tidemakers Tide.app"), bundleIdentifier: "org.tidemakers.Tide",
+            name: "Tidemakers Tide", bundleName: "Tide", opensWebPages: true
+        ))
+        await memory.rememberLeaving(InstalledApp(
+            url: apps.appending(path: "Reef Browser.app"), bundleIdentifier: "org.reef.Browser", name: "Reef Browser",
+            developer: "Reef Works, Inc."
+        ))
+        let remembered = await memory.load()
+        func app(_ name: String, _ identifier: String) -> InstalledApp {
+            InstalledApp(url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: identifier, name: name)
+        }
+        let others = installed + [app("Tide Remote", "org.tidemakers.remote")]
+        let scanner = scanner(in: directory)
+
+        let groups = await scanner.scan(installedApps: others, remembered: remembered).groups
+        let listed = groups.flatMap { group in
+            group.items.map { item in
+                "\(group.identifier): \(item.kind.rawValue)/\(item.url.pathComponents.suffix(2).joined(separator: "/")), "
+                    + "\(item.heldBack.map { "\($0)" } ?? "")"
+            }
+        }
+        #expect(Set(listed) == [
+            "org.tidemakers.Tide: applicationSupport/Tidemakers/Tide, holdsPasswordsOrCodes",
+            "org.tidemakers.Tide: caches/Tidemakers/Tide, namedLikeTheApp",
+            "org.reef.Browser: applicationSupport/ReefWorks/Reef-Browser, namedLikeTheApp",
+        ])
+
+        let items = groups.flatMap(\.items)
+        #expect(await scanner.stillOrphaned(items, installedApps: others, remembered: remembered).count == items.count)
+        let back = await scanner.stillOrphaned(
+            items, installedApps: others + [app("Tide", "org.tidemakers.TideTwo")], remembered: remembered
+        )
+        #expect(back.map(\.url.lastPathComponent) == ["Reef-Browser"])
+    }
+
+    /// macOS keeps `/Library/Google/Chrome` on a Mac that never had Chrome.
+    @Test func whatMacOSKeepsUnderTheNameOfAMakerIsNoOrphan() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("root/Library/Application Support/Knowledge/Shell/state.db", bytes: 64)
+        let apples = PathPattern.comparablePath(of: try directory.directory("root/Library/Tidemakers/Tide"))
+        try directory.file("root/Library/Application Support/Tidemakers/Tide/state.db", bytes: 64)
+        try directory.file("root/Library/Logs/org.tidemakers.Reef.log", bytes: 64)
+        try directory.file("root/Library/Logs/Tidemakers/Reef/main.log", bytes: 64)
+        let applesLog = PathPattern.comparablePath(of: directory.url.appending(path: "root/Library/Logs/Tidemakers/Reef"))
+        let gone = [("org.tidemakers.Tide", "Tide"), ("org.knowledge.Shell", "Shell")].map { identifier, name in
+            RememberedApp(
+                bundleIdentifier: identifier, name: name, teamIdentifier: nil, lastSeen: .now,
+                lastPath: "/Applications/org.example.missing/\(name).app"
+            )
+        }
+        let scanner = OrphanScanner(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            isRegisteredApp: { _ in false }, systemApps: [], systemExtensions: { [] },
+            installedByApple: { [apples, applesLog].contains(PathPattern.comparablePath(of: $0)) }
+        )
+
+        let scan = await scanner.scan(installedApps: installed, remembered: gone)
+
+        #expect(Set(scan.groups.flatMap(\.items).map { $0.url.pathComponents.suffix(3).joined(separator: "/") }) == [
+            "Application Support/Tidemakers/Tide", "Library/Logs/org.tidemakers.Reef.log",
+        ])
+    }
+
+    @Test func looksForALearnedNameInTheFolderOfItsMakerToo() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Preferences/org.tidemakers.Tide.plist")
+        try directory.file("home/Library/Application Support/Tidemakers/Tide/Default/state.db", bytes: 64)
+        try directory.file("home/Library/Application Support/Other Maker/Tide/state.db", bytes: 64)
+        // Listed for the app it names until the folder around it is.
+        try directory.file("home/Library/Caches/Tidemakers/Tide/org.tidemakers.Reef/index", bytes: 64)
+        let reef = RememberedApp(
+            bundleIdentifier: "org.tidemakers.Reef", name: "Reef", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/org.example.missing/Reef.app"
+        )
+
+        let items = await scanner(in: directory).scan(installedApps: installed, remembered: [reef]).groups
+            .flatMap(\.items)
+
+        #expect(Set(items.map { "\($0.url.pathComponents.suffix(2).joined(separator: "/")): \($0.namedAfter ?? "")" }) == [
+            "Preferences/org.tidemakers.Tide.plist: ", "Tidemakers/Tide: org.tidemakers.Tide",
+        ])
+        #expect(items.count == 3)
+    }
+
+    @Test(.permissionsHold) func saysOnceThatTheFolderOfALearnedNameCouldNotBeRead() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Preferences/org.tidemakers.Tide.plist")
+        let closed = try ["Caches/Tide", "Caches/Tidemakers/Tide"].map { try directory.directory("home/Library/\($0)") }
+        for folder in closed { try directory.setPermissions(0o000, of: folder) }
+        defer { for folder in closed { try? directory.setPermissions(0o755, of: folder) } }
+
+        let scan = await scanner(in: directory).scan(installedApps: installed)
+
+        #expect(scan.unreadableLocations.map { $0.url.pathComponents.suffix(2).joined(separator: "/") } == [
+            "Caches/Tide", "Tidemakers/Tide",
+        ])
+    }
+
     @Test func learnsAGoneAppsNameFromTheIdentifiersItLeft() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.tidewater/cache.db")

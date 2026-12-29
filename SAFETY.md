@@ -1046,7 +1046,8 @@ Orphaned Files selects nothing for you, and `peel orphans --remove` leaves out e
 - By the identifier of the app, or by the name of an app Peel saw installed and then saw go. What only a name ties to
   an app is shown and never selected.
 - By a folder a code editor or a JetBrains IDE named for its data.
-- By the name of the app with or without its spaces and dashes, also at the top of a Library.
+- By the name of the app with or without its spaces and dashes, also at the top of a Library and in the folder of its
+  maker, such as `Google/Chrome` in Application Support.
 - By the name the identifier of the app gives it, such as `VirtualBuddy` for `codes.rambo.VirtualBuddy`, when that
   identifier stays in what the app left.
 - For the copy macOS keeps of a system extension, by the app named in the record macOS keeps.

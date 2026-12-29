@@ -867,8 +867,13 @@ Every change is below, in detail.
 
 #### Orphaned Files
 
+- What an app that is gone kept in the folder of its maker is listed under that app, with why Peel holds it back. An
+  example is the profile of Chrome, `Google/Chrome` in Application Support, which an uninstall leaves for the passwords
+  in it. Peel did not show it anywhere after that. It is found too when Chrome went before you had Peel, as long as
+  something else named for Chrome stayed.
 - What an app kept under its name without the release in it, such as the folder of Alfred 6 called Alfred, is listed once
   that app is gone.
+- A folder Peel could not read is named once in the note about it, where it could be named twice.
 - When nothing is listed and Peel left a folder unread because it holds too many items, or looked through only part of
   one, the page names it in its middle and says that not everything could be read. It said No Orphaned Files under the
   note that named the folder.

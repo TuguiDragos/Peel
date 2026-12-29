@@ -12,6 +12,7 @@ public struct RememberedApp: Sendable, Hashable, Codable, Identifiable {
     public let lastPath: String
     /// The other names its files go by (`InstalledApp.matchingNames`), such as `Alfred` for Alfred 6.
     public var otherNames: [String]? = nil
+    public var developer: String? = nil
     /// The other places Peel has seen it, such as a copy on another disk, each of which keeps it installed.
     public var otherPaths: [String]? = nil
     /// The folders its own product file named for its data (`InstalledApp.productFolders`).
@@ -71,6 +72,12 @@ extension RememberedApp {
     func isNow(_ app: InstalledApp) -> Bool {
         Naming.normalized(app.name) == Naming.normalized(name)
             && (teamIdentifier == nil || app.teamIdentifier == nil || teamIdentifier == app.teamIdentifier)
+    }
+
+    var ownFolderNames: Set<String> {
+        Naming.ownFolders(
+            names: Set([name] + (otherNames ?? [])), identifier: bundleIdentifier, developer: developer
+        )
     }
 
     func asRemembered(at url: URL) -> InstalledApp {
@@ -226,6 +233,7 @@ public struct AppMemory: Sendable {
                 lastSeen: now,
                 lastPath: path,
                 otherNames: otherNames.isEmpty ? nil : otherNames,
+                developer: app.developer,
                 otherPaths: others.isEmpty ? nil : Array(others),
                 productFolders: app.productFolders.isEmpty ? nil : app.productFolders,
                 isSignedByTheAppStore: app.isSignedByTheAppStore ? true : nil,
