@@ -1422,6 +1422,9 @@ Every change is below, in detail.
   window while another program, such as `peel`, is using the same list.
 - A note with more to say has one circled i, at its start, and a click on it opens the rest. It had two, and the first
   did nothing.
+- In the 17 languages Peel speaks besides English, about 280 older texts are put right. Some named a button or a place
+  in other words than macOS does, some spoke of several apps as if they were one, and in some a path could break before
+  its `>`.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.

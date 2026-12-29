@@ -1607,7 +1607,11 @@ extension GuardedPlace {
     var name: String {
         switch self {
         case .desktop: String(localized: "Desktop")
-        case .documents: String(localized: "Documents")
+        case .documents:
+            String(localized: LocalizedStringResource(
+                "Documents (folder)", defaultValue: "Documents",
+                comment: "The Documents folder, named inside a sentence. Not the kind of file in File Search."
+            ))
         case .downloads: String(localized: "Downloads")
         case .iCloudDrive: String(localized: "iCloud Drive")
         case .container(let identifier): String(localized: "the container of \(identifier)")

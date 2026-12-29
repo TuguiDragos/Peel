@@ -99,6 +99,10 @@ struct StepLinesInEveryLanguageTests {
             key: "This copy cannot use it. Open the copy that installed it.", buttons: [],
             title: "Another copy of Peel installed the helper", hasACircledI: true
         ),
+        Note(
+            key: "The helper of this older version no longer does anything. Update Peel to use it.", buttons: [],
+            title: "A newer Peel has run on this Mac", hasACircledI: true
+        ),
     ]
 
     static let pageNotes = helperSteps + ["/etc/anydesk", "/Library/Application Support/ClamXAV"].map { place in
@@ -109,28 +113,22 @@ struct StepLinesInEveryLanguageTests {
         )
     } + [
         Note(key: administratorKey, buttons: ["Show in Finder"], title: "Needs an Administrator"),
+    ] + [
+        "To give it back to this account, run the command below in Terminal.",
+        "To let this account write to it, run the command below in Terminal.",
+        "An administrator runs the command below in Terminal, or you run it after `su` and the short name of an administrator.",
+    ].map { step in
         Note(
-            key: "Give it back to this account by running this in Terminal: %@",
-            fills: [.whole("sudo chown -R 'gardos' '/opt/homebrew'")], buttons: [.copy("Copy")],
-            title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
-        ),
-        Note(
-            key: "Let this account write to it by running this in Terminal: %@",
-            fills: [.whole("chmod u+w '/opt/homebrew'")], buttons: [.copy("Copy")],
-            title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
-        ),
-        Note(
-            key: "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: %@",
-            fills: [.whole("sudo chown -R 'gardos' '/opt/homebrew'")], buttons: [.copy("Copy")],
-            title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
-        ),
-    ]
+            key: step, buttons: [], title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")],
+            hasACircledI: true
+        )
+    }
 
     static let homeCards = helperSteps.map { step in
         Note(key: step.key, fills: step.fills, buttons: step.buttons, isAlbum: true, title: step.title)
     } + [
         Note(
-            key: "Click %@ and turn on Peel.\nWhen macOS offers folders, click %@, then %@.",
+            key: "Click %@ and turn on Peel, or add it with +.\nWhen macOS offers folders, click %@, then %@.",
             fills: [
                 .name("Full Disk Access"), .name("Bypass System Protections (macOS button)"),
                 .name("Turn On Full Disk Access (macOS button)"),
@@ -147,7 +145,7 @@ struct StepLinesInEveryLanguageTests {
             fills: [.name("Full Disk Access")], buttons: ["Reopen Peel"], isAlbum: true, title: "Reopen Peel to finish"
         ),
         Note(
-            key: "If you chose folders, Peel did not get it. Try again and click %@.",
+            key: "If you chose folders, Peel still cannot look in the Trash. Try again and click %@.",
             fills: [.name("Bypass System Protections (macOS button)")], buttons: ["Open System Settings"], isAlbum: true,
             title: "Full Disk Access is still off"
         ),
@@ -163,6 +161,7 @@ struct StepLinesInEveryLanguageTests {
         var problems: [String] = []
         for language in try ["en"] + StringCatalogTests.declaredLanguages() {
             for note in Self.pageNotes + Self.homeCards {
+                if catalog[note.key] == nil { problems.append("the app no longer says \(note.key.debugDescription)") }
                 problems += try Self.problems(of: note, in: language, catalog)
             }
         }
@@ -192,7 +191,7 @@ struct StepLinesInEveryLanguageTests {
         let catalog = try StringCatalogTests.localizable()
         let allow = try #require(Self.homeCards.first { $0.key.hasPrefix("In the list that opens, under %@") })
         let allowOnAPage = try #require(Self.pageNotes.first { $0.key.hasPrefix("In the list that opens, under %@") })
-        let fullDiskAccess = try #require(Self.homeCards.first { $0.key.hasPrefix("Click %@ and turn on Peel.") })
+        let fullDiskAccess = try #require(Self.homeCards.first { $0.key.hasPrefix("Click %@ and turn on Peel") })
         let steps: [(Note, String, [String])] = [
             (allow, "nl", [
                 "In de lijst die verschijnt,",
@@ -205,7 +204,8 @@ struct StepLinesInEveryLanguageTests {
                 "увімкніть перемикач біля Peel.",
             ]),
             (fullDiskAccess, "de", [
-                "Klicke auf „Festplattenvollzugriff“ und aktiviere Peel.",
+                "Klicke auf „Festplattenvollzugriff“",
+                "und aktiviere Peel oder füge es mit + hinzu.",
                 "Wenn macOS anbietet, Ordner auszuwählen,",
                 "klicke auf „Schutzfunktionen des Systems umgehen“",
                 "und dann auf „Festplattenvollzugriff aktivieren“.",
@@ -223,23 +223,23 @@ struct StepLinesInEveryLanguageTests {
     @Test func aNoteOfAPageHasTheRoomItsButtonsLeave() throws {
         let catalog = try StringCatalogTests.localizable()
         let maker = try #require(Self.pageNotes.first { $0.key.hasPrefix("This step deletes everything in %@") })
-        let giveBack = try #require(Self.pageNotes.first { $0.key.hasPrefix("Give it back to this account") })
-        let notes: [(Note, String, [String])] = [
-            (maker, "de", [
+        let notes: [(String, [String])] = [
+            ("de", [
                 "Dieser Schritt löscht alles in /etc/anydesk endgültig,",
                 "sichere also zuerst, was du dort aufbewahrst.",
             ]),
-            (giveBack, "it", [
-                "Restituiscila a questo account eseguendo questo comando in Terminale:",
-                "sudo chown -R 'gardos' '/opt/homebrew'",
+            ("it", [
+                "Questo passaggio elimina definitivamente tutto",
+                "ciò che c’è in /etc/anydesk,",
+                "quindi fai prima un backup di ciò che vi conservi.",
             ]),
-            (giveBack, "pl", [
-                "Oddaj go temu kontu, uruchamiając w Terminalu to polecenie:",
-                "sudo chown -R 'gardos' '/opt/homebrew'",
+            ("pl", [
+                "Ten krok trwale usuwa wszystko w /etc/anydesk,",
+                "więc najpierw utwórz backup tego, co tam przechowujesz.",
             ]),
         ]
-        for (note, language, lines) in notes {
-            #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
+        for (language, lines) in notes {
+            #expect(try Self.step(of: maker, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
         }
     }
 

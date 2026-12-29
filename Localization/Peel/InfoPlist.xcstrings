@@ -123,10 +123,112 @@
     "NSAppleMusicUsageDescription" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel měří, kolik místa zabírá vaše knihovna aplikace TV v tomto Macu. Nic z ní neodstraňuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel misst, wie viel Speicherplatz deine TV-Mediathek auf diesem Mac belegt. Daraus wird nichts entfernt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Peel measures how much space your TV library takes on this Mac. It removes nothing from it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel mide cuánto espacio ocupa tu biblioteca de la app TV en este Mac. No elimina nada de ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel mesure l’espace qu’occupe votre bibliothèque TV sur ce Mac. Il n’en supprime rien."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel misura quanto spazio occupa la tua libreria TV su questo Mac. Non rimuove nulla dalla libreria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelは、TVライブラリがこのMac上で使用している容量を計測します。ライブラリからは何も取り除きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel은 TV 보관함이 이 Mac에서 차지하는 공간을 측정합니다. 보관함에서는 아무것도 제거하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel meet hoeveel ruimte je tv-bibliotheek op deze Mac inneemt. Er wordt niets uit verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel mierzy, ile miejsca zajmuje Twoja biblioteka TV na tym Macu. Niczego z niej nie usuwa."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Peel mede quanto espaço sua biblioteca do app TV ocupa neste Mac. Ele não remove nada dela."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel măsoară cât spațiu ocupă pe acest Mac biblioteca dvs. TV. Nu elimină nimic din ea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel измеряет, сколько места Ваша телемедиатека занимает на этом Mac. Из нее ничего не удаляется."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel mäter hur mycket utrymme ditt TV-bibliotek tar upp på den här datorn. Inget tas bort från biblioteket."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel, TV arşivinizin bu Mac’te ne kadar yer kapladığını ölçer. Bu arşivden hiçbir şey kaldırmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel вимірює, скільки місця займає ваша медіатека програми «TV» на цьому Mac. Нічого з неї не вилучається."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel会测量你的TV资料库在这台Mac上占用了多少空间。它不会从中移除任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel會測量你的TV資料庫在這部Mac上佔用多少空間。它不會移除其中的任何項目。"
           }
         }
       }
@@ -221,7 +323,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söylemedikçe hiçbir şey kaldırılmaz."
+            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söyleyene kadar hiçbir şey kaldırılmaz."
           }
         },
         "uk" : {
@@ -239,7 +341,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你決定之前，不會移除任何項目。"
+            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你下達指示之前，不會移除任何項目。"
           }
         }
       }
@@ -334,7 +436,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söylemedikçe hiçbir şey kaldırılmaz."
+            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söyleyene kadar hiçbir şey kaldırılmaz."
           }
         },
         "uk" : {
@@ -352,7 +454,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你決定之前，不會移除任何項目。"
+            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你下達指示之前，不會移除任何項目。"
           }
         }
       }
@@ -447,7 +549,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söylemedikçe hiçbir şey kaldırılmaz."
+            "value" : "Peel, araçlarından biri buraya baktığında veya burada tutulan bir uygulamayı açtığınızda bu klasörü okur. Siz söyleyene kadar hiçbir şey kaldırılmaz."
           }
         },
         "uk" : {
@@ -465,7 +567,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你決定之前，不會移除任何項目。"
+            "value" : "當Peel的某個工具查看此處，或當你打開存放在此處的App時，Peel會讀取此檔案夾。在你下達指示之前，不會移除任何項目。"
           }
         }
       }

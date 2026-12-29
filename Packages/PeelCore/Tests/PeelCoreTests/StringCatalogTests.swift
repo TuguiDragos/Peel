@@ -105,6 +105,27 @@ import Testing
         #expect(checker.problems.isEmpty, "\(checker.problems.map(\.description).joined(separator: "\n"))")
     }
 
+    /// A sentence that sends the person to the Screenshot app names what to click there as that app does.
+    @Test func theLabelsOfTheScreenshotAppAreItsOwn() throws {
+        let table = URL(filePath: "/System/Library/CoreServices/screencaptureui.app/Contents/Resources/Localizable.loctable")
+        let words = try #require(
+            PropertyListSerialization.propertyList(from: Data(contentsOf: table), format: nil) as? [String: Any]
+        )
+        let catalog = try Self.localizable()
+        let sentences = catalog.keys.filter { $0.hasSuffix("click Options, and choose it under Save to.") }
+        #expect(sentences.count == 5)
+        for language in try Self.declaredLanguages() {
+            let labels = try #require(words[CatalogChecker.appleLanguages[language] ?? language] as? [String: Any])
+            let options = try #require(labels["Options"] as? String)
+            let saveTo = try #require(labels["Save to"] as? String).trimmingCharacters(in: [":"])
+            for sentence in sentences {
+                let said = Self.value(of: sentence, in: language, catalog)?.replacing("\u{00A0}", with: " ") ?? ""
+                let afterOptions = said.range(of: options).map { said[$0.upperBound...] }
+                #expect(afterOptions?.contains(saveTo) == true, "\(language) names no \(options) and \(saveTo): \(said)")
+            }
+        }
+    }
+
     /// The app quotes the Finder extension's menu item by name, so both catalogs have to agree on it.
     @Test func theFinderItemIsQuotedAsTranslated() throws {
         var checker = CatalogChecker(root: Self.repository, required: try Self.declaredLanguages())
