@@ -120,6 +120,17 @@
         }
       }
     },
+    "NSAppleMusicUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Peel measures how much space your TV library takes on this Mac. It removes nothing from it."
+          }
+        }
+      }
+    },
     "NSDesktopFolderUsageDescription" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

@@ -1136,6 +1136,17 @@ struct SpaceInventoryTests {
         #expect(checked > 0, "nothing in the table can be emptied, so the test proves nothing")
     }
 
+    /// Reading `Movies/TV` makes macOS ask for the media library, and it shows this sentence under the question.
+    @Test func macOSCanSayWhyPeelReadsTheTVLibrary() throws {
+        let library = try #require(SpaceInventory.definitions.first { $0.paths == ["Movies/TV"] })
+        let data = try Data(contentsOf: StringCatalogTests.repository.appending(path: "Support/Peel-Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let reason = plist["NSAppleMusicUsageDescription"] as? String
+
+        #expect(library.handling == .readOnly)
+        #expect(reason?.contains("TV library") == true && reason?.contains("removes nothing") == true)
+    }
+
     @Test func knowsNoPurgeableSpaceForAVolumeItCannotRead() {
         #expect(DiskSpace.purgeable(of: URL(filePath: "/Volumes/org.example.missing")) == nil)
         #expect(DiskSpace.purgeable(of: .homeDirectory) != nil)

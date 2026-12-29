@@ -1053,6 +1053,9 @@ Every change is below, in detail.
 - The page of minikube and `peel space minikube` say that the command deletes every cluster and the whole `.minikube`
   folder, its settings included. They said only that it deletes for good.
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
+- Without Full Disk Access, macOS asks whether Peel may access your media library in Apple Music when Space first
+  measures your TV library. The question now says why: Peel measures how much space the library takes, and removes
+  nothing from it. It gave no reason.
 - An area whose folder is a link, or that Peel reaches through one in your home folder, such as `~/Library/Caches`
   linked elsewhere, is left out. It is listed at the end of the page, under Not Searched, with where its link leads
   and Show in Finder. It offered what was at the far end of the link.

@@ -4,6 +4,8 @@
 <dict>
 	<key>NSAppDataUsageDescription</key>
 	<string>Peel looks inside an app’s own container to list what it would leave behind. Nothing is removed until you say so.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Peel measures how much space your TV library takes on this Mac. It removes nothing from it.</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Peel reads this folder when one of its tools looks here or when you open an app that is kept here. Nothing is removed until you say so.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
