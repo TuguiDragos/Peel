@@ -102,6 +102,7 @@ final class IntelLibrary {
             self.selection = nil
         }
         installers = installers.filter { found.contains($0.key) }
+        asking = asking.filter { found.contains($0.key) }
     }
 }
 

@@ -81,6 +81,30 @@ struct IntelLibraryTests {
         #expect(library.installers == [runtime.id: .package("org.example.jdk")])
     }
 
+    @Test func anAnswerAboutARuntimeThatIsGoneIsLeftOut() async throws {
+        let (waiting, answering) = AsyncStream<Void>.makeStream()
+        let isAsked = Mutex(false)
+        let found = Mutex([runtime])
+        let library = IntelLibrary(
+            read: { _, _, _ in IntelScan(findings: found.withLock { $0 }) },
+            askingWhatInstalled: { _ in
+                isAsked.withLock { $0 = true }
+                for await _ in waiting {}
+                return .noPackage
+            }
+        )
+        await library.refresh(installedApps: [], knownSizes: [:])
+        let asking = Task { await library.askWhatInstalled(runtime) }
+        try await until("the question is out") { isAsked.withLock { $0 } }
+
+        found.withLock { $0 = [] }
+        await library.readAgain(installedApps: [], knownSizes: [:])
+        answering.finish()
+        await asking.value
+
+        #expect(library.installers.isEmpty)
+    }
+
     @Test func aQuestionThatWasStoppedLeavesNoAnswer() async throws {
         let (waiting, answering) = AsyncStream<Void>.makeStream()
         defer { answering.finish() }
