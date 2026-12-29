@@ -2304,7 +2304,7 @@ public enum DeveloperCaches {
         return Set(newest.values.map { PathPattern.comparablePath(of: $0.url) })
     }
 
-    private typealias Row = (url: URL, folder: Folder, project: String?, root: URL?)
+    typealias Row = (url: URL, folder: Folder, project: String?, root: URL?)
 
     /// Nothing is measured. `openFiles` is asked only about what is in the temporary folder.
     private static func rows(
@@ -2337,7 +2337,7 @@ public enum DeveloperCaches {
         )
     }
 
-    private static func location(
+    static func location(
         of row: Row, holding contents: FolderContents?, isServing: Bool, openFiles: OpenFiles, keepers: SyncedFolders
     ) -> DeveloperEnvironment.Location {
         let (url, folder) = (row.url, row.folder)

@@ -2460,6 +2460,26 @@ struct DeveloperCachesTests {
         #expect(found.flatMap(\.selectableRows.selectable).map(\.lastPathComponent) == ["go-build"])
     }
 
+    /// The scan reads each folder on a thread of its own, which the stand-in for a folder macOS closes does not reach.
+    @Test(.permissionsHold) func aCacheMacOSKeepsClosedIsLeftAloneWithTheReason() throws {
+        let directory = try TemporaryDirectory()
+        let cache = try directory.directory("Library/Application Support/Example/Default/GPUCache")
+        try directory.setPermissions(0o555, of: cache)
+        defer { try? directory.setPermissions(0o755, of: cache) }
+        let folder = DeveloperCaches.Folder("~/Library/Application Support/Example/*/GPUCache", .cache, source: "")
+        func location() -> DeveloperEnvironment.Location {
+            DeveloperCaches.location(
+                of: (cache, folder, nil, nil), holding: nil, isServing: false, openFiles: OpenFiles(holdingOpen: []),
+                keepers: SyncedFolders()
+            )
+        }
+
+        #expect(location().keptBecause == .heldBack(.beyondTheHelper))
+        FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([cache], closedWith: .missing)) {
+            #expect(location().keptBecause == .heldBack(.couldNotLookInside))
+        }
+    }
+
     @Test(.everySyncAppOnThisMac) func aCacheMovedIntoAFolderThatSyncsIsLeftAloneWithTheReason() async throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")
