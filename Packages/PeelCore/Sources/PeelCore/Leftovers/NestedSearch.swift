@@ -42,11 +42,8 @@ enum NestedSearch {
     /// The most entries read per location, however they are spread over its folders.
     static let entryLimit = 50_000
 
-    /// Lists `folders`, the entries of a location of `kind`, and every folder inside them that `visit` asks to look
-    /// inside, `depth` levels down, at most `limit` folders and `entryLimit` entries in all, through `reads`. `opening`
-    /// gets the names of the folders down to each one it lists, once, and `visit` what that answered with each entry.
-    /// `visit` is told whether a folder it asks to look inside would still be listed. A folder of Apple's own, or one
-    /// inside it, that cannot be listed is not returned, since it holds no other app's files.
+    /// Lists `folders`, then each folder inside them that `visit` asks for, at most `limit` folders and `entryLimit`
+    /// entries. One of Apple's own that cannot be listed is not named, since it holds no other app's files.
     static func walk<Item, Opened>(
         inside folders: [URL],
         of kind: SearchLocation.Kind,

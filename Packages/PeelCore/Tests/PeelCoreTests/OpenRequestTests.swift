@@ -2,13 +2,13 @@ import Foundation
 @testable import PeelLink
 import Testing
 
-/// What Peel's own notifications and the Finder menu send: `peel://open?path=` and the path of a bundle.
+/// What the Finder menu sends: `peel://open?path=` and the path of a bundle.
 struct OpenRequestTests {
     private func link(for app: URL) throws -> URL {
         try #require(OpenRequest.link(toApplicationAt: app.path(percentEncoded: false)))
     }
 
-    /// A bundle is a folder, and a folder URL's path ends in a slash, which is the form every sender uses.
+    /// A bundle is a folder, and a folder URL's path ends in a slash, which is how the Finder menu sends it.
     @Test func opensABundleHoweverItsPathIsWritten() throws {
         let asAFolder = URL(filePath: "/Users/x/.Trash/Foo.app", directoryHint: .isDirectory)
         let plain = URL(filePath: "/Applications/Foo Bar.app")
