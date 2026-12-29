@@ -77487,6 +77487,16 @@
         }
       }
     },
+    "Grew %@ since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Grew %1$@ since %2$@"
+          }
+        }
+      }
+    },
     "Group Container" : {
       "localizations" : {
         "cs" : {

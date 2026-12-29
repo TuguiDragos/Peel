@@ -242,6 +242,37 @@ struct SpaceInventoryTests {
         #expect(Set(keepingColima.items.map(\.id)) == ["logs", "colima"], "an area open on its page left the list")
     }
 
+    @Test func saysWhatEveryAreaMeasuredWholeTakesTheSmallAndTheMissingOnesIncluded() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Logs/big.log", bytes: 400_000)
+        try directory.file(".colima/machine/disk.img", bytes: 16)
+        try directory.file("Parallels/Example.pvm/disk.hdd", bytes: 400_000)
+        try directory.file("Library/Caches/org.example.app/blob", bytes: 400_000)
+        try directory.file("Elsewhere/avd/disk.img", bytes: 400_000)
+        try directory.directory(".android")
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: ".android/avd"),
+            withDestinationURL: directory.url.appending(path: "Elsewhere/avd")
+        )
+        let scan = { (exclusions: Exclusions) in
+            await SpaceInventory.scan(
+                home: directory.url, root: directory.url.appending(path: "root"), minimumSize: 100_000,
+                exclusions: exclusions,
+                measure: { $0.lastPathComponent == "Caches" ? nil : await FileSize.contents(of: $0) }
+            ).sizes
+        }
+
+        let sizes = await scan(.none)
+        let excluding = await scan(Exclusions(paths: [directory.url.appending(path: "Parallels")]))
+
+        #expect(try #require(sizes["logs"]).bytes >= 400_000 && #require(sizes["colima"]).bytes > 0)
+        #expect(sizes["rust-toolchains"]?.bytes == 0)
+        #expect(sizes["caches"] == nil && sizes["android-sdk"] == nil)
+        #expect(sizes["parallels"] != nil && excluding["parallels"] == nil)
+        #expect(sizes["logs"]?.bytes == excluding["logs"]?.bytes && sizes["logs"]?.rule != excluding["logs"]?.rule)
+        #expect(sizes["logs"]?.rule != sizes["colima"]?.rule)
+    }
+
     /// The folders Space exists to show are the ones most likely to run out of time. Such a folder stays in the
     /// report, listed first, with an unknown size.
     @Test func keepsAFolderThatDidNotAnswerInTime() async throws {

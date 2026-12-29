@@ -134,6 +134,8 @@ Every change is below, in detail.
 
 #### Space
 
+- Each area says how much it grew since the last day you opened Space, once that is 50 MB or more, so you can see where
+  the room went.
 - Logs also reads the `Library/Logs` folder of each group container that does not belong to Apple, as it reads the
   logs in the container of each app.
 - Claude Code Conversations shows how much room the transcripts of Claude Code take. Peel only lists them, and How to

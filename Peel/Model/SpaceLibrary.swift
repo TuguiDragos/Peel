@@ -4,7 +4,10 @@ import PeelCore
 
 @Observable
 final class SpaceLibrary: RowSelection {
+    private static let growthKey = "space.growth"
+
     private(set) var report: SpaceReport?
+    private(set) var growth: SpaceGrowth
     /// The disks the bands show, read on their own: after each scan, when the page appears, and when Peel comes
     /// forward.
     private(set) var disks: [DiskSpace] = []
@@ -44,6 +47,7 @@ final class SpaceLibrary: RowSelection {
     private let scan: @Sendable (Set<String>, Exclusions) async -> SpaceReport
     private let findSnapshots: @Sendable () async -> [DiskSnapshots]
     private let askAgainDelay: Duration
+    private let defaults: UserDefaults
 
     init(
         makingPlans makePlan: @escaping @Sendable (SpaceItem, Exclusions, [RunningCopies.Process]) async
@@ -60,7 +64,8 @@ final class SpaceLibrary: RowSelection {
         listingSnapshots findSnapshots: @escaping @Sendable () async -> [DiskSnapshots] = {
             await DiskSpace.snapshots()
         },
-        askingAgainAfter askAgainDelay: Duration = .seconds(30)
+        askingAgainAfter askAgainDelay: Duration = .seconds(30),
+        defaults: UserDefaults = PeelPreferences.store
     ) {
         self.makePlan = makePlan
         self.listsModels = listsModels
@@ -68,6 +73,8 @@ final class SpaceLibrary: RowSelection {
         self.scan = scan
         self.findSnapshots = findSnapshots
         self.askAgainDelay = askAgainDelay
+        self.defaults = defaults
+        growth = SpaceGrowth(data: defaults.data(forKey: Self.growthKey))
     }
 
     /// Scans once more after the scan the page showed, without the page turning busy, when a folder of an area ran
@@ -223,6 +230,8 @@ final class SpaceLibrary: RowSelection {
         async let measuringModels = measureModels()
         let answer = quietly ? await scanRun.runQuietly(work) : await scanRun.run(work)
         guard let (result, made, disks, hasModels) = answer else { return }
+        growth.record(result.sizes)
+        defaults.set(growth.data, forKey: Self.growthKey)
         // Together, so the page never shows the areas without what stands over them.
         report = result
         self.disks = disks

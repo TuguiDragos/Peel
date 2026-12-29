@@ -230,6 +230,36 @@ struct SpaceLibraryTests {
         #expect(space.snapshots == [kept])
     }
 
+    @Test func saysHowMuchAnAreaGrewSinceAnEarlierDayAndKeepsWhatItMeasured() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let size = Mutex<Int64>(4_000_000_000)
+        let earlier = Date.now.addingTimeInterval(-3 * 24 * 60 * 60)
+        var kept = SpaceGrowth()
+        kept.record(["caches": .init(bytes: 2_800_000_000, rule: "one")], at: earlier)
+        madeUp.defaults.set(kept.data, forKey: "space.growth")
+        let library = {
+            SpaceLibrary(listingModels: { _ in false }, measuringModels: { _ in [] }, scanning: { _, _ in
+                var report = Self.report(ranOutOfTime: false)
+                report.sizes = ["caches": .init(bytes: size.withLock { $0 }, rule: "one")]
+                return report
+            }, defaults: madeUp.defaults)
+        }
+
+        let space = library()
+        #expect(space.growth.growth(of: "caches") == nil)
+        await space.refresh()
+        #expect(space.growth.growth(of: "caches")?.bytes == 1_200_000_000)
+
+        size.withLock { $0 += 300_000_000 }
+        await space.rescan()
+        let openedAgain = library()
+        for growth in [space.growth, openedAgain.growth] {
+            let caches = try #require(growth.growth(of: "caches"))
+            #expect(caches.bytes == 1_500_000_000 && abs(caches.since.timeIntervalSince(earlier)) < 1)
+        }
+    }
+
     private nonisolated static func report(ranOutOfTime: Bool) -> SpaceReport {
         var item = SpaceItem(
             id: "caches", category: .library, urls: [URL(filePath: "/Users/x/Library/Caches")],

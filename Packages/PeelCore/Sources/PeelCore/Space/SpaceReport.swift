@@ -1,3 +1,4 @@
+import CryptoKit
 public import Foundation
 internal import PeelPrivileged
 
@@ -130,6 +131,8 @@ public struct SpaceReport: Sendable {
     public let needsFullDiskAccess: Bool
     /// The places of areas that are links, or that Peel reaches only through one, which Peel does not follow.
     public var keptElsewhere: [LinkedPlace] = []
+    /// What each area measured whole takes, those too small to list and those not there included.
+    public var sizes: [String: SpaceGrowth.Size] = [:]
 
     public var staysClosedWithFullDiskAccess: Bool {
         items.contains(where: \.staysClosedWithFullDiskAccess)
@@ -914,6 +917,14 @@ public enum SpaceInventory {
                 measured.append(area)
             }
         }
+        var sizes: [String: SpaceGrowth.Size] = [:]
+        for (definition, places) in found where places.areAllKnown && !places.areExcluded {
+            let size = places.toRead.isEmpty
+                ? SizeTotal(known: 0, isComplete: places.behindALink.isEmpty)
+                : measured.first { $0.definition.id == definition.id }?.measured.size
+            guard let size, size.isComplete else { continue }
+            sizes[definition.id] = .init(bytes: size.known, rule: rule(of: definition, exclusions: exclusions))
+        }
         let help = await simctlHelp
         // An area in `keeping`, open on its page, stays listed whatever its size, so a move doesn't close its page.
         let shown = inOrder(
@@ -941,11 +952,22 @@ public enum SpaceInventory {
         return SpaceReport(
             items: items,
             needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
-            keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }
+            keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) },
+            sizes: sizes
         )
     }
 
-    private typealias Places = (toRead: [URL], behindALink: [URL], areExcluded: Bool)
+    /// What the size of an area counts: its folders, and what the exclusions leave out of them.
+    private static func rule(of definition: Definition, exclusions: Exclusions) -> String {
+        let counted = definition.paths + ["containers"] + definition.containerFolders
+            + ["groups", definition.groupContainerFolder ?? "", "files"] + definition.onlyFilesIn
+            + ["\(definition.isTheUserCacheFolder) \(definition.leavesMacOSsOwn) \(definition.keepsItsFolders)"]
+            + ["excluded"] + exclusions.paths.map { $0.path(percentEncoded: false) }.sorted()
+            + exclusions.bundleIdentifiers.sorted()
+        return String(SHA256.hash(data: Data(counted.joined(separator: "\n").utf8)).hexadecimal.prefix(16))
+    }
+
+    private typealias Places = (toRead: [URL], behindALink: [URL], areExcluded: Bool, areAllKnown: Bool)
 
     private static func places(
         of definition: Definition, home: URL, root: URL, userCache: URL?, exclusions: Exclusions, containers: [URL],
@@ -953,9 +975,8 @@ public enum SpaceInventory {
     ) async -> Places {
         let named = definition.urls(home: home, root: root, userCache: userCache)
         let linked = await LinkedPlace.places(among: named, home: home)
-        let here = named.filter {
-            !$0.isBehindALink(in: home) && FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0))
-        }
+        let onTheWay = named.filter { !$0.isBehindALink(in: home) }
+        let here = onTheWay.filter { FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0)) }
         let inContainers = definition.containerFolders.flatMap { folder in
             containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
         } + (definition.groupContainerFolder.map { folder in
@@ -964,7 +985,8 @@ public enum SpaceInventory {
         let toRead = (here + inContainers).filter { !exclusions.excludes($0) }
         let behindALink = linked.filter { !exclusions.excludesByName($0) }
         let isAnywhere = !(here + inContainers + linked).isEmpty
-        return (toRead, behindALink, isAnywhere && toRead.isEmpty && behindALink.isEmpty)
+        let areAllKnown = onTheWay.allSatisfy { here.contains($0) || $0.isMissing }
+        return (toRead, behindALink, isAnywhere && toRead.isEmpty && behindALink.isEmpty, areAllKnown)
     }
 
     public enum Named: Sendable {

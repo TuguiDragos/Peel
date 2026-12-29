@@ -15,6 +15,12 @@ struct SpaceList: View {
         }
     }
 
+    static func sentence(for growth: SpaceGrowth.Growth) -> LocalizedStringResource {
+        let day = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        let isThisYear = Calendar.current.isDate(growth.since, equalTo: .now, toGranularity: .year)
+        return "Grew \(growth.bytes.byteCount) since \(growth.since.formatted(isThisYear ? day : day.year()))"
+    }
+
     @Environment(SpaceLibrary.self) private var space
     @Environment(HelperModel.self) private var helper
     @State private var searchText = ""
@@ -64,7 +70,7 @@ struct SpaceList: View {
                     if !items.isEmpty {
                         Section {
                             ForEach(items) { item in
-                                SpaceRow(item: item)
+                                SpaceRow(item: item, growth: space.growth.growth(of: item.id))
                                     .tag(item.id)
                             }
                             .listRows()
@@ -96,7 +102,9 @@ struct SpaceList: View {
             SpaceSkeleton()
         }
         .rowsAtLeast(44)
-        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: strip) } }
+        .remembersSkeletonShape(of: .space) {
+            space.report.map { SpaceSkeleton.shape(of: $0, growth: space.growth, strip: strip) }
+        }
         .columnSearch(
             text: $searchText, prompt: "Search Space",
             when: space.report?.items.isEmpty == false || space.report == nil && !space.scanRun.wasStopped
@@ -447,12 +455,16 @@ private struct SnapshotNote: View {
 
 private struct SpaceRow: View {
     let item: SpaceItem
+    let growth: SpaceGrowth.Growth?
 
     var body: some View {
         ToolRow(systemImage: item.category.systemImage) {
             Text(item.words.title)
                 .lineLimit(2)
         } details: {
+            if let growth {
+                Text(SpaceList.sentence(for: growth))
+            }
             if item.isReadOnly, !item.isFreedByPeel {
                 if item.isRemovedByHand {
                     Text("Removed by hand in Finder")
@@ -590,6 +602,7 @@ private struct SpaceSkeleton: View {
     private static let removedByHand = 2
     private static let unknown = 4
     private static let unknownWithWhy = 8
+    private static let grew = 1 << 12
 
     /// The row of an area, with the words that can make it wrap: its title, what manages it, and that its size is not
     /// known.
@@ -600,6 +613,9 @@ private struct SpaceSkeleton: View {
                 title: ids.indices.contains(area) ? SpaceItem.words(for: ids[area])?.title : nil, index: row.index
             )
         } details: {
+            if row.kind & Self.grew != 0 {
+                SkeletonText(String(localized: SpaceList.sentence(for: .init(bytes: 888_800_000, since: .now))))
+            }
             if row.kind & Self.managed != 0 {
                 SkeletonText(String(localized: "Managed by its own app or tool"))
             } else if row.kind & Self.removedByHand != 0 {
@@ -617,7 +633,7 @@ private struct SpaceSkeleton: View {
                 SkeletonText(String(localized: "Unknown"))
                     .rowFigure()
             } else {
-                SkeletonText(SkeletonFigure.of(row.kind >> 12)?.text ?? SkeletonWords.size(row.index))
+                SkeletonText(SkeletonFigure.of(row.kind >> 13)?.text ?? SkeletonWords.size(row.index))
                     .rowFigure()
             }
         }
@@ -625,7 +641,7 @@ private struct SpaceSkeleton: View {
 
     /// The shape of the page: the facts under the disks, the note about closed places, which areas of each kind it has
     /// and what their rows say, the folders kept elsewhere, then each disk.
-    static func shape(of report: SpaceReport, strip: DiskStrip) -> [[Int]] {
+    static func shape(of report: SpaceReport, growth: SpaceGrowth, strip: DiskStrip) -> [[Int]] {
         [
             [
                 strip.appleIntelligence == nil ? 0 : 1, strip.hasModels ? 1 : 0,
@@ -640,7 +656,8 @@ private struct SpaceSkeleton: View {
                     let trailing = SpaceList.whyUnknown(of: item) != nil ? unknownWithWhy
                         : item.whyUnknown != nil ? unknown : 0
                     let area = SpaceInventory.definitionIdentifiers.firstIndex(of: item.id).map { $0 + 1 } ?? 0
-                    return details | trailing | area << 4 | SkeletonFigure.kept(item.size) << 12
+                    return details | trailing | area << 4 | (growth.growth(of: item.id) == nil ? 0 : grew)
+                        | SkeletonFigure.kept(item.size) << 13
                 }
             } + [Array(repeating: 0, count: report.keptElsewhere.count)] + strip.disks.map { kept(of: $0, in: strip) }
     }

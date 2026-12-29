@@ -48,6 +48,19 @@ struct SpaceModelsLineTests {
         #expect(grew > 0, "no size ever needed more room, so the fade was never asked for")
     }
 
+    @Test func theDayOfTheLastLookNamesItsYearOnlyWhenThatIsNotThisOne() throws {
+        let year = Calendar.current.component(.year, from: .now)
+        let sentence = { (year: Int) in
+            let day = try #require(Calendar.current.date(from: DateComponents(year: year, month: 1, day: 1)))
+            var sentence = SpaceList.sentence(for: .init(bytes: 1_200_000_000, since: day))
+            sentence.locale = Locale(identifier: "en_US")
+            return String(localized: sentence)
+        }
+
+        #expect(try !sentence(year).contains("\(year)"))
+        #expect(try sentence(year - 1).contains("\(year - 1)"))
+    }
+
     @Test func theColumnFadesOnlyForASizeThatCanMakeTheLineWrap() {
         let small = Self.size(9_500_000_000), grown = Self.size(10_200_000_000)
         #expect(!ModelsFact.mayWrap(nil, room: small))

@@ -1029,6 +1029,9 @@ on its page.
   macOS is held back or not listed at all. The move asks again which apps are open (`movableNow`).
 - **An area only its own app or tool should empty** is explained, with the step of that app or tool. An area its apps
   manage (`managedBy`) says so once they are all gone from the Mac.
+- **How much an area grew** comes from the sizes of 2 looks (`SpaceGrowth`): the latest, and the last one of an earlier
+  day, so a Rescan keeps the comparison. An area not measured whole in both is not compared, nor is one whose folders
+  or exclusions changed in between.
 
 </details>
 
@@ -1261,7 +1264,7 @@ Homebrew install takes them from there.
 | `~/Library/Caches/com.tuguidragos.Peel/Cache.db`, `fsCachedData/`, `~/Library/HTTPStorages/com.tuguidragos.Peel/`, `~/Library/HTTPStorages/com.tuguidragos.Peel.binarycookies` | What macOS networking keeps for the requests Sparkle makes: a cache of their answers, what servers said about reaching them again, and a store of cookies that stays empty, since Peel accepts none (`PeelUpdater`). |
 | `/private/var/db/com.tuguidragos.Peel.Helper.Ledger/` | The ledger the helper keeps of what it moved, and `Staging`, where it checks each item on the way. |
 | `/private/var/db/com.tuguidragos.Peel.Helper` | The build of the newest helper that has run on this Mac (`NewestHelper`). Remove Peel leaves it. |
-| The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, the lists of the Dock, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
+| The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, what each area of Space took then and on an earlier day, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, the lists of the Dock, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
 | Outside the Peel files | `~/.hushlogin` from the Terminal page. The lists of the Dock (`persistent-apps`, `persistent-others`, and `recent-apps`, through `DockTiles`). The settings Tweaks changes. The Terminal profiles and options. The Git settings. The Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it. The background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
 
 ### Remove Peel

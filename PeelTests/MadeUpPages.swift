@@ -274,6 +274,12 @@ final class MadeUpPages {
             let later = hasShownSpace ? Gate() : nil
             hasShownSpace = true
             modelsGates += [later].compactMap(\.self)
+            let grown = Dictionary(uniqueKeysWithValues: [areas[0], areas[2]].map {
+                ($0.id, SpaceGrowth.Size(bytes: 0, rule: ""))
+            })
+            var growth = SpaceGrowth()
+            growth.record(grown, at: .now.addingTimeInterval(-3 * 24 * 60 * 60))
+            madeUp.defaults.set(growth.data, forKey: "space.growth")
             let library = SpaceLibrary(listingModels: { _ in true }, measuringModels: { _ in
                 await later?.pass()
                 return [model]
@@ -281,8 +287,9 @@ final class MadeUpPages {
                 await gate.pass()
                 var report = SpaceReport(items: areas, needsFullDiskAccess: true)
                 report.keptElsewhere = [link]
+                report.sizes = grown.mapValues { _ in .init(bytes: 3_000_000_000, rule: "") }
                 return report
-            }, listingSnapshots: { [snapshots] })
+            }, listingSnapshots: { [snapshots] }, defaults: madeUp.defaults)
             return Made(view: AnyView(SpaceList().environment(library)), hasAnswer: { library.report != nil })
         case .spaceArea:
             let plan = Self.plan, area = Self.areas[0]

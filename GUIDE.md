@@ -232,6 +232,8 @@ Space shows what fills your disk, area by area, and what each area is. Choose an
   Space gives it for you to copy into Terminal. Peel never runs it, since it deletes for good.
 - **An area smaller than 50 MB is not listed,** unless Peel could not measure part of it, or you have its page open
   after a move.
+- **What grew since the last time.** Under the name of an area, Peel says how much more it takes than on the last day
+  you opened Space, once that is 50 MB or more. A Rescan the same day keeps the comparison.
 - **A folder with too many items.** In an area, a folder that holds more than 20,000 items is listed as one row and
   left alone, since that is too many to read quickly. Nothing inside it is listed.
 - **A warning when the disk fills up.** Peel can send a notification that opens Space when less than a tenth of your
