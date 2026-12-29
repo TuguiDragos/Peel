@@ -71,7 +71,7 @@ struct InstallerDetailView: View {
                 } count: {
                     // A list to read keeps the heading that says what these are, with how many and their size.
                     if isOnlyToRead {
-                        Text("^[\(rows.count) item](inflect: true) · \(SizeTotal(rows.map(\.size)).text)")
+                        Text("^[\(rows.count) item](inflect: true) · \(rows.total.text)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()

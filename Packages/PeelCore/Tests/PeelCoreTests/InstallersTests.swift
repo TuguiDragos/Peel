@@ -454,6 +454,26 @@ struct InstallersTests {
         #expect(items.allSatisfy { ($0.takesOnDisk ?? 0) >= 400_000 && ($0.size ?? .max) < 400_000 })
     }
 
+    @Test func twoCopiesOfAnInstallerCountOnceAndComeBeforeASmallerOne() async throws {
+        let directory = try TemporaryDirectory()
+        let original = try directory.savedFile("Downloads/Tool-1.xip", bytes: 1_048_576)
+        let copy = try directory.directory("Documents").appending(path: "Tool-1 copy.xip")
+        try directory.clone(original, to: copy)
+        let smaller = try directory.savedFile("Downloads/Other-2.dmg", bytes: 262_144)
+        for url in [original, copy, smaller] { try age(url, changedHoursAgo: 2, addedHoursAgo: 2) }
+
+        let items = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, minimumSize: 100_000
+        ).items(in: .appInstaller)
+
+        let (big, small) = (ReclaimableSpace.allocated(original), ReclaimableSpace.allocated(smaller))
+        #expect(items.last?.name == "Other-2.dmg")
+        #expect(items.map(\.size) == [0, 0, small], "each alone")
+        #expect(items.total == SizeTotal([big, small]))
+        #expect(items.figure(of: .appInstaller, canUseHelper: false) == SizeTotal([big, small]))
+        #expect(items.filter { $0.url != copy }.total == SizeTotal([small]), "the copy that stays holds them")
+    }
+
     @Test func listsTheBackupsKeptOnAnotherDiskThroughALink() async throws {
         let directory = try TemporaryDirectory()
         let elsewhere = try directory.directory("Disk/Backup/00008030-00AB")

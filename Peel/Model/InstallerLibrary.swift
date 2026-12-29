@@ -138,7 +138,7 @@ extension InstallerLibrary: CarriesSelection {
                 title: String(localized: kind.title),
                 source: kind.title.inEnglish,
                 sourceKey: "installers.\(kind.rawValue)",
-                sizes: Dictionary(selected.map { ($0.url, $0.size) }, uniquingKeysWith: { first, _ in first })
+                sizes: selected.sizes
             )
         }
     }

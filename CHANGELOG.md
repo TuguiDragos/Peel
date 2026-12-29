@@ -1184,6 +1184,9 @@ Every change is below, in detail.
 - When Downloads, the backups of your devices, or another folder this page looks in is on a network disk that stopped
   answering, the page names it and lists the rest. The scan never ended, and neither did the scans of Plug-ins and Intel
   Software with a folder of plug-ins on such a disk.
+- 2 copies of an installer on the same disk, which share their space, count it once in the figure of their kind and in
+  the total when both go, and the list places them by what they take. Each said Zero kB at the end of the list, and so
+  did the 2 together.
 - An encrypted `.iso` is known as an encrypted disk image, as a `.dmg` is, and waits for you to choose it.
 - A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
   kB.

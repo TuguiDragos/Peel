@@ -50,6 +50,7 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
     /// The home folder, or the disk's root, it sits below with no link on the way, so a link put there since the scan
     /// stops the move.
     public var foundBelow: URL? = nil
+    var sharedBlocks = SharedBlocks()
 
     public struct Update: Sendable, Hashable {
         public enum Standing: Sendable {
@@ -102,9 +103,11 @@ extension InstallerItem: FoundByAScan {
 
 extension InstallerItem {
     /// The item, noting what it takes on disk when moving it frees less than that.
-    func taking(_ taken: Int64?) -> InstallerItem {
+    func taking(_ contents: FolderContents?) -> InstallerItem {
         var item = self
-        if let taken, let size, size < taken { item.takesOnDisk = taken }
+        guard let contents else { return item }
+        if let size, size < contents.taken { item.takesOnDisk = contents.taken }
+        item.sharedBlocks = contents.sharedBlocks
         return item
     }
 
@@ -131,13 +134,23 @@ extension Collection where Element == InstallerItem {
 
     /// What moving the items could free now, as an orphan group counts it.
     public func movable(canUseHelper: Bool) -> SizeTotal {
-        SizeTotal(movableItems(canUseHelper: canUseHelper).map(\.size))
+        movableItems(canUseHelper: canUseHelper).total
     }
+
+    /// The size of each item, nil where it is not known, as they all move together: what 2 copies of an installer hold
+    /// together counts with the first.
+    public var sizes: [URL: Int64?] {
+        let together = FreedTogether.among(map { ($0.url, $0.sharedBlocks) })
+        let measured = [URL: Int64](measured: map { ($0.url, $0.size) }).adding(together)
+        return Dictionary(map { ($0.url, measured[$0.url]) }) { first, _ in first }
+    }
+
+    public var total: SizeTotal { SizeTotal(sizes.values) }
 
     /// What a kind's row and page show: what moving could free, none while nothing could move now, or what is there
     /// for a device backup, which Peel only shows.
     public func figure(of kind: InstallerItem.Kind, canUseHelper: Bool) -> SizeTotal? {
-        guard kind != .deviceBackup else { return SizeTotal(map(\.size)) }
+        guard kind != .deviceBackup else { return total }
         let movable = movable(canUseHelper: canUseHelper)
         return movable.isNothing ? nil : movable
     }
@@ -280,15 +293,15 @@ public enum Installers {
                 guard isInstaller || isArchive || isIncomplete || firmwareExtensions.contains(suffix),
                       !exclusions.excludes(url), !exclusions.holds(url), !Task.isCancelled
                 else { continue }
-                let (size, taken, seen, newestInside) = await measured(url, by: measure)
-                guard isWorthARow(taken, minimumSize) else { continue }
+                let (size, known, seen, newestInside) = await measured(url, by: measure)
+                guard isWorthARow(known, minimumSize) else { continue }
                 let heldBack = heldBack(
                     url, seen: seen, in: folder, syncKeeper: syncKeeper, openFiles: openFiles
                 )
                 if isIncomplete {
                     items.append(
                         incompleteDownload(at: url, size: size, heldBack: heldBack, newestInside: newestInside)
-                            .taking(taken)
+                            .taking(known)
                     )
                 } else if isArchive {
                     guard let inside = installerInside(zip: url) else { continue }
@@ -296,7 +309,7 @@ public enum Installers {
                         at: url, size: size, heldBack: heldBack,
                         installedApps: origins.showsADownload(url) ? installedApps : [], named: inside
                     )
-                    items.append(unlessItMayStillBeNeeded(installer.taking(taken), origins: origins))
+                    items.append(unlessItMayStillBeNeeded(installer.taking(known), origins: origins))
                 } else if isInstaller {
                     // A name says only what a file is called: one nothing shows was downloaded may be the person's
                     // own disk image, named for the app its work was made with, so it is no installed app's installer.
@@ -304,12 +317,12 @@ public enum Installers {
                         at: url, size: size, heldBack: heldBack,
                         installedApps: origins.showsADownload(url) ? installedApps : []
                     )
-                    items.append(unlessItMayStillBeNeeded(installer.taking(taken), origins: origins))
+                    items.append(unlessItMayStillBeNeeded(installer.taking(known), origins: origins))
                 } else {
                     items.append(firmware(
                         at: url, size: size,
                         heldBack: heldBack ?? (arrivedRecently(url, newestInside: nil) ? .arrivedRecently : nil)
-                    ).taking(taken))
+                    ).taking(known))
                 }
             }
         }
@@ -403,8 +416,9 @@ public enum Installers {
             return item
         }
         return InstallerScan(
-            // An unknown size sorts first: an item that ran out of time is most likely one of the biggest.
-            items: items.sorted { ($0.size ?? .max) > ($1.size ?? .max) },
+            // By what each takes: a copy that shares its storage frees nothing alone. An unknown size sorts first,
+            // since an item that ran out of time is most likely one of the biggest.
+            items: items.sorted { ($0.takesOnDisk ?? $0.size ?? .max) > ($1.takesOnDisk ?? $1.size ?? .max) },
             unreadableLocations: unreadable,
             needsFullDiskAccess: refusedByPrivacy && FullDiskAccess.mayBeMissing(),
             keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) },
@@ -499,21 +513,21 @@ public enum Installers {
         AttachedDiskImages.mayBeAttached(url) && BoundedRead.prefix(of: url, count: 8) == Data("encrcdsa".utf8)
     }
 
-    /// What measuring `url` gave: what moving it frees and what it takes on disk, both nil when not known, why what it
-    /// saw leaves the item for the person to choose, and the newest write it saw.
+    /// What measuring `url` gave: what moving it frees and what was seen, both nil when not known, why what it saw
+    /// leaves the item for the person to choose, and the newest write it saw.
     private static func measured(
         _ url: URL,
         by measure: LeftoverScanner.Measure
-    ) async -> (size: Int64?, taken: Int64?, heldBack: HoldBack?, newestChange: Date?) {
+    ) async -> (size: Int64?, known: FolderContents?, heldBack: HoldBack?, newestChange: Date?) {
         let contents = await measure(url)
         let known = contents.flatMap { $0.couldNotBeRead ? nil : $0 }
-        return (known?.size, known?.taken, HoldBack.seen(in: contents), contents?.newestChange)
+        return (known?.size, known, HoldBack.seen(in: contents), contents?.newestChange)
     }
 
     /// True when what an item takes on disk reaches `minimumSize`, whatever moving it frees: a copy sharing its storage
     /// with the file it was made from is as big as that file. An unknown size could be any size, so it is kept.
-    private static func isWorthARow(_ taken: Int64?, _ minimumSize: Int64) -> Bool {
-        taken.map { $0 >= minimumSize } ?? true
+    private static func isWorthARow(_ known: FolderContents?, _ minimumSize: Int64) -> Bool {
+        known.map { $0.taken >= minimumSize } ?? true
     }
 
     /// Makes the item for an app installer. For an archive, `name` is what is inside it, which is matched
@@ -645,8 +659,8 @@ public enum Installers {
             where url.isNamedAsAnApp && isMacOSInstaller(url) {
                 guard !Task.isCancelled else { return items }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
-                let (size, taken, seen, newest) = await measured(url, by: measure)
-                guard isWorthARow(taken, minimumSize) else { continue }
+                let (size, known, seen, newest) = await measured(url, by: measure)
+                guard isWorthARow(known, minimumSize) else { continue }
                 let info = AppInspector.infoDictionary(in: url.appending(path: "Contents", directoryHint: .isDirectory))
                 let version = AppInspector.stated(info?["CFBundleShortVersionString"])
                 items.append(InstallerItem(
@@ -662,7 +676,7 @@ public enum Installers {
                     heldBack: heldBack(
                         url, seen: seen, in: folder, syncKeeper: syncKeeper, openFiles: openFiles
                     ) ?? (arrivedRecently(url, newestInside: newest) ? .arrivedRecently : nil)
-                ).taking(taken))
+                ).taking(known))
             }
         }
         return items
@@ -705,14 +719,14 @@ public enum Installers {
             where firmwareExtensions.contains(url.pathExtension.lowercased()) {
                 guard !Task.isCancelled else { return items }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
-                let (size, taken, seen, _) = await measured(url, by: measure)
-                guard isWorthARow(taken, minimumSize) else { continue }
+                let (size, known, seen, _) = await measured(url, by: measure)
+                guard isWorthARow(known, minimumSize) else { continue }
                 let place = Folder(url: folder, isSharedWithEveryone: false)
                 let heldBack = heldBack(url, seen: seen, in: place, syncKeeper: syncKeeper, openFiles: openFiles)
                 items.append(firmware(
                     at: url, size: size,
                     heldBack: heldBack ?? (arrivedRecently(url, newestInside: nil) ? .arrivedRecently : nil)
-                ).taking(taken))
+                ).taking(known))
             }
         }
         return items
@@ -799,8 +813,8 @@ public enum Installers {
             guard !Task.isCancelled else { return items }
             guard !exclusions.excludes(folder.url), !exclusions.holds(folder.url), !folder.isAnExcludedApps(exclusions)
             else { continue }
-            let (size, taken, seen, _) = await measured(folder.url, by: measure)
-            guard isWorthARow(taken, minimumSize) else { continue }
+            let (size, known, seen, _) = await measured(folder.url, by: measure)
+            guard isWorthARow(known, minimumSize) else { continue }
             let update = DownloadedUpdate.newest(in: folder.url, keptBy: folder.updater)
             let fromElsewhere = folder.identifier == nil ? elsewhere[folder.key] : nil
             if folder.identifier == nil {
@@ -842,7 +856,7 @@ public enum Installers {
                 updatesApp: !mayStillBeInstalled ? nil : folder.identifier.flatMap { identifier in
                     name.map { InstallerItem.UpdatedApp(identifier: identifier, name: $0) }
                 }
-            ).taking(taken))
+            ).taking(known))
         }
         return items
     }
@@ -934,8 +948,8 @@ public enum Installers {
                     continue
                 }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
-                let (size, taken, seen, _) = await measured(url, by: measure)
-                guard isWorthARow(taken, minimumSize) else { continue }
+                let (size, known, seen, _) = await measured(url, by: measure)
+                guard isWorthARow(known, minimumSize) else { continue }
                 let place = Folder(url: folder, isSharedWithEveryone: false)
                 let heldBack = heldBack(
                     url, seen: seen, in: place, syncKeeper: syncKeeper, openFiles: openFiles
@@ -948,7 +962,7 @@ public enum Installers {
                     items.append(appInstaller(
                         at: url, size: size, heldBack: heldBack ?? .keptByAnApp, installedApps: installedApps,
                         named: named
-                    ).taking(taken))
+                    ).taking(known))
                     continue
                 }
                 let isUnused = PathPattern.comparablePath(of: folder) == virtualBuddysImages
@@ -956,7 +970,7 @@ public enum Installers {
                 items.append(firmware(
                     at: url, size: size, heldBack: heldBack ?? .keptByAnApp,
                     notes: isUnused ? [.unusedByAnyVirtualMachine] : []
-                ).taking(taken))
+                ).taking(known))
             }
         }
         return items
