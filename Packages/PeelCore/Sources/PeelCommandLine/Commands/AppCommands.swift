@@ -1069,6 +1069,9 @@ struct UninstallCommand: AsyncParsableCommand {
             }
             let recorded = await plan.record(result, from: target.name)
             await LeftForAnAdministrator().record(uninstallation.leftForAnAdministrator(after: result))
+            if result.trashed.contains(where: { $0.originalURL == target.url }) {
+                await AppMemory().rememberLeaving(target)
+            }
             return (reset, result, recorded)
         }
         let privacy = reset.map { Self.privacyOutcome($0, app: target, after: result) }

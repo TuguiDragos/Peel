@@ -173,6 +173,13 @@ public struct AppMemory: Sendable {
         await remember(apps, gone: gone, now: now, within: FileSize.budget) { $0.stillInstalled(on: $1) }
     }
 
+    /// Records an app Peel has just moved, and when it left, so what it leaves behind is still found by its name.
+    public func rememberLeaving(_ app: InstalledApp, now: Date = .now) async {
+        await remember([app], now: now)
+        guard let identifier = app.bundleIdentifier else { return }
+        await remember([], gone: [identifier], now: now)
+    }
+
     /// Whether an app left asks its place's disk, which may not answer, so that is asked before the lock is taken.
     func remember(
         _ apps: [InstalledApp], gone: Set<String>, now: Date, within budget: TimeInterval,

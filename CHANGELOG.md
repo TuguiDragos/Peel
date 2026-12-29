@@ -1572,6 +1572,8 @@ Every change is below, in detail.
 - For an app `peel` never moves, such as Safari, or one that its maker or Finder removes, `peel leftovers` and the dry
   run of `peel uninstall` give that reason alone. While the app was open they told you to quit it first.
 - `peel uninstall` says which folder of the app or its maker the move leaves empty and takes too.
+- What an app uninstalled with `peel uninstall` leaves for you to review shows in Orphaned Files and in `peel orphans`
+  under the name of that app, even when Peel had never seen it. A folder that carries only the name was listed nowhere.
 - `peel duplicates` and `peel projects` say when the disk of a folder they are given didn't answer in time, instead of
   waiting for its server before they start.
 - From a script, `peel uninstall` says why it refuses an app, such as one its maker uninstalls, before it asks for

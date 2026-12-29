@@ -160,6 +160,19 @@ struct AppMemoryTests {
         #expect(back.first { $0.bundleIdentifier == "org.example.gone" }?.goneSince == nil, "installed again")
     }
 
+    @Test func anAppItHadNotSeenIsRememberedAsItLeavesWithWhenItLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let memory = AppMemory(url: directory.url.appending(path: "apps.json"))
+        let left = Date(timeIntervalSince1970: 1_800_000_000)
+
+        await memory.rememberLeaving(app("Gone", "org.example.gone"), now: left)
+
+        let remembered = await memory.load().first
+        #expect(remembered?.bundleIdentifier == "org.example.gone")
+        #expect(remembered?.name == "Gone")
+        #expect(remembered?.goneSince == left)
+    }
+
     /// A memory that leads nowhere cannot be read, so it is left as it is rather than replaced by a new file.
     @Test func leavesAMemoryItCannotReachAsItIs() async throws {
         let directory = try TemporaryDirectory()
