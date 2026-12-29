@@ -214,6 +214,18 @@ struct AppResetTests {
         #expect(!reset.needsFullDiskAccess)
     }
 
+    @Test(.permissionsHold) func aContainerWhoseDocumentsItCouldNotSeeStillHasItsSettingsOffered() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Containers/com.example.app/Data/Library/Caches/cache", bytes: 4096)
+        try directory.directory("Library/Containers/com.example.app/Data/Documents")
+        try directory.setPermissions(0, of: "Library/Containers/com.example.app/Data/Documents")
+        defer { try? directory.setPermissions(0o755, of: "Library/Containers/com.example.app/Data/Documents") }
+
+        let reset = await AppReset.prepare(app(), installedApps: [app()], environment: home(directory))
+
+        #expect(reset.items.map(\.url.lastPathComponent) == ["Caches"])
+    }
+
     @Test(.permissionsHold) func saysThatMacOSKeptPeelOutOfWhatItWouldOffer() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)

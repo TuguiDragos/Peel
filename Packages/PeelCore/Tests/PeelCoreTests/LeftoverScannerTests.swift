@@ -1719,6 +1719,20 @@ struct LeftoverScannerTests {
         #expect(await leftover(photos, .applicationSupport).match.heldBack == .holdsALibrary)
     }
 
+    @Test(.permissionsHold) func documentsItCouldNotSeeAreNotSaidToBeThere() async throws {
+        let directory = try TemporaryDirectory()
+        let documents = "home/Library/Containers/net.example.client/Data/Documents"
+        try directory.directory(documents)
+        try directory.setPermissions(0, of: documents)
+        defer { try? directory.setPermissions(0o755, of: documents) }
+
+        let scanner = LeftoverScanner(environment: environment(in: directory))
+        let scan = await scanner.scan(tunewell, installedApps: [tunewell])
+
+        let container = try #require(scan.leftovers.first { $0.url.lastPathComponent == "net.example.client" })
+        #expect(container.match.heldBack == .couldNotLookInside)
+    }
+
     @Test func aLeftoverThatSyncsToTheCloudCannotBeSelected() async throws {
         let directory = try TemporaryDirectory()
         let synced = try directory.directory("home/Documents/Example")

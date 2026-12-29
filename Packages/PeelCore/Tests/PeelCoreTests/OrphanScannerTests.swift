@@ -1886,15 +1886,19 @@ struct OrphanScannerTests {
     }
 
     /// With the app gone, what it kept in `Data/Documents` may be the only copy of what its user made.
-    @Test func anOrphanedContainerThatHoldsDocumentsSaysSo() async throws {
+    @Test(.permissionsHold) func anOrphanedContainerThatHoldsDocumentsSaysSo() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Containers/com.gone.notes/Data/Documents/novel.txt")
         try directory.file("home/Library/Containers/com.gone.cache/Data/Library/Caches/cache.db")
+        try directory.directory("home/Library/Containers/com.gone.unseen/Data/Documents")
+        try directory.setPermissions(0, of: "home/Library/Containers/com.gone.unseen/Data/Documents")
+        defer { try? directory.setPermissions(0o755, of: "home/Library/Containers/com.gone.unseen/Data/Documents") }
 
         let scan = await scanner(in: directory).scan(installedApps: installed)
         let items = scan.groups.flatMap(\.items)
 
         #expect(items.first { $0.url.lastPathComponent == "com.gone.notes" }?.leftAlone == .holdsDocuments)
+        #expect(items.first { $0.url.lastPathComponent == "com.gone.unseen" }?.leftAlone == .couldNotLookInside)
         #expect(items.first { $0.url.lastPathComponent == "com.gone.cache" }?.leftAlone == nil)
     }
 

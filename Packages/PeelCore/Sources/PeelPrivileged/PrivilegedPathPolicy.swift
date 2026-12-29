@@ -211,7 +211,7 @@ public struct PrivilegedPathPolicy: Sendable {
         // root, so it asks this itself rather than trusting the app to.
         guard
             !ProtectedData.holds(resolved, home: homeDirectory),
-            !ProtectedData.holdsAContainersDocuments(resolved),
+            ProtectedData.holdsAContainersDocuments(resolved) == .nothing,
             ProtectedData.holdsWorkKeptInACache(resolved) == .nothing,
             ProtectedData.holdsALibrary(resolved) == .nothing,
             ProtectedData.holdsABrowserWallet(resolved) == .nothing

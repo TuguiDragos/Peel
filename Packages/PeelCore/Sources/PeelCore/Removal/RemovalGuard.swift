@@ -279,7 +279,11 @@ struct RemovalGuard: Sendable {
             }
             // An uninstall lists a whole container, and the documents inside would go with it. Space lists a
             // vendor's whole cache folder, and work kept only there (an IDE's local history) would go with it.
-            guard !ProtectedData.holdsAContainersDocuments(name) else { return .holdsDocuments }
+            switch ProtectedData.holdsAContainersDocuments(name) {
+            case .nothing: break
+            case .notKnown: return .couldNotLookInside
+            case .found, .tooMany: return .holdsDocuments
+            }
             let work = ProtectedData.holdsWorkKeptInACache(name)
             guard work != .found else { return .holdsWorkKeptInACache }
             let library = ProtectedData.holdsALibrary(name)

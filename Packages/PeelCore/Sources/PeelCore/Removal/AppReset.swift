@@ -40,7 +40,7 @@ public struct AppReset: Sendable {
     static let lookedPast: Set<HoldBack> = [
         .holdsDocuments, .holdsKeys, .holdsLocalMail, .holdsMessageHistory, .holdsPasswordsOrCodes,
         .holdsVPNConnections, .holdsSignIns, .holdsTheIDOfThisMac, .holdsTorrents, .holdsWorkMadeWithTheApp,
-        .holdsVirtualMachines,
+        .holdsVirtualMachines, .couldNotLookInside,
     ]
 
     /// The only folders a reset clears inside a sandboxed app's container. The container also holds the user's
@@ -270,8 +270,7 @@ public struct AppReset: Sendable {
         }
 
         var isKeptOut = own.contains { leftover in
-            leftover.match.heldBack == .couldNotLookInside
-                && (leftover.kind == .containers || offered(as: leftover.kind) != nil)
+            leftover.match.heldBack == .couldNotLookInside && offered(as: leftover.kind) != nil
                 && FullDiskAccess.whyUnlistable(leftover.url) == .privacy
         }
         for container in usable.filter({ $0.kind == .containers }) {

@@ -730,6 +730,9 @@ Every change is below, in detail.
 - A reset no longer offers a folder of a container that holds backups or a virtual machine, nor anything in a
   container where an app may keep what exists only on this Mac anywhere inside it, as BBEdit does, and it no longer
   asks for Full Disk Access to look inside such a container.
+- Without Full Disk Access, the container of a sandboxed app, such as one from the App Store, says that macOS kept Peel
+  from looking inside, here and in Orphaned Files. It said that the documents of the app were there, though Peel had
+  not seen any. With Full Disk Access, a container with no documents in it goes with its app.
 - An uninstall takes the file of a launch job that names the app, or has the label of a job the app carries, when the
   team of the app signed the program it runs. That program goes too, whatever maker their names say. Uninstalling
   Pritunl or Clash Party left a service running as root.

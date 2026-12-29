@@ -631,6 +631,7 @@ public struct LeftoverScanner: Sendable {
         let contents = await measure(url)
         let path = url.path(percentEncoded: false)
         let requiresPrivileges = parent.requiresPrivileges(toRemove: url)
+        let documents = kind == .containers ? ProtectedData.holdsAContainersDocuments(path) : .nothing
         let wallet = ProtectedData.holdsABrowserWallet(path)
         let library = ProtectedData.holdsALibrary(path)
         let work = ProtectedData.holdsWorkKeptInACache(path)
@@ -641,7 +642,7 @@ public struct LeftoverScanner: Sendable {
             (.goneAtNextStartup, nil)
         } else if ProtectedData.holds(path, home: home) || wallet == .found {
             (.holdsKeys, nil)
-        } else if kind == .containers, ProtectedData.holdsAContainersDocuments(path) {
+        } else if documents == .found {
             (.holdsDocuments, nil)
         } else if library == .found {
             (.holdsALibrary, nil)
@@ -649,6 +650,8 @@ public struct LeftoverScanner: Sendable {
             (.holdsWorkKeptInACache, nil)
         } else if let nobody = parent.whyNobodyCanMove(url) {
             (nobody, nil)
+        } else if documents == .notKnown {
+            (.couldNotLookInside, nil)
         } else if [wallet, library, work].contains(.tooMany) {
             (.tooManyToLookThrough, nil)
         } else if !requiresPrivileges, [wallet, library, work].contains(.notKnown) {

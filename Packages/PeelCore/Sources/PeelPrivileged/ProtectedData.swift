@@ -315,25 +315,29 @@ public enum ProtectedData: Sendable {
         }
     }
 
-    /// True for a sandboxed app's container, or the `Data` folder inside it, while `Data/Documents` holds
-    /// anything or cannot be read. Moving either would take the user's documents along. It reads the disk, so
-    /// it needs the path as spelled on disk, not lowercased.
-    public static func holdsAContainersDocuments(_ path: String) -> Bool {
+    /// Whether a sandboxed app's container, or the `Data` folder inside it, holds anything in `Data/Documents`. Moving
+    /// either would take the user's documents along. It reads the disk, so it needs the path as spelled on disk, not
+    /// lowercased.
+    public static func holdsAContainersDocuments(_ path: String) -> Finding {
         let components = PathComponents.of(path)
         guard
             let containers = components.lastIndex(where: { $0.lowercased() == "containers" }),
             containers >= 1, components[containers - 1].lowercased() == "library",
             components.count > containers + 1
-        else { return false }
+        else { return .nothing }
         let inside = components[(containers + 2)...]
-        guard inside.isEmpty || (inside.count == 1 && inside[inside.startIndex].lowercased() == "data") else { return false }
+        guard inside.isEmpty || (inside.count == 1 && inside[inside.startIndex].lowercased() == "data")
+        else { return .nothing }
 
         let documents = "/" + components[...(containers + 1)].joined(separator: "/") + "/Data/Documents"
         var info = stat()
-        guard lstat(documents, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return false }
-        if let count = FolderEntries.count(at: documents), count > leftByFinder.count { return true }
-        guard let names = try? look(in: documents, followingLinks: false).get() else { return true }
-        return names.contains { !isLeftByFinder($0) }
+        guard lstat(documents, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return .nothing }
+        if let count = FolderEntries.count(at: documents), count > leftByFinder.count { return .found }
+        return switch look(in: documents, followingLinks: false) {
+        case .success(let names): names.allSatisfy(isLeftByFinder) ? .nothing : .found
+        case .failure(.closed): .notKnown
+        case .failure(.tooMany): .found
+        }
     }
 
     private static let leftByFinder: Set<String> = [".DS_Store", ".localized"]

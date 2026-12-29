@@ -926,7 +926,8 @@ struct AttackRemovalGuardTests {
 
         try directory.setPermissions(0o000, of: "home/Library/Containers/com.example.empty/Data/Documents")
         defer { try? directory.setPermissions(0o755, of: "home/Library/Containers/com.example.empty/Data/Documents") }
-        #expect(!guardian.allowsRemoval(of: home.appending(path: "Library/Containers/com.example.empty")), "a folder that cannot be read was taken for empty")
+        let unseen = guardian.refusal(of: home.appending(path: "Library/Containers/com.example.empty"))
+        #expect(unseen == .couldNotLookInside, "a folder that cannot be read was taken for empty")
     }
 
     /// Every account on the Mac has a keychain and a mailbox. Like the helper, the guard refuses another

@@ -1162,12 +1162,13 @@ public struct OrphanScanner: Sendable {
         let own = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         let path = url.path(percentEncoded: false)
         let requiresPrivileges = parent.requiresPrivileges(toRemove: url)
+        let documents = kind == .containers ? ProtectedData.holdsAContainersDocuments(path) : .nothing
         let wallet = ProtectedData.holdsABrowserWallet(path)
         let library = ProtectedData.holdsALibrary(path)
         let work = ProtectedData.holdsWorkKeptInACache(path)
         let heldBack: HoldBack? = if kind == .temporaryItems, FileAccess.cannotBeRemoved(url) {
             .goneAtNextStartup
-        } else if kind == .containers, ProtectedData.holdsAContainersDocuments(path) {
+        } else if documents == .found {
             .holdsDocuments
         } else if ProtectedData.holds(path, home: home) || wallet == .found {
             .holdsKeys
@@ -1177,6 +1178,8 @@ public struct OrphanScanner: Sendable {
             .holdsWorkKeptInACache
         } else if let nobody = parent.whyNobodyCanMove(url) {
             nobody
+        } else if documents == .notKnown {
+            .couldNotLookInside
         } else if [wallet, library, work].contains(.tooMany) {
             .tooManyToLookThrough
         } else if !requiresPrivileges, [wallet, library, work].contains(.notKnown) {

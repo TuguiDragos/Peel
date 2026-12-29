@@ -1208,7 +1208,7 @@ extension HoldBack {
         case .closedByPermissions:
             "Not selected: its own permissions keep your account out, which Full Disk Access does not change."
         case .couldNotLookInside:
-            "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet."
+            "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet or your documents."
         case .tooManyToLookThrough:
             "Not selected: a folder inside holds too many items to look through quickly. If you move it, Peel looks through it once first, and leaves it where it is if anything there is something Peel protects."
         case .tooManyToList:
@@ -1367,7 +1367,7 @@ extension HoldBack {
             return "Not selected: macOS kept Peel from reading inside. Full Disk Access may let Peel see."
         }
         if self == .couldNotLookInside, mayNeedFullDiskAccess {
-            return "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet. Full Disk Access may let Peel see."
+            return "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet or your documents. Full Disk Access may let Peel see."
         }
         if self == .openInAProgram, !programs.isEmpty {
             return "Not selected: it is open in \(programs.formatted(.list(type: .and))) right now, which may still be using it."
