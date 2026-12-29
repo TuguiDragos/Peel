@@ -263,6 +263,8 @@ build systems, editors, cloud and virtual machine tools, game engines, and AI mo
   packages.
 - **What is never listed:** what a browser or an app keeps for you, a profile a browser still has open, a
   toolchain, or anything holding an account.
+- **A tool that is running keeps its caches,** a coding agent in Terminal included. Quit it first. An older version of
+  it can go meanwhile.
 - **Models.** Under a store of models, while the Ollama, Hugging Face, or Docker program is on the Mac, the page
   gives the commands of that tool to list the models and remove one. Peel never runs them.
 

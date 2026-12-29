@@ -1095,8 +1095,10 @@ or a file in its repository at a commit, which the tests hold.
   - a clone of another repository
   - a recent write or a listening port, where a server may still use it
   - a workspace that may still be in use
-- **Nothing moves while one of the apps of the tool runs** (`runningApp`), and a folder in the temporary folder that a
-  program holds open is not listed.
+- **Nothing moves while an app or a program of the tool runs** (`runningApp`), but an older version of it can
+  (`toQuit(beforeMoving:)`). A program is known by the name typed in Terminal, by the folder the tool keeps its
+  versions in, or, when Node.js runs it, by its script.
+- **A folder in the temporary folder that a program holds open** is not listed.
 
 </details>
 

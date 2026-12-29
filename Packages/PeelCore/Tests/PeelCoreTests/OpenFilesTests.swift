@@ -540,23 +540,6 @@ struct OpenFilesTests {
         #expect(named == ["perl"] && relative == ["perl"])
     }
 
-    private func whileRunning<Answer>(
-        _ program: URL, _ arguments: [String], in folder: URL, answer: () throws -> Answer
-    ) throws -> Answer {
-        let process = Process()
-        process.executableURL = program
-        process.arguments = arguments
-        process.currentDirectoryURL = folder
-        let input = Pipe()
-        let output = Pipe()
-        process.standardInput = input
-        process.standardOutput = output
-        try process.run()
-        defer { process.terminate() }
-        #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
-        return try answer()
-    }
-
     @Test func aScriptNamedFromTheFolderItsProgramWorksInHoldsIt() throws {
         let directory = try TemporaryDirectory()
         let script = Data("$| = 1; print qq(ready\\n); <STDIN>;\n".utf8)

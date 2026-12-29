@@ -23,6 +23,20 @@ extension RunningProgram {
         }
     }
 
+    /// The names `programs` go by in Terminal: that of each file, which npm links as `claude.exe` or `.kilo` on a Mac
+    /// too, and for one that runs a script, as Node.js does, that of the script or the title it took.
+    static func names(of programs: [pid_t: String]) -> Set<String> {
+        programs.reduce(into: []) { names, running in
+            names.formUnion(([running.value] + OpenFiles.script(runBy: running.key)).map(commandName))
+        }
+    }
+
+    private static func commandName(_ path: String) -> String {
+        let name = PathComponents.of(path).last ?? ""
+        let ending = [".exe", ".js", ".mjs", ".cjs", ".py"].first(where: name.hasSuffix) ?? ""
+        return String(name.dropLast(ending.count).drop { $0 == "." })
+    }
+
     static func isThisAccounts(_ pid: pid_t) -> Bool {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)

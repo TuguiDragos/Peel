@@ -85,6 +85,71 @@ struct DeveloperCachesTests {
         #expect(DeveloperCaches.definitions.first { $0.id == "nuget" }?.programs == ["dotnet"])
     }
 
+    @Test func waitsForAToolThatRunsUnderAnotherNameButNotToMoveAnOlderVersion() throws {
+        let directory = try TemporaryDirectory()
+        let name = "org-example-agent-\(UUID().uuidString.prefix(8))"
+        func location(_ path: String, _ kind: DeveloperEnvironment.ContentKind) -> DeveloperEnvironment.Location {
+            DeveloperEnvironment.Location(
+                url: directory.url.appending(path: path), kind: kind, size: 1, source: "https://example.com"
+            )
+        }
+        let cache = location("cache", .cache), older = location("versions/2.1.2", .environments)
+        let agent = DeveloperEnvironment(
+            id: "agent", name: "Agent", systemImage: "terminal", appBundleIdentifiers: [], locations: [cache, older],
+            programs: [name],
+            versionFolders: [directory.url.appending(path: "versions", directoryHint: .isDirectory)]
+        )
+        func isWaitedFor(as quitting: String?) {
+            #expect(agent.toQuit(beforeMoving: [cache.url]) == quitting)
+            #expect(agent.toQuit(beforeMoving: [cache.url, older.url]) == quitting)
+            #expect(agent.toQuit(beforeMoving: [older.url]) == nil)
+        }
+        isWaitedFor(as: nil)
+
+        for (file, quitting) in [
+            ("\(name).exe", name), (".\(name)", name), ("versions/2.1.3", "Agent"), ("\(name)-other", nil),
+        ] {
+            let program = try directory.runningProgram(file)
+            isWaitedFor(as: quitting)
+            program.terminate()
+            program.waitUntilExit()
+        }
+        isWaitedFor(as: nil)
+    }
+
+    /// Node.js runs many of these tools: the process is `node`, and the tool is its script, or the title it takes.
+    @Test func waitsForAToolAnInterpreterRuns() throws {
+        let directory = try TemporaryDirectory()
+        let name = "org-example-agent-\(UUID().uuidString.prefix(8))"
+        let agent = DeveloperEnvironment(
+            id: "agent", name: "Agent", systemImage: "terminal", appBundleIdentifiers: [], locations: [],
+            programs: [name]
+        )
+        let waits = Data("$| = 1; print qq(ready\\n); <STDIN>;\n".utf8)
+        try directory.file("bin/\(name)", contents: waits)
+        try directory.file("bin/\(name).mjs", contents: waits)
+        try directory.file("bin/other", contents: waits)
+        func quitting(whileRunning arguments: String...) throws -> String? {
+            try whileRunning(URL(filePath: "/usr/bin/perl"), arguments, in: directory.url.appending(path: "bin")) {
+                agent.runningApp
+            }
+        }
+
+        #expect(try quitting(whileRunning: name) == name)
+        #expect(try quitting(whileRunning: "-w", "\(name).mjs", "other") == name)
+        #expect(try quitting(whileRunning: "other", name) == nil)
+    }
+
+    @Test func theTerminalAgentsAreWaitedFor() {
+        let programs = Dictionary(uniqueKeysWithValues: DeveloperCaches.definitions.map { ($0.id, $0.programs) })
+        #expect(programs["claudecode"] == ["claude"] && programs["codex"] == ["codex"])
+        #expect(programs["copilotcli"] == ["copilot"] && programs["opencode"] == ["opencode"])
+        #expect(programs["kilo"] == ["kilo"] && programs["cline"] == ["cline"])
+        #expect(programs["continue"] == ["cn"] && programs["openclaw"] == ["openclaw"])
+        let versions = DeveloperCaches.definitions.filter { !$0.versionFolders.isEmpty }.map(\.id)
+        #expect(versions == ["claudecode", "codex", "cursoragent"])
+    }
+
     @Test func saysWhatAToolKeepsElsewhereThroughALink() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

@@ -1104,6 +1104,9 @@ Every change is below, in detail.
 - A folder a running program has open, runs from, or listens at a socket in is no longer recommended, so a tool
   writing its cache at that moment keeps it.
 - The folders of NuGet wait for `dotnet` to quit, since a running build reads the packages from there.
+- The caches and logs of the coding agents Developer lists, such as Claude Code, Codex CLI, and opencode, wait for the
+  agent to quit, on the page and in `peel caches`. They could move from under a running session. An older version of an
+  agent can still go while it runs.
 - The cache of pre-commit is no longer recommended while it holds a copy of changes you had not staged, which
   pre-commit sets aside at each run and never removes, and its row says why.
 - The caches of an app built on Electron are found in the data folder Electron names from the `package.json` of the

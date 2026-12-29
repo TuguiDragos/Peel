@@ -133,6 +133,8 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
     public var appIdentifierPrefixes: [String] = []
     /// The programs of the tool, by name, that use these locations with no app around them, such as `ollama serve`.
     public var programs: [String] = []
+    /// Where the installer keeps the versions of the tool, so what runs from there is the tool, whatever its name.
+    public var versionFolders: [URL] = []
     /// The tool's own commands to list its models and remove one, given to copy while its program is on this Mac.
     public var modelCommands: [String] = []
     /// The tool's own commands to clean its cache, given to copy while its program is on this Mac.
@@ -159,8 +161,8 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
     }
 
     /// The name of one of the environment's apps, or programs, that is running, which is the one to ask the user to
-    /// quit, or nil when none runs. Nothing of the environment moves while one runs, from the app or `peel`: it writes
-    /// in these folders. Asked each time, since an app can be opened at any moment.
+    /// quit, or nil when none runs. Nothing it writes in moves while one runs, from the app or `peel`. Asked each time,
+    /// since an app can be opened at any moment.
     public var runningApp: String? {
         let finderName = { (app: NSRunningApplication) in
             AppInspector.name(ofRunningAppAt: app.bundleURL, calledByItself: app.localizedName)
@@ -178,7 +180,22 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
             let app = running.first { $0.activationPolicy == .regular } ?? running.first
             if let name = app.flatMap(finderName) { return name }
         }
-        return programs.first(where: RunningProgram.isRunning(named:))
+        guard !programs.isEmpty || !versionFolders.isEmpty, let running = RunningProgram.ofEveryProcess()
+        else { return nil }
+        let names = RunningProgram.names(of: running)
+        if let named = programs.first(where: names.contains) { return named }
+        guard !versionFolders.isEmpty else { return nil }
+        return running.values.contains { isAVersion(URL(filePath: $0)) } ? name : nil
+    }
+
+    /// What to quit before the rows at `urls` move. A tool that runs holds its own version, so an older one can go.
+    public func toQuit(beforeMoving urls: Set<URL>) -> String? {
+        urls.allSatisfy(isAVersion) ? nil : runningApp
+    }
+
+    private func isAVersion(_ url: URL) -> Bool {
+        let path = PathPattern.comparablePath(of: url)
+        return versionFolders.contains { PathComponents.isPath(path, inside: PathPattern.comparablePath(of: $0)) }
     }
 }
 
@@ -195,6 +212,7 @@ public enum DeveloperCaches {
         /// The beginnings of the identifiers of apps that carry their version in it (`com.adobe.PremierePro.25`).
         var appIdentifierPrefixes: [String] = []
         var programs: [String] = []
+        var versionFolders: [String] { folders.filter { !$0.launchers.isEmpty }.map(\.path) }
         /// The Homebrew formulae that install the tool, whose programs keep these folders too.
         var homebrewFormulae: [String] = []
         var modelCommands: ToolCommands?
@@ -1387,13 +1405,13 @@ public enum DeveloperCaches {
             Folder(".claude/image-cache", .cache, source: "https://code.claude.com/docs/en/claude-directory"),
             Folder(".claude/logs", .logs, source: "https://code.claude.com/docs/en/claude-directory"),
             Folder(".claude/child-logs", .logs, source: "https://code.claude.com/docs/en/claude-directory"),
-        ]),
+        ], programs: ["claude"]),
         // OpenClaw's gateway writes a log a day for each profile and prunes them only while it runs; the rest of its
         // folder is the person's, and without `logs` it writes elsewhere, so only the logs are listed.
         Definition(id: "openclaw", name: "OpenClaw", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".openclaw/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
             Folder(".openclaw-*/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
-        ]),
+        ], programs: ["openclaw"]),
         // Devin's "Troubleshooting": every run of the CLI writes a log there, and the older ones are only gzipped.
         Definition(id: "devin", name: "Devin CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".local/share/devin/cli/logs", .logs, source: "https://docs.devin.ai/cli/troubleshooting"),
@@ -1412,12 +1430,12 @@ public enum DeveloperCaches {
                 source: "https://github.com/openai/codex/blob/712ccf9ba31831506daa7ef906eb08e3b0586b3d/scripts/install/install.sh#L19-L31",
                 launchers: [".codex/packages/app-server-daemon/current", ".codex/packages/app-server-daemon/.migration-current"]
             ),
-        ]),
+        ], programs: ["codex"]),
         Definition(id: "copilotcli", name: "GitHub Copilot CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/copilot", .cache, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"),
             Folder(".copilot/logs", .logs, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"),
             Folder(".copilot/plugin-data", .cache, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#what-you-can-safely-delete"),
-        ]),
+        ], programs: ["copilot"]),
         Definition(id: "dotslash", name: "DotSlash", systemImage: "arrow.down.circle", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/dotslash", .downloads, source: "https://github.com/facebook/dotslash/blob/2e9a518ea2564e59312a2d225f55f8701542ee1d/src/dotslash_cache.rs#L76-L85"),
         ]),
@@ -1430,21 +1448,21 @@ public enum DeveloperCaches {
         Definition(id: "opencode", name: "opencode", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cache/opencode", .cache, source: "https://github.com/anomalyco/opencode/blob/296074aab29138dd94af7d82e70b3513e28746ea/packages/util/src/global.ts#L13-L23"),
             Folder(".local/share/opencode/log", .logs, source: "https://github.com/anomalyco/opencode/blob/2bc2d04ec409231e85474f284e1fd5abaecbd895/packages/util/src/global.ts#L12-L21"),
-        ]),
+        ], programs: ["opencode"]),
         Definition(id: "kilo", name: "Kilo Code", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cache/kilo", .cache, source: "https://github.com/Kilo-Org/kilocode/blob/fb7e96eda5409517a05948b9efaf01c53997bf6e/packages/kilo-docs/pages/getting-started/settings/sandboxing.md#L108-L113"),
             Folder(".local/share/kilo/log", .logs, source: "https://github.com/Kilo-Org/kilocode/blob/f85ed2ca89d57a55a1e0a5f18d9bcdd9a7d2ec8e/packages/core/src/global.ts#L12-L36"),
-        ]),
+        ], programs: ["kilo"]),
         Definition(id: "continue", name: "Continue", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".continue/logs", .logs, source: "https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/core/util/paths.ts#L385-L399"),
             // The codebase index, which Continue makes again when missing; the `globalContext.json` beside it is its
             // state, not a cache.
             Folder(".continue/index/index.sqlite", .cache, source: "https://github.com/continuedev/continue/blob/03b05ef60c378ff06f9e39ada2e22c95fe9ef6ad/core/util/paths.ts#L326-L327"),
             Folder(".continue/index/lancedb", .cache, source: "https://github.com/continuedev/continue/blob/03b05ef60c378ff06f9e39ada2e22c95fe9ef6ad/core/util/paths.ts#L330-L331"),
-        ]),
+        ], programs: ["cn"]),
         Definition(id: "cline", name: "Cline", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cline/data/logs", .logs, source: "https://github.com/cline/cline/blob/c3a40572765b76873c597247941118c1778d02c8/docs/cli/cli-reference.mdx#L363-L376"),
-        ]),
+        ], programs: ["cline"]),
         // Cloud tools
         Definition(id: "gcloud", name: "Google Cloud CLI", systemImage: "cloud", appBundleIdentifiers: [], folders: [
             Folder(".config/gcloud/logs", .logs, source: "https://docs.cloud.google.com/compute/docs/troubleshooting/general-tips"),
@@ -2459,6 +2477,14 @@ public enum DeveloperCaches {
         locations += silent.map { unanswered($0.url, of: $0.folder) }
         guard !Task.isCancelled else { return nil }
         guard !locations.isEmpty || !linked.isEmpty else { return nil }
+        var versionFolders: [URL] = []
+        for path in definition.versionFolders {
+            let folder = search.homeDirectory.appending(path: path, directoryHint: .isDirectory)
+            let located = await SlowRead.answer(about: PathPattern.comparablePath(of: folder)) {
+                PathPattern.canonicalWithoutOpening(folder)
+            }
+            versionFolders += [folder, located].compactMap(\.self)
+        }
         return DeveloperEnvironment(
             id: definition.id,
             name: definition.name,
@@ -2467,6 +2493,7 @@ public enum DeveloperCaches {
             locations: locations.sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
             appIdentifierPrefixes: definition.appIdentifierPrefixes,
             programs: definition.programs,
+            versionFolders: versionFolders,
             keptElsewhere: linked.sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) }
         )
     }
@@ -2476,16 +2503,5 @@ extension DeveloperEnvironment {
     /// What a search looks in: the tool's name and the last two names in the path of each folder it keeps.
     public var searchKey: String {
         ([name] + locations.flatMap { $0.url.pathComponents.suffix(2) }).joined(separator: "\n")
-    }
-}
-
-extension RunningProgram {
-    /// Whether a process of any account runs a program called `name`, as `ps` names it by its file.
-    static func isRunning(named name: String) -> Bool {
-        var pids = [pid_t](repeating: 0, count: 8_192)
-        let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
-        return pids.prefix(max(count, 0)).contains { pid in
-            pid > 0 && path(of: pid).map { URL(filePath: $0).lastPathComponent == name } == true
-        }
     }
 }

@@ -495,7 +495,7 @@ struct CachesCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "caches",
         abstract: "List caches of developer tools, and move them to the Trash.",
-        discussion: "With --remove, only what Peel would suggest goes: never a toolchain, an account, a token, or something it couldn't measure. Name tools to narrow it down."
+        discussion: "With --remove, only what Peel would suggest goes: never a toolchain, an account, a token, or something it couldn't measure. A tool that is running keeps its caches. Name tools to narrow it down."
     )
 
     @Argument(help: "Tools to look at, as `peel caches` names them. All of them when none is given.")

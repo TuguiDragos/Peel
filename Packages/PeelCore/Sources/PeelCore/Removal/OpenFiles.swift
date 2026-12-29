@@ -302,11 +302,7 @@ struct OpenFiles {
     private static func filesNamed(toProgramsAmong pids: [pid_t]) -> [ProcessQuestion: [Named]] {
         var named: [ProcessQuestion: [Named]] = [:]
         for pid in pids {
-            // The Python that Xcode, Homebrew and python.org install runs as `Python`.
-            guard let program = kernelName(of: pid)?.lowercased(),
-                  ["node", "deno", "bun", "ruby", "perl"].contains(program) || program.hasPrefix("python"),
-                  owner(of: pid) == .thisAccount, let start = start(of: pid)
-            else { continue }
+            guard runsScripts(pid), let start = start(of: pid) else { continue }
             let arguments = start.arguments.dropFirst().map { Named(path: $0, isTheCommand: false) }
             for name in arguments + [Named(path: start.command, isTheCommand: true)] {
                 let disk = name.isRelative ? nil : OwnDisks.held.mountPoint(of: name.path)
@@ -314,6 +310,20 @@ struct OpenFiles {
             }
         }
         return named
+    }
+
+    private static func runsScripts(_ pid: pid_t) -> Bool {
+        // The Python that Xcode, Homebrew and python.org install runs as `Python`.
+        guard let program = kernelName(of: pid)?.lowercased(),
+              ["node", "deno", "bun", "ruby", "perl"].contains(program) || program.hasPrefix("python")
+        else { return false }
+        return owner(of: pid) == .thisAccount
+    }
+
+    /// For a program that runs a script, its title, which the script can change, and the script as it was named.
+    static func script(runBy pid: pid_t) -> [String] {
+        guard runsScripts(pid), let arguments = start(of: pid)?.arguments else { return [] }
+        return [arguments.first, arguments.dropFirst().first { !$0.hasPrefix("-") }].compactMap(\.self)
     }
 
     /// A relative name counts when it names a file in the folder the process works in.

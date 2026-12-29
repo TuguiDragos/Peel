@@ -221,6 +221,24 @@ func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
     try #require(status == 0)
 }
 
+/// The answer while `program` runs with `arguments` in `folder`, once it has printed `ready`.
+func whileRunning<Answer>(
+    _ program: URL, _ arguments: [String], in folder: URL, answer: () throws -> Answer
+) throws -> Answer {
+    let process = Process()
+    process.executableURL = program
+    process.arguments = arguments
+    process.currentDirectoryURL = folder
+    let input = Pipe()
+    let output = Pipe()
+    process.standardInput = input
+    process.standardOutput = output
+    try process.run()
+    defer { process.terminate() }
+    #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
+    return try answer()
+}
+
 /// Writes a rule that denies this account the right to delete `url`, and what is in it when it is a folder (`chmod +a`,
 /// `man chmod`), or takes the rules off.
 func denyDeletion(_ isDenied: Bool, of url: URL) throws {

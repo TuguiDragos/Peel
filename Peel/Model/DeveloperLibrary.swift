@@ -74,13 +74,13 @@ extension DeveloperLibrary: CarriesSelection {
     }
 
     func appToQuit(for part: CarriedSelection.Part) -> String? {
-        environment(of: part.page)?.runningApp
+        environment(of: part.page)?.toQuit(beforeMoving: Set(part.sizes.keys))
     }
 
     /// Moves nothing while one of the environment's apps is open: files never move out from under a running app.
     func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
         guard let environment = environment(of: part.page) else { return TrashResult() }
-        guard environment.runningApp == nil else { return nil }
+        guard environment.toQuit(beforeMoving: Set(part.sizes.keys)) == nil else { return nil }
         let moving = environment.locations.filter { selectedURLs.contains($0.url) && part.sizes.keys.contains($0.url) }
         return await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
             moving.map(\.url), refusing: TrashService.refusingWhatChangedSinceTheScan(moving)
