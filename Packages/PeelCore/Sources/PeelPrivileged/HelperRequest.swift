@@ -10,9 +10,19 @@ public enum HelperRequest {
     /// terminating NUL, so the longest real path is 1,023 bytes.
     public static let maximumItems = 100
     public static let maximumPathLength = 1_023
-    /// How long the helper works on one request, from its arrival: it begins nothing after this and answers with what
-    /// it got to, well before the app stops waiting for the answer, so nothing it moves goes untold.
+    /// How long the helper works on one request, from when Peel sent it: it begins nothing after this and answers with
+    /// what it got to, well before the app stops waiting for the answer, so nothing it moves goes untold.
     public static let timeToMove: TimeInterval = 90
+
+    /// The time on the one clock every process reads alike, which goes on while the Mac sleeps (`clock_gettime(3)`).
+    public static var now: UInt64 { clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) }
+
+    /// A `sent` still to come gives a request no more time than one sent now.
+    static func deadline(
+        ofOneSentAt sent: UInt64, at now: UInt64 = now, arriving arrival: ContinuousClock.Instant = .now
+    ) -> ContinuousClock.Instant {
+        arrival + .seconds(timeToMove) - .nanoseconds(Int64(clamping: now > sent ? now - sent : 0))
+    }
 
     public struct Caller: Sendable {
         public let user: uid_t
@@ -26,11 +36,13 @@ public enum HelperRequest {
 
     public static func admit(
         version: Int,
+        until deadline: ContinuousClock.Instant? = nil,
         items: Int = 0,
         paths: [String] = [],
         caller: () -> Result<Caller, HelperRefusal>
     ) -> Result<Caller, HelperRefusal> {
         guard version == HelperIdentity.protocolVersion else { return .failure(.outOfDate) }
+        if let deadline, ContinuousClock.now >= deadline { return .failure(.ranOutOfTime) }
         guard items <= maximumItems else { return .failure(.tooManyItems) }
         guard !paths.contains(where: isTooLong) else { return .failure(.pathTooLong) }
         return caller()

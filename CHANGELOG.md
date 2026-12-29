@@ -565,6 +565,9 @@ Every change is below, in detail.
 - When the helper stops answering during a Put Back, what is already back counts as put back, and what is left stays in
   the Trash, with the reason, to put back again. Peel said that an item already back had not gone back, and waited up
   to two minutes for each of the others.
+- When the helper cannot start, what you asked of it no longer happens later on its own. macOS kept the request, and
+  the helper served it once it could start: it put items back, or moved them to the Trash, long after Peel had said that
+  they stayed where they were.
 - When a background job does not start again after a Put Back, a reason that comes from Peel is in your language. It was
   in English.
 

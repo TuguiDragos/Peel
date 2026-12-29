@@ -17,7 +17,7 @@ enum HelperOperations {
         paths: [String],
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
-        until deadline: ContinuousClock.Instant = .now + .seconds(HelperRequest.timeToMove),
+        until deadline: ContinuousClock.Instant = HelperRequest.deadline(ofOneSentAt: HelperRequest.now),
         ledger: () -> HelperLedger? = { HelperLedger() }
     ) -> (moved: [String: String], failed: [String: String]) {
         let request = "Move to the Trash"
@@ -27,7 +27,9 @@ enum HelperOperations {
             return ([:], Dictionary(failed) { first, _ in first })
         }
         let admitted: HelperRequest.Caller
-        switch HelperRequest.admit(version: version, items: paths.count, caller: { caller(approval) }) {
+        switch HelperRequest.admit(
+            version: version, until: deadline, items: paths.count, caller: { caller(approval) }
+        ) {
         case .success(let account): admitted = account
         case .failure(let refused): return refusal(refused, for: account)
         }
@@ -95,7 +97,7 @@ enum HelperOperations {
         to destinations: [String],
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
-        until deadline: ContinuousClock.Instant = .now + .seconds(HelperRequest.timeToMove),
+        until deadline: ContinuousClock.Instant = HelperRequest.deadline(ofOneSentAt: HelperRequest.now),
         ledger: () -> HelperLedger? = { HelperLedger() }
     ) -> [String: String] {
         let request = "Put Back"
@@ -107,7 +109,8 @@ enum HelperOperations {
         guard trashPaths.count == destinations.count else { return refusal(.invalidRequest, for: account) }
         let admitted: HelperRequest.Caller
         switch HelperRequest.admit(
-            version: version, items: trashPaths.count, paths: trashPaths + destinations, caller: { caller(approval) }
+            version: version, until: deadline, items: trashPaths.count, paths: trashPaths + destinations,
+            caller: { caller(approval) }
         ) {
         case .success(let account): admitted = account
         case .failure(let refused): return refusal(refused, for: account)
@@ -133,13 +136,14 @@ enum HelperOperations {
         version: Int,
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
+        until deadline: ContinuousClock.Instant = HelperRequest.deadline(ofOneSentAt: HelperRequest.now),
         moveFolder: (DirectoryHandle, uid_t) -> Result<String?, POSIXError> = {
             HelperLedger.moveFolder(into: $0, givingTo: $1)
         }
     ) -> String? {
         let request = "Its ledger to the Trash"
         let admitted: HelperRequest.Caller
-        switch HelperRequest.admit(version: version, caller: { caller(Data()) }) {
+        switch HelperRequest.admit(version: version, until: deadline, caller: { caller(Data()) }) {
         case .success(let account): admitted = account
         case .failure(let refused):
             HelperLog.note(request, for: account, "refused. \(refused.rawValue)")
@@ -166,10 +170,11 @@ enum HelperOperations {
         version: Int,
         approval: Data,
         caller: Caller,
-        policy: (HelperRequest.Caller) -> PrivilegedPathPolicy
+        policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
+        until deadline: ContinuousClock.Instant = HelperRequest.deadline(ofOneSentAt: HelperRequest.now)
     ) -> String? {
         let request = "Make its Trash"
-        switch HelperRequest.admit(version: version, caller: { caller(approval) }) {
+        switch HelperRequest.admit(version: version, until: deadline, caller: { caller(approval) }) {
         case .success(let admitted):
             guard policy(admitted).openTrash(ownedBy: admitted.user, making: true) != nil else {
                 HelperLog.note(request, for: admitted.user, "refused. \(HelperRefusal.noTrash.rawValue)")
@@ -191,6 +196,7 @@ enum HelperOperations {
         command: String,
         label: String,
         caller: Caller,
+        until deadline: ContinuousClock.Instant = HelperRequest.deadline(ofOneSentAt: HelperRequest.now),
         files: (String) -> [String] = { SystemDaemons.files(declaring: $0) }
     ) -> Result<[String], HelperRefusal> {
         let request = "launchctl \(command) \(label)"
@@ -198,9 +204,8 @@ enum HelperOperations {
             HelperLog.note(request, for: account, "refused. \(reason.rawValue)")
             return .failure(reason)
         }
-        if case .failure(let refused) = HelperRequest.admit(version: version, caller: { caller(approval) }) {
-            return refusal(refused)
-        }
+        let admitted = HelperRequest.admit(version: version, until: deadline, caller: { caller(approval) })
+        if case .failure(let refused) = admitted { return refusal(refused) }
         guard let command = DaemonCommand(rawValue: command), PrivilegedPathPolicy.allowsDaemon(label) else {
             return refusal(.invalidRequest)
         }
@@ -288,15 +293,17 @@ enum HelperOperations {
     /// anything else.
     static func exportedInterface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: (any PeelHelperProtocol).self)
-        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
-        interface.setClasses(classes(NSArray.self, NSString.self), for: trash, argumentIndex: 2, ofReply: false)
+        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:sentAt:approval:atPaths:withReply:))
+        interface.setClasses(classes(NSArray.self, NSString.self), for: trash, argumentIndex: 3, ofReply: false)
         for index in 0...1 {
             interface.setClasses(
                 classes(NSDictionary.self, NSString.self), for: trash, argumentIndex: index, ofReply: true
             )
         }
-        let back = #selector((any PeelHelperProtocol).restoreItems(version:approval:fromTrashPaths:toPaths:withReply:))
-        for index in 2...3 {
+        let back = #selector(
+            (any PeelHelperProtocol).restoreItems(version:sentAt:approval:fromTrashPaths:toPaths:withReply:)
+        )
+        for index in 3...4 {
             interface.setClasses(classes(NSArray.self, NSString.self), for: back, argumentIndex: index, ofReply: false)
         }
         interface.setClasses(classes(NSDictionary.self, NSString.self), for: back, argumentIndex: 0, ofReply: true)

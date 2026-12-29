@@ -20,7 +20,7 @@ struct HelperServiceTests {
     /// Asks `service` for one request and answers why it was refused.
     private func refusal(
         of request: Request, by service: HelperService, version: Int = HelperIdentity.protocolVersion,
-        approval: Data = Self.approval
+        sentAt: UInt64 = HelperRequest.now, approval: Data = Self.approval
     ) throws -> String? {
         let directory = try TemporaryDirectory()
         let item = try directory.file("org.example.tide").path(percentEncoded: false)
@@ -28,16 +28,18 @@ struct HelperServiceTests {
         let note = { @Sendable (answer: String?) in refusal.withLock { $0 = answer } }
         switch request {
         case .move:
-            service.moveItemsToTrash(version: version, approval: approval, atPaths: [item]) { note($1[item]) }
-        case .putBack:
-            service.restoreItems(version: version, approval: approval, fromTrashPaths: [item], toPaths: [item]) {
-                note($0[item])
+            service.moveItemsToTrash(version: version, sentAt: sentAt, approval: approval, atPaths: [item]) {
+                note($1[item])
             }
-        case .takeLedger: service.moveLedgerToTrash(version: version) { note($0) }
-        case .makeTrash: service.makeTrash(version: version, approval: approval) { note($0) }
+        case .putBack:
+            service.restoreItems(
+                version: version, sentAt: sentAt, approval: approval, fromTrashPaths: [item], toPaths: [item]
+            ) { note($0[item]) }
+        case .takeLedger: service.moveLedgerToTrash(version: version, sentAt: sentAt) { note($0) }
+        case .makeTrash: service.makeTrash(version: version, sentAt: sentAt, approval: approval) { note($0) }
         case .runDaemon:
             service.runDaemonCommand(
-                version: version, approval: approval, command: "kickstart", label: "org.example.tide"
+                version: version, sentAt: sentAt, approval: approval, command: "kickstart", label: "org.example.tide"
             ) { note($0) }
         case .teams: service.teamsOfDaemonPrograms(version: version, labels: ["org.example.tide"]) { _ in }
         }
@@ -67,7 +69,9 @@ struct HelperServiceTests {
             connecting: { NSXPCConnection(listenerEndpoint: endpoint) },
             waitingAtMost: PrivilegedHelper.requestWait, fallback: nil
         ) { helper, finish in
-            helper.makeTrash(version: HelperIdentity.protocolVersion, approval: Data()) { finish($0) }
+            helper.makeTrash(
+                version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now, approval: Data()
+            ) { finish($0) }
         }
 
         #expect(answer == HelperRefusal.notAuthorized.rawValue)
@@ -99,6 +103,21 @@ struct HelperServiceTests {
         #expect(admissions.map(\.1) == [Request.withApproval.contains(request) ? Self.approval : Data()])
     }
 
+    /// launchd hands a request over whenever the helper can start again, long after Peel said that it wasn't served.
+    @Test(arguments: Request.sayingWhy)
+    func servesNoRequestPeelNoLongerWaitsFor(request: Request) throws {
+        let asked = Mutex(0)
+        let service = HelperService(lifetime: idle(), account: { Self.account }, admission: { _, _ in
+            asked.withLock { $0 += 1 }
+            return .failure(.notAuthorized)
+        })
+
+        let sentAsTheMacStarted = try refusal(of: request, by: service, sentAt: 0)
+        #expect(sentAsTheMacStarted == HelperRefusal.ranOutOfTime.rawValue)
+        #expect(asked.withLock { $0 } == 0)
+        #expect(try refusal(of: request, by: service) == HelperRefusal.notAuthorized.rawValue)
+    }
+
     @Test func movesAndPutsBackOnlyInTheFoldersTheHelperServes() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false) + "home"
@@ -116,7 +135,8 @@ struct HelperServiceTests {
         let answer = Mutex<(moved: [String: String], failed: [String: String])>(([:], [:]))
         func putBack(_ item: String, to path: String) -> [String: String] {
             service.restoreItems(
-                version: HelperIdentity.protocolVersion, approval: Data(), fromTrashPaths: [item], toPaths: [path]
+                version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now, approval: Data(),
+                fromTrashPaths: [item], toPaths: [path]
             ) { failed in
                 answer.withLock { $0.failed = failed }
             }
@@ -124,7 +144,8 @@ struct HelperServiceTests {
         }
 
         service.moveItemsToTrash(
-            version: HelperIdentity.protocolVersion, approval: Data(), atPaths: [served, outside]
+            version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now, approval: Data(),
+            atPaths: [served, outside]
         ) { moved, failed in
             answer.withLock { $0 = (moved, failed) }
         }

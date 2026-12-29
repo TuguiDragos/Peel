@@ -17,7 +17,8 @@ public enum HelperIdentity {
 /// there. The helper answers only the version it was installed with, and only a build no older than its own, so
 /// that copy gets nothing from it, nor from its own helper once a newer one has run (`NewestHelper`). A request that
 /// changes anything carries `approval`: empty from an administrator, and from any other account the external form of an
-/// administrator's approval (`AdministratorAuthorization`).
+/// administrator's approval (`AdministratorAuthorization`). It carries `sentAt` (`HelperRequest.now`) too: launchd
+/// keeps a request for a helper it cannot start, and hands it over once it can, however long after.
 @objc public protocol PeelHelperProtocol {
     func protocolVersion(withReply reply: @escaping @Sendable (Int) -> Void)
 
@@ -25,6 +26,7 @@ public enum HelperIdentity {
     /// Trash, and why each other item failed.
     func moveItemsToTrash(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         atPaths paths: [String],
         withReply reply: @escaping @Sendable ([String: String], [String: String]) -> Void
@@ -34,6 +36,7 @@ public enum HelperIdentity {
     /// failure description.
     func runDaemonCommand(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         command: String,
         label: String,
@@ -45,6 +48,7 @@ public enum HelperIdentity {
     /// keyed by its path in the Trash.
     func restoreItems(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         fromTrashPaths trashPaths: [String],
         toPaths destinations: [String],
@@ -53,11 +57,13 @@ public enum HelperIdentity {
 
     /// Moves the helper's own ledger to the user's Trash, for Remove Peel just before it unregisters the helper, which
     /// only an administrator does. Replies with nil once it is there or when there is none, or a failure description.
-    func moveLedgerToTrash(version: Int, withReply reply: @escaping @Sendable (String?) -> Void)
+    func moveLedgerToTrash(version: Int, sentAt: UInt64, withReply reply: @escaping @Sendable (String?) -> Void)
 
     /// Makes the user's Trash on the startup disk, where macOS makes none for an account whose home folder is on
     /// another disk, so the app's own moves reach it. Replies with nil once it is there, or a failure description.
-    func makeTrash(version: Int, approval: Data, withReply reply: @escaping @Sendable (String?) -> Void)
+    func makeTrash(
+        version: Int, sentAt: UInt64, approval: Data, withReply reply: @escaping @Sendable (String?) -> Void
+    )
 
     /// Replies with the team that signed the program each of the other vendors' daemons `labels` runs, keyed by label,
     /// read as root for an account kept out of those programs' folders. It moves and starts nothing.

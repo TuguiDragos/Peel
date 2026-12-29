@@ -445,7 +445,7 @@ public enum PrivilegedHelper {
             refused: .reply(refusing(HelperRefusal.notAuthorized.rawValue))
         ) { helper, approval, finish in
             helper.moveItemsToTrash(
-                version: HelperIdentity.protocolVersion, approval: approval, atPaths: paths
+                version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now, approval: approval, atPaths: paths
             ) { moved, failed in
                 finish(.reply(HelperTrashReply(moved: moved, failed: failed)))
             }
@@ -508,6 +508,7 @@ public enum PrivilegedHelper {
             helper, approval, finish in
             helper.runDaemonCommand(
                 version: HelperIdentity.protocolVersion,
+                sentAt: HelperRequest.now,
                 approval: approval,
                 command: command.rawValue,
                 label: label
@@ -543,7 +544,7 @@ public enum PrivilegedHelper {
         let failure: String? = await request(
             connecting: helperConnection, fallback: Self.unavailable, refused: Self.unavailable, approval: { Data() }
         ) { helper, _, finish in
-            helper.moveLedgerToTrash(version: HelperIdentity.protocolVersion) { failure in
+            helper.moveLedgerToTrash(version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now) { failure in
                 finish(failure)
             }
         }
@@ -571,7 +572,9 @@ public enum PrivilegedHelper {
     static func makeTrash() async -> String? {
         await withHelper(fallback: Self.unavailable, refused: HelperRefusal.notAuthorized.rawValue) {
             helper, approval, finish in
-            helper.makeTrash(version: HelperIdentity.protocolVersion, approval: approval) { failure in
+            helper.makeTrash(
+                version: HelperIdentity.protocolVersion, sentAt: HelperRequest.now, approval: approval
+            ) { failure in
                 finish(failure)
             }
         }
@@ -621,6 +624,7 @@ public enum PrivilegedHelper {
         ) { helper, approval, finish in
             helper.restoreItems(
                 version: HelperIdentity.protocolVersion,
+                sentAt: HelperRequest.now,
                 approval: approval,
                 fromTrashPaths: trashPaths,
                 toPaths: destinations
@@ -650,12 +654,14 @@ public enum PrivilegedHelper {
     /// else would stop Peel when Swift reads them.
     static func remoteInterface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: (any PeelHelperProtocol).self)
-        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
+        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:sentAt:approval:atPaths:withReply:))
         let strings = NSSet(array: [NSDictionary.self, NSString.self]) as? Set<AnyHashable> ?? []
         for index in 0...1 {
             interface.setClasses(strings, for: trash, argumentIndex: index, ofReply: true)
         }
-        let back = #selector((any PeelHelperProtocol).restoreItems(version:approval:fromTrashPaths:toPaths:withReply:))
+        let back = #selector(
+            (any PeelHelperProtocol).restoreItems(version:sentAt:approval:fromTrashPaths:toPaths:withReply:)
+        )
         interface.setClasses(strings, for: back, argumentIndex: 0, ofReply: true)
         let teams = #selector((any PeelHelperProtocol).teamsOfDaemonPrograms(version:labels:withReply:))
         interface.setClasses(strings, for: teams, argumentIndex: 0, ofReply: true)

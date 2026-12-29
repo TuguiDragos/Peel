@@ -610,14 +610,16 @@ asks the person to approve it once. It talks to the app over XPC.
 - Its calls are declared by `PeelHelperProtocol`, in `Packages/PeelCore/Sources/PeelPrivileged/HelperInterface.swift`.
   The app reaches them through `PrivilegedHelper`, which first asks whether the helper answers, within 15 seconds, and
   waits at most 120 seconds for a request.
-- The helper begins nothing of a request after 90 seconds from its arrival, a move and a Put Back alike, and answers
-  with what it got to (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting. An answer lost all
-  the same is read from the disk: an item counts as put back only when it stands in its place again, known by its
-  identity. After a request or the start of a daemon left unanswered, or once the helper does not answer whether it
-  runs, the same Put Back sends it nothing more, whether an item goes back in a batch or alone, and a daemon put back
-  stays stopped, said to be so because the helper is not answering.
-- Every request passes `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer
-  than macOS allows, no newer helper that has run on this Mac, and then the account behind it.
+- The helper begins nothing of a request after 90 seconds from when Peel sent it, a move and a Put Back alike, and
+  answers with what it got to (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting. A request
+  carries when it was sent (`HelperRequest.now`), since launchd keeps one for a helper it cannot start and hands it over
+  once it can, however long after. An answer lost all the same is read from the disk: an item counts as put back only
+  when it stands in its place again, known by its identity. After a request or the start of a daemon left unanswered, or
+  once the helper does not answer whether it runs, the same Put Back sends it nothing more, whether an item goes back in
+  a batch or alone, and a daemon put back stays stopped, said to be so because the helper is not answering.
+- Every request passes `HelperRequest.admit` before any work: the protocol version, the time left to one that changes
+  anything, at most 100 items, no path longer than macOS allows, no newer helper that has run on this Mac, and then the
+  account behind it.
 
 ### What it does
 

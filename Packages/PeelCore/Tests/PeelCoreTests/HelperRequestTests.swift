@@ -1,5 +1,5 @@
 import Foundation
-import PeelPrivileged
+@testable import PeelPrivileged
 import Testing
 
 struct HelperRequestTests {
@@ -42,6 +42,17 @@ struct HelperRequestTests {
         #expect(throws: HelperRefusal.pathTooLong) { try admit(paths: ["/tmp", longest + "a"], asked: &asked).get() }
         #expect(asked == 0)
         #expect((try? admit(paths: [longest], asked: &asked).get()) != nil)
+    }
+
+    @Test func aRequestHasItsTimeFromWhenItWasSentHoweverLateItArrives() {
+        let arrival = ContinuousClock.now, now = 500 * NSEC_PER_SEC
+        func left(ofOneSentAt sent: UInt64) -> Duration {
+            arrival.duration(to: HelperRequest.deadline(ofOneSentAt: sent, at: now, arriving: arrival))
+        }
+        #expect(left(ofOneSentAt: now) == .seconds(90))
+        #expect(left(ofOneSentAt: now - 60 * NSEC_PER_SEC) == .seconds(30))
+        #expect(left(ofOneSentAt: 0) == .seconds(-410))
+        #expect(left(ofOneSentAt: .max) == .seconds(90), "a time still to come gives no more")
     }
 
     @Test func refusesAnAccountThatIsNotAllowed() {

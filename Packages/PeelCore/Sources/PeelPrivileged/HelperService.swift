@@ -51,6 +51,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
 
     func moveItemsToTrash(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         atPaths paths: [String],
         withReply finish: @escaping @Sendable ([String: String], [String: String]) -> Void
@@ -58,7 +59,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
         lifetime.requestStarted()
         let result = HelperOperations.moveToTrash(
             account: account(), version: version, approval: approval, paths: paths, caller: caller(approval:),
-            policy: Self.policy(for:), ledger: ledger
+            policy: Self.policy(for:), until: HelperRequest.deadline(ofOneSentAt: sentAt), ledger: ledger
         )
         finish(result.moved, result.failed)
         lifetime.requestFinished()
@@ -66,6 +67,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
 
     func restoreItems(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         fromTrashPaths trashPaths: [String],
         toPaths destinations: [String],
@@ -74,23 +76,27 @@ final class HelperService: NSObject, PeelHelperProtocol {
         lifetime.requestStarted()
         finish(HelperOperations.putBack(
             account: account(), version: version, approval: approval, from: trashPaths, to: destinations,
-            caller: caller(approval:), policy: Self.policy(for:), ledger: ledger
+            caller: caller(approval:), policy: Self.policy(for:),
+            until: HelperRequest.deadline(ofOneSentAt: sentAt), ledger: ledger
         ))
         lifetime.requestFinished()
     }
 
-    func moveLedgerToTrash(version: Int, withReply finish: @escaping @Sendable (String?) -> Void) {
+    func moveLedgerToTrash(version: Int, sentAt: UInt64, withReply finish: @escaping @Sendable (String?) -> Void) {
         lifetime.requestStarted()
         tracked(finish)(HelperOperations.moveLedgerToTrash(
-            account: account(), version: version, caller: caller(approval:), policy: Self.policy(for:)
+            account: account(), version: version, caller: caller(approval:), policy: Self.policy(for:),
+            until: HelperRequest.deadline(ofOneSentAt: sentAt)
         ))
     }
 
-    func makeTrash(version: Int, approval: Data, withReply finish: @escaping @Sendable (String?) -> Void) {
+    func makeTrash(
+        version: Int, sentAt: UInt64, approval: Data, withReply finish: @escaping @Sendable (String?) -> Void
+    ) {
         lifetime.requestStarted()
         tracked(finish)(HelperOperations.makeTrash(
             account: account(), version: version, approval: approval, caller: caller(approval:),
-            policy: Self.policy(for:)
+            policy: Self.policy(for:), until: HelperRequest.deadline(ofOneSentAt: sentAt)
         ))
     }
 
@@ -106,6 +112,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
 
     func runDaemonCommand(
         version: Int,
+        sentAt: UInt64,
         approval: Data,
         command: String,
         label: String,
@@ -117,7 +124,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
         let arguments: [String]
         switch HelperOperations.daemonArguments(
             account: account, version: version, approval: approval, command: command, label: label,
-            caller: caller(approval:)
+            caller: caller(approval:), until: HelperRequest.deadline(ofOneSentAt: sentAt)
         ) {
         case .success(let given): arguments = given
         case .failure(let refused): return reply(refused.rawValue)

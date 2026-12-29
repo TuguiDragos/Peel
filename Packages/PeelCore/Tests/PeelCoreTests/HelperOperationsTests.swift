@@ -497,14 +497,14 @@ struct HelperOperationsTests {
 
     @Test func itsInterfaceTakesOnlyStringsForWhatItMoves() {
         let interface = HelperOperations.exportedInterface()
-        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
+        let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:sentAt:approval:atPaths:withReply:))
         func classes(_ index: Int, ofReply: Bool) -> Set<ObjectIdentifier> {
             Set(interface.classes(for: trash, argumentIndex: index, ofReply: ofReply).compactMap {
                 ($0.base as? AnyClass).map(ObjectIdentifier.init)
             })
         }
 
-        #expect(classes(2, ofReply: false) == [ObjectIdentifier(NSArray.self), ObjectIdentifier(NSString.self)])
+        #expect(classes(3, ofReply: false) == [ObjectIdentifier(NSArray.self), ObjectIdentifier(NSString.self)])
         for index in 0...1 {
             let strings = [ObjectIdentifier(NSDictionary.self), ObjectIdentifier(NSString.self)]
             #expect(classes(index, ofReply: true) == Set(strings))

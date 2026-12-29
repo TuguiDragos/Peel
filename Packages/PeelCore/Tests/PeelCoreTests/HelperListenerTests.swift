@@ -87,8 +87,8 @@ struct HelperListenerTests {
         defer { connection.invalidate() }
         #expect(helper.listener(listener, shouldAcceptNewConnection: connection))
 
-        let move = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
-        let classes = try #require(connection.exportedInterface).classes(for: move, argumentIndex: 2, ofReply: false)
+        let move = #selector((any PeelHelperProtocol).moveItemsToTrash(version:sentAt:approval:atPaths:withReply:))
+        let classes = try #require(connection.exportedInterface).classes(for: move, argumentIndex: 3, ofReply: false)
         #expect(classes.compactMap { ($0.base as? AnyClass).map(NSStringFromClass) }.sorted() == ["NSArray", "NSString"])
     }
 
