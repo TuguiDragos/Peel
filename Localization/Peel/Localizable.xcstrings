@@ -165698,6 +165698,7 @@
         }
       }
     },
+    "Not selected: the folder Homebrew installed holds more than this app. Homebrew removes the rest only while this receipt is here." : {},
     "Not selected: the package also left items outside the app. Package Receipts lists them only while this receipt is here." : {
       "comment" : "Under an installer receipt in the list of what an uninstall would move. Package Receipts is the name of a page in Peel's sidebar.",
       "localizations" : {

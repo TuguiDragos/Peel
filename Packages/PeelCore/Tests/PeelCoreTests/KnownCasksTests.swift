@@ -323,6 +323,26 @@ struct KnownCasksTests {
         #expect(CaskEvidence.installedCask(for: copy, in: [cask]) == nil, "a second copy was called Homebrew's")
     }
 
+    @Test func anAppInTheFolderHomebrewInstalledIsHomebrews() {
+        func cask(installed version: String?) -> HomebrewPackage {
+            HomebrewPackage(name: "example", kind: .cask, installedVersion: version)
+                .placing(suites: ["/Applications/Example"], takingAway: [])
+        }
+        func editor(at path: String) -> InstalledApp {
+            let url = URL(filePath: path, directoryHint: .isDirectory)
+            return InstalledApp(url: url, bundleIdentifier: "org.example.editor", name: "Editor")
+        }
+        let brewed = editor(at: "/Applications/Example/Editor.app")
+
+        #expect(CaskEvidence.installedCask(for: brewed, in: [cask(installed: "1.0")]) != nil)
+        #expect(CaskEvidence.proves(cask(installed: "1.0"), isThe: brewed))
+        #expect(CaskEvidence.installedCask(for: brewed, in: [cask(installed: nil)]) == nil)
+        #expect(!CaskEvidence.proves(cask(installed: nil), isThe: brewed))
+        for elsewhere in ["/Applications/Editor.app", "/Applications/Example 2/Editor.app"].map(editor(at:)) {
+            #expect(CaskEvidence.installedCask(for: elsewhere, in: [cask(installed: "1.0")]) == nil)
+        }
+    }
+
     @Test func anInstalledCaskCarriesTheReceiptsOnThisMac() async {
         let cask = HomebrewPackage(
             name: "example", kind: .cask, installedVersion: "1.0", packageIdentifiers: ["org.example.synth.app.pkg"]

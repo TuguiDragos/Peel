@@ -719,7 +719,9 @@ never selects for you, and what it tells you along the way.
 - **What Peel is sure of, or nearly, is selected:**
   - the files matched by the identifier of the app or by its name
   - the receipt of its installer, when nothing else on that receipt is left outside the app
-  - the folder Homebrew keeps for an app it installed, so that Homebrew stops listing the app once it is gone
+  - the folder Homebrew keeps for an app it installed, so that Homebrew stops listing the app once it is gone. Where
+    Homebrew installed a whole folder that holds more than the app, that one is not selected: Homebrew removes the rest
+    only while it is there.
 - **What the updater of the app downloaded.** electron-updater keeps the downloads of an app in the folder the
   settings of the app name: the name of the app and `-updater`, in `~/Library/Caches` or, before electron-updater 6,
   in `~/Library/Application Support/Caches`. Velopack keeps them in `~/Library/Caches/velopack` and the id its

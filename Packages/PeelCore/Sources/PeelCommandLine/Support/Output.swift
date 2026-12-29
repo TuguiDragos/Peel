@@ -648,6 +648,7 @@ extension HoldBack {
         case .holdsTheIDOfThisMac: "holds the ID and alias the app gave this Mac, which cannot come back once deleted"
         case .holdsTorrents: "holds your list of torrents and how far each one got, which may exist only on this Mac"
         case .packageLeftMore: "its package also left items outside the app, which Package Receipts lists only while it stays"
+        case .homebrewLeftMore: "the folder Homebrew installed holds more than the app, and Homebrew removes the rest only while it stays"
         case .holdsWorkMadeWithTheApp:
             "holds what you made with the app, such as saved games, databases, unsaved documents, or its backups, that may exist only here"
         case .holdsSimulators: "holds the app's simulators, with the apps installed in them and their data"

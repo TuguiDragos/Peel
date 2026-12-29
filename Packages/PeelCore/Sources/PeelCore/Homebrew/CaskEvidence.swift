@@ -48,9 +48,15 @@ public struct CaskEvidence: Sendable, Hashable {
         return casks.first { cask in
             guard cask.installedVersion != nil else { return false }
             let isAmong = { (apps: [String]) in apps.contains { $0.caseInsensitiveCompare(path) == .orderedSame } }
-            if isAmong(cask.packagedApps) { return true }
+            if isAmong(cask.packagedApps) || isInAFolder(of: cask, app) { return true }
             return proves(cask, isThe: app) && (cask.appTargets.isEmpty || isAmong(cask.appTargets))
         }
+    }
+
+    private static func isInAFolder(of cask: HomebrewPackage, _ app: InstalledApp) -> Bool {
+        let path = PathPattern.comparablePath(of: app.url).lowercased()
+        return cask.installedVersion != nil
+            && cask.suites.contains { PathComponents.isPath(path, inside: $0.lowercased()) }
     }
 
     /// Returns the cask whose definition describes this app. Several casks can describe one app (`firefox`,
@@ -133,6 +139,7 @@ public struct CaskEvidence: Sendable, Hashable {
     /// identifier, or list the app's installer receipt while it is on the Mac (`HomebrewPackage.noting(receipts:)`).
     static func proves(_ cask: HomebrewPackage, isThe app: InstalledApp) -> Bool {
         guard cask.kind == .cask else { return false }
+        if isInAFolder(of: cask, app) { return true }
         let identifier = app.bundleIdentifier?.lowercased()
 
         // A bundle's file name is whatever its maker called it, and two real casks install a `Caffeine.app`.

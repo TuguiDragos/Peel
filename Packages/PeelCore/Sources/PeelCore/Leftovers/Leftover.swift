@@ -250,6 +250,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case keptByAnApp
     /// A receipt whose package also left items outside the app, which Package Receipts lists only while it stays.
     case packageLeftMore
+    /// Homebrew's receipt of a cask whose folder holds more than the app, which Homebrew removes only while it stays.
+    case homebrewLeftMore
     /// An update whose app is running, which may install it when it quits.
     case appIsRunning
     /// An update its app has not installed yet, which it would download again.

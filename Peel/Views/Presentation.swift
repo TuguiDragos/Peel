@@ -1269,6 +1269,8 @@ extension HoldBack {
             "Not selected: it holds your list of torrents and how far each one got."
         case .packageLeftMore:
             "Not selected: the package also left items outside the app. Package Receipts lists them only while this receipt is here."
+        case .homebrewLeftMore:
+            "Not selected: the folder Homebrew installed holds more than this app. Homebrew removes the rest only while this receipt is here."
         case .holdsWorkMadeWithTheApp:
             "Not selected: it holds what you made with the app, such as saved games, databases, or unsaved documents, which may exist only on this Mac."
         case .holdsSimulators:

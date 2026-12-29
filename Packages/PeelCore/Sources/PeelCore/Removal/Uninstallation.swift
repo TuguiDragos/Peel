@@ -385,6 +385,10 @@ public struct Uninstallation: Sendable {
         })
         let home = environment.homeDirectory.path(percentEncoded: false)
         let root = environment.rootDirectory.path(percentEncoded: false)
+        let leftMore = cask.suites.contains { holdsMore(than: bundle, at: $0) }
+        let held = { (leftover: Leftover) in
+            leftMore && leftover.match.heldBack == nil ? leftover.heldBack(.homebrewLeftMore) : leftover
+        }
         let leftover = await LeftoverScanner.leftover(
             at: folder,
             kind: .homebrewReceipt,
@@ -394,12 +398,12 @@ public struct Uninstallation: Sendable {
             root: root,
             syncKeeper: keepers.keeper(of:)
         )
-        var leftovers = [exclusions.holdBack(for: folder).map(leftover.heldBack) ?? leftover]
+        var leftovers = [exclusions.holdBack(for: folder).map(leftover.heldBack) ?? held(leftover)]
         let receipt = PathPattern.comparablePath(of: folder)
         for location in environment.locations where location.kind.isForLinks {
             let links = HomebrewReceipt.links(in: location.url, leadingInto: receipt)
             for link in links where !exclusions.excludes(link) {
-                leftovers.append(await LeftoverScanner.leftover(
+                leftovers.append(held(await LeftoverScanner.leftover(
                     at: link,
                     kind: location.kind,
                     match: LeftoverMatch(
@@ -409,10 +413,23 @@ public struct Uninstallation: Sendable {
                     home: home,
                     root: root,
                     syncKeeper: keepers.keeper(of:)
-                ))
+                )))
             }
         }
         return leftovers
+    }
+
+    /// Whether anything but the app, the folders down to it aside, is in the folder at `path`, or it can't be read.
+    private static func holdsMore(than app: String, at path: String) -> Bool {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else {
+            return !URL(filePath: path).isMissing
+        }
+        return names.contains { name in
+            let entry = "\(path)/\(name)"
+            if name == ".DS_Store" || entry.caseInsensitiveCompare(app) == .orderedSame { return false }
+            return !PathComponents.isPath(app.lowercased(), inside: entry.lowercased())
+                || holdsMore(than: app, at: entry)
+        }
     }
 
     /// Leftovers for the paths a cask names (`LeftoverScan.adding` drops those the scanner already found).

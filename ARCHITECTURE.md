@@ -97,7 +97,9 @@ more. It then adds 4 things:
   one function where they are (`PackageReceipts.listing(of:)`).
 - **The folder of the cask in the Homebrew Caskroom,** when Homebrew installed the app
   (`HomebrewPackage.caskroomFolder`), and, for an app already in the Trash, once the place Homebrew put it in is
-  empty (`CaskEvidence.cask(ofAppInTheTrash:in:remembered:)`).
+  empty (`CaskEvidence.cask(ofAppInTheTrash:in:remembered:)`). An app in a folder a cask installs whole, as KiCad
+  comes, is an app of that cask, and the folder in the Caskroom is held back while the installed one holds anything
+  else (`HoldBack.homebrewLeftMore`), since Homebrew removes the rest only while it is there.
 - **What an area the app manages keeps in the home folder,** such as the Xcode simulators, unless a folder the scan
   already lists holds it.
 

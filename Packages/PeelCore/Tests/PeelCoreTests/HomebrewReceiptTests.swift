@@ -437,6 +437,31 @@ struct HomebrewReceiptTests {
         #expect(!plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
     }
 
+    @Test func theReceiptStaysWhileTheFolderHomebrewInstalledHoldsMoreThanTheApp() async throws {
+        let installed = try Installed()
+        let editor = try installed.app("Example/Apps/Editor", identifier: "org.example.editor")
+        let cask = installed.cask(placing: []).placing(suites: [installed.place("Example")], takingAway: [])
+        func receipt(beside others: [InstalledApp] = []) async throws -> (row: Leftover, isSuggested: Bool) {
+            let plan = await Uninstallation.prepare(
+                editor, installedApps: [editor] + others, casks: [cask], environment: installed.environment
+            )
+            let row = try #require(plan.scan.leftovers.first { $0.kind == .homebrewReceipt })
+            return (row, plan.suggestedSelection(canUseHelper: false).contains(row.url))
+        }
+
+        _ = try installed.directory.file("root/Applications/Example/.DS_Store")
+        let alone = try await receipt()
+        #expect(alone.row.match.heldBack == nil && alone.isSuggested)
+
+        let viewer = try installed.app("Example/Viewer", identifier: "org.example.viewer")
+        let shared = try await receipt(beside: [viewer])
+        #expect(shared.row.match.sharedWith == ["org.example.viewer"] && !shared.isSuggested)
+
+        _ = try installed.directory.file("root/Applications/Example/bin/tide")
+        let withMore = try await receipt()
+        #expect(withMore.row.match.heldBack == .homebrewLeftMore && !withMore.isSuggested)
+    }
+
     @Test func anAppInTheTrashSharesTheReceiptWithAnAppOfItsCaskStillInPlace() async throws {
         let installed = try Installed()
         let app = try installed.trashed("Example.app", identifier: "org.example.app")
