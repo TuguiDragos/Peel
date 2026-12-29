@@ -237,6 +237,7 @@ struct KeptOnlyHereTests {
                 "Library/Application Support/PrismLauncher/instances/1.21.4/minecraft/saves/New World/level.dat",
                 .holdsWorkMadeWithTheApp
             ),
+            (".config/ExampleValley/Saves", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/chatbox", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/chatbox/chatbox-data.json", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/xyz.chatboxapp.app", .holdsWorkMadeWithTheApp),
@@ -552,6 +553,7 @@ struct KeptOnlyHereTests {
             "Library/Caches/Sublime Text", "Library/Application Support/Sublime Merge",
             "Library/Application Support/minecraft/versions", "Library/Application Support/Minecraft Launcher",
             "Library/Application Support/PrismLauncher/assets", "Library/Application Support/PrismLauncher/cache",
+            "Library/Application Support/Example/Autosaves",
             "Library/Application Support/Google/DriveFS/1a2b/content_cache",
             "Library/Application Support/net.imput.helium/GrShaderCache", "Library/Caches/net.imput.helium",
             ".nx/temp/D-1001-ABCD", "Documents/Notes",

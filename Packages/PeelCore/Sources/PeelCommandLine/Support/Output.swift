@@ -651,7 +651,7 @@ extension HoldBack {
         case .holdsTorrents: "holds your list of torrents and how far each one got, which may exist only on this Mac"
         case .packageLeftMore: "its package also left items outside the app, which Package Receipts lists only while it stays"
         case .holdsWorkMadeWithTheApp:
-            "holds what you made with the app, such as saved games, databases, or its backups, that may exist only here"
+            "holds what you made with the app, such as saved games, databases, unsaved documents, or its backups, that may exist only here"
         case .holdsSimulators: "holds the app's simulators, with the apps installed in them and their data"
         case .holdsVirtualMachines:
             "holds virtual machines or Windows bottles, with the systems, apps, and files in them"

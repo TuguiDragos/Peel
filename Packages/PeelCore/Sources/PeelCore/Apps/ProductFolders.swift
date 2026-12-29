@@ -8,7 +8,7 @@ public struct ProductFolder: Sendable, Hashable, Codable {
     /// What the app writes inside once it has run, without which the folder is not taken as the app's. Nil for a
     /// folder whose name carries the app's release.
     public let proof: String?
-    /// What inside holds the person's own work, such as a JetBrains IDE's scratch files and query consoles.
+    /// What inside holds the person's own work, such as a code editor's unsaved files.
     public let work: [String]
 
     public init(path: String, proof: String?, work: [String] = []) {
@@ -90,7 +90,7 @@ enum ProductFolders {
               isOneName(vendor), isOneName(name), Naming.withoutAttachedVersion(name) != nil
         else { return [] }
         return [
-            ProductFolder(path: "Library/Application Support/\(vendor)/\(name)", proof: nil, work: ["scratches", "consoles"]),
+            ProductFolder(path: "Library/Application Support/\(vendor)/\(name)", proof: nil),
             ProductFolder(path: "Library/Caches/\(vendor)/\(name)", proof: nil),
             ProductFolder(path: "Library/Logs/\(vendor)/\(name)", proof: nil),
         ]

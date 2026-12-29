@@ -16,8 +16,8 @@ public struct FolderContents: Sendable, Hashable {
     public let holdsWallet: Bool
     /// True when a password database or its key file was seen inside (`isPasswordDatabase(_:)`).
     public let holdsPasswordDatabase: Bool
-    /// True when something directly inside goes by a name an app gives to the person's work or its copies
-    /// (`KeptOnlyHere.namesWorkMadeWithAnApp(_:)`): a file, or a folder that holds something.
+    /// True when a file, or a folder that holds something, is named as an app names the person's work: directly inside
+    /// (`KeptOnlyHere.namesWorkMadeWithAnApp(_:)`), or at any depth (`KeptOnlyHere.namesAFolderOfWork(lowercased:)`).
     public let holdsWorkMadeWithAnApp: Bool
     /// True when a virtual machine or a Windows bottle was seen inside (`KeptOnlyHere.namesAVirtualMachine(_:)`).
     public let holdsVirtualMachines: Bool
@@ -248,6 +248,8 @@ public enum FileSize {
         var holdsWallet = isWallet(url.lastPathComponent, isAFile: false)
         var holdsPasswordDatabase = isPasswordDatabase(url.lastPathComponent)
         var holdsWorkMadeWithAnApp = false
+        // How deep the last folder named for such work is, until an entry under it shows that it holds something.
+        var levelOfWork: Int?
         var holdsVirtualMachines = KeptOnlyHere.namesAVirtualMachine(url.lastPathComponent)
         var holdsTerraformState = isTerraformState(url.lastPathComponent)
         var holdsSomething = false
@@ -271,9 +273,15 @@ public enum FileSize {
                     holdsVirtualMachines = true
                 }
                 if !holdsTerraformState, isTerraformState(lowercased: lowered) { holdsTerraformState = true }
-                if !holdsWorkMadeWithAnApp, enumerator.level == 2,
-                   KeptOnlyHere.namesWorkMadeWithAnApp(file.deletingLastPathComponent().lastPathComponent) {
-                    holdsWorkMadeWithAnApp = true
+                if !holdsWorkMadeWithAnApp {
+                    let level = enumerator.level
+                    if let work = levelOfWork, level <= work { levelOfWork = nil }
+                    if levelOfWork != nil {
+                        holdsWorkMadeWithAnApp = name != ".DS_Store"
+                    } else if KeptOnlyHere.namesAFolderOfWork(lowercased: lowered)
+                        || level == 1 && KeptOnlyHere.namesWorkMadeWithAnApp(name) {
+                        levelOfWork = level
+                    }
                 }
                 guard let values = try? file.resourceValues(forKeys: fileKeys) else { return .next }
                 if let written = values.contentModificationDate, written > newestChange ?? .distantPast {
@@ -283,7 +291,7 @@ public enum FileSize {
                     if isDataless(file) { enumerator.skipDescendants() }
                     return .next
                 }
-                if !holdsWorkMadeWithAnApp, enumerator.level == 1, KeptOnlyHere.namesWorkMadeWithAnApp(name) {
+                if levelOfWork == 1, enumerator.level == 1, KeptOnlyHere.namesWorkMadeWithAnApp(name) {
                     holdsWorkMadeWithAnApp = true
                 }
                 tally.add(file, values)

@@ -474,9 +474,10 @@ enum KeptOnlyHere {
 
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
+        let name = item.last ?? ""
         if let held = reason(forThePlaceOf: item, home: home, root: root) { return held }
-        if namesAVirtualMachine(item.last ?? "") { return .holdsVirtualMachines }
-        return namesWorkMadeWithAnApp(item.last ?? "") ? .holdsWorkMadeWithTheApp : nil
+        if namesAVirtualMachine(name) { return .holdsVirtualMachines }
+        return namesWorkMadeWithAnApp(name) || namesAFolderOfWork(lowercased: name) ? .holdsWorkMadeWithTheApp : nil
     }
 
     /// The same, for where `item` is alone, whatever its name: its names in lowercase, from the root.
@@ -587,6 +588,16 @@ enum KeptOnlyHere {
 
     /// VirtualBox's manual, "Disk Image Files (VDI, VMDK, VHD, HDD)", and for the rest QEMU's "Disk Images".
     private static let virtualDisks: Set<String> = ["vdi", "vmdk", "vhd", "hdd", "vhdx", "qcow", "qcow2", "qed"]
+
+    /// Whether a folder of this name holds what the person made, however deep it is: a game's saves, as Factorio,
+    /// Unreal Engine, and DuckStation name them, a JetBrains IDE's scratch files, or documents not saved yet.
+    static func namesAFolderOfWork(lowercased name: String) -> Bool {
+        foldersOfWork.contains(name)
+    }
+
+    private static let foldersOfWork: Set<String> = [
+        "saves", "savegames", "savestates", "memcards", "scratches", "consoles", "autosave information",
+    ]
 
     /// Whether an app gives this name to the person's work or its copies, whichever app it is: backups, and
     /// `Resolve Disk Database`, where DaVinci Resolve's Reference Manual keeps local project libraries by default.

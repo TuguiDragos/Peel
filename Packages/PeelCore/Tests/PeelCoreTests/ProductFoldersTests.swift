@@ -17,10 +17,7 @@ struct ProductFoldersTests {
         )
 
         #expect(folders(of: ide) == [
-            ProductFolder(
-                path: "Library/Application Support/ExampleVendor/ExampleIDE2025.2", proof: nil,
-                work: ["scratches", "consoles"]
-            ),
+            ProductFolder(path: "Library/Application Support/ExampleVendor/ExampleIDE2025.2", proof: nil),
             ProductFolder(path: "Library/Caches/ExampleVendor/ExampleIDE2025.2", proof: nil),
             ProductFolder(path: "Library/Logs/ExampleVendor/ExampleIDE2025.2", proof: nil),
         ])

@@ -1246,7 +1246,7 @@ extension HoldBack {
         case .packageLeftMore:
             "Not selected: the package also left items outside the app. Package Receipts lists them only while this receipt is here."
         case .holdsWorkMadeWithTheApp:
-            "Not selected: it holds what you made with the app, such as saved games or databases, which may exist only on this Mac."
+            "Not selected: it holds what you made with the app, such as saved games, databases, or unsaved documents, which may exist only on this Mac."
         case .holdsSimulators:
             "Not selected: it holds the simulators of the app, with their apps and data."
         case .holdsVirtualMachines:

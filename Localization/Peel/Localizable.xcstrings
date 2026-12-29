@@ -162913,6 +162913,7 @@
       }
     },
     "Not selected: it holds what you made with the app, such as saved games or databases, which may exist only on this Mac." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -163018,6 +163019,7 @@
         }
       }
     },
+    "Not selected: it holds what you made with the app, such as saved games, databases, or unsaved documents, which may exist only on this Mac." : {},
     "Not selected: it holds your current workspace and the last backend configuration, which `terraform init` doesn’t bring back." : {
       "localizations" : {
         "cs" : {

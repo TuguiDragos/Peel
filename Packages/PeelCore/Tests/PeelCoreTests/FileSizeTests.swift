@@ -675,6 +675,31 @@ struct FileSizeTests {
         }
     }
 
+    @Test func reportsAFolderThatAlwaysHoldsWorkAtAnyDepth() async throws {
+        let directory = try TemporaryDirectory()
+        let holding = [
+            "factory/saves/base.zip", "valley/Saves/Farm_1/SaveGameInfo", "station/memcards/shared_card_1.mcd",
+            "states/savestates/1.sav", "sandboxed/Data/Library/Application Support/Battle_1.18/saves/Turn_3.gz",
+            "launcher/profiles/Pack/saves/World/level.dat", "unreal/Reef/Saved/SaveGames/Slot0.sav",
+            "vendor/ExampleIDE2025.2/scratches/scratch.sql", "data/consoles/db/1a2b/console.sql",
+            "container/Data/Library/Autosave Information/Unsaved Example Document.rtf",
+            "shown/saves/.DS_Store", "shown/saves/World/level.dat",
+        ]
+        let holdingNone = [
+            "bare/settings.json", "finder/saves/.DS_Store", "finder/settings.json", "file/Data/saves",
+            "lookalike/autosaves/a.json", "lookalike/saves.cache/a.json", "lookalike/saved/a.json",
+        ]
+        for file in holding + holdingNone { try directory.file(file, bytes: 64) }
+        try directory.directory("bare/saves")
+
+        for (files, expected) in [(holding, true), (holdingNone, false)] {
+            for name in Set(files.map { $0.prefix { $0 != "/" } }) {
+                let contents = await FileSize.contents(of: directory.url.appending(path: name))
+                #expect(contents?.holdsWorkMadeWithAnApp == expected, "\(name)")
+            }
+        }
+    }
+
     /// The names wallets and their keys go by, as each project's documentation or source gives them, and names
     /// that only look close.
     @Test func knowsTheNamesWalletsAndTheirKeysGoBy() {

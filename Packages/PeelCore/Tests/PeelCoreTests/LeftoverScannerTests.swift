@@ -142,6 +142,32 @@ struct LeftoverScannerTests {
         #expect(free.suggestedSelection(canUseHelper: false).contains(control.url))
     }
 
+    @Test func leavesTheContainerThatHoldsSavedGamesOrUnsavedDocumentsForThePersonToSelect() async throws {
+        let directory = try TemporaryDirectory()
+        let library = { (app: String) in "home/Library/Containers/org.example.\(app)/Data/Library" }
+        try directory.file("\(library("battle"))/Application Support/Battle_1.18/saves/Turn 3.gz", bytes: 64)
+        try directory.file("\(library("notes"))/Autosave Information/Unsaved Notes Document.rtf", bytes: 64)
+        try directory.file("\(library("chess"))/Caches/tiles.bin", bytes: 64)
+        // macOS leaves the folder empty once each document is saved.
+        try directory.directory("\(library("chess"))/Autosave Information")
+        let apps = ["Battle", "Notes", "Chess"].map {
+            InstalledApp(
+                url: URL(filePath: "/Applications/\($0).app"), bundleIdentifier: "org.example.\($0.lowercased())", name: $0
+            )
+        }
+
+        var reasons: [HoldBack?] = [], containersSelected: [Bool] = []
+        for app in apps {
+            let plan = await Uninstallation.prepare(app, installedApps: apps, environment: environment(in: directory))
+            let container = try #require(plan.scan.leftovers.first { $0.kind == .containers })
+            reasons.append(container.match.heldBack)
+            containersSelected.append(plan.suggestedSelection(canUseHelper: false).contains(container.url))
+        }
+
+        #expect(reasons == [.holdsWorkMadeWithTheApp, .holdsWorkMadeWithTheApp, nil])
+        #expect(containersSelected == [false, false, true])
+    }
+
     @Test func leavesUnselectedTheScriptsSomeonePutForTheAppToRun() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Scripts/org.example.quillworks/Rename Files.scpt", bytes: 2_048)
@@ -354,6 +380,25 @@ struct LeftoverScannerTests {
         #expect(unselected.map { $0.match.heldBack } == [.holdsWorkMadeWithTheApp])
         #expect(unselected.first.map { place($0).lastPathComponent } == "Application Support")
         #expect(others.isEmpty)
+    }
+
+    @Test(.spotlightNamesNoOtherApp) func leavesAnEarlierReleasesScratchFilesForThePersonToSelect() async throws {
+        let directory = try TemporaryDirectory()
+        let settings = "home/Library/Application Support/ExampleVendor"
+        try directory.file("\(settings)/ExampleIDE2025.1/consoles/db/1a2b/console.sql", bytes: 64)
+        try directory.file("\(settings)/ExampleIDE2024.3/options/ui.xml", bytes: 64)
+        let ide = InstalledApp(
+            url: URL(filePath: "/Applications/Example IDE.app"), bundleIdentifier: "com.examplevendor.ide",
+            name: "Example IDE", productFolders: ProductFolders.jetBrainsFolders(in: [
+                "productVendor": "ExampleVendor", "dataDirectoryName": "ExampleIDE2025.2",
+            ])
+        )
+
+        let scan = await LeftoverScanner(environment: environment(in: directory)).scan(ide, installedApps: [ide])
+        let found = Dictionary(uniqueKeysWithValues: scan.leftovers.map { ($0.url.lastPathComponent, $0.match) })
+
+        #expect(found["ExampleIDE2025.1"]?.heldBack == .holdsWorkMadeWithTheApp)
+        #expect(found["ExampleIDE2024.3"]?.isRecommended == true)
     }
 
     @Test func leavesACodeEditorsDataFolderWithUnsavedFilesOrLocalHistoryForThePersonToSelect() async throws {

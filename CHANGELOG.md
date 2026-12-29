@@ -759,6 +759,13 @@ Every change is below, in detail.
   DuckDuckGo and Ardia, the workspaces of SigmaOS, the VPN profiles of Pritunl, the game saves of RetroArch, PCSX2,
   PPSSPP, RPCS3, Cemu, Azahar, Citra, and Lime3DS, and the conversations, sign-ins, memory, or images Gemini CLI, Qwen
   Code, Grok, goose, LocalAI, DiffusionBee, Continue, Jan, and a Chatbox built from its source keep.
+- The saves of any game or emulator stay unselected at its uninstall when they are in a folder called `saves`,
+  `SaveGames`, `savestates`, or `memcards`, however deep that folder is. A game from the App Store went with its saves
+  selected.
+- The container of an app stays unselected while it holds a document you have not saved yet, which macOS keeps there
+  and brings back with the app. It was selected, with the document inside.
+- The settings of an earlier release of a JetBrains IDE or Android Studio stay unselected while they hold your scratch
+  files or query consoles, as those of the release you have already did.
 - The scripts you put in the folder of an app in `~/Library/Application Scripts` stay unselected at its uninstall and
   in Orphaned Files, while anything is in that folder. They were selected with the rest.
 - Uninstalling GarageBand, Logic Pro, or MainStage no longer selects a folder of the sound library the 3 share.

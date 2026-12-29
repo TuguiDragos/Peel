@@ -10,7 +10,7 @@ struct SharedReasonsTextTests {
         #expect(HoldBack.holdsLocalMail.explanation.key == "Not selected: it may hold mail kept only on this Mac, such as a local or POP account.")
         #expect(HoldBack.holdsMessageHistory.explanation.key == "Not selected: it holds message history that may exist only on this Mac.")
         #expect(HoldBack.holdsTorrents.explanation.key == "Not selected: it holds your list of torrents and how far each one got.")
-        #expect(HoldBack.holdsWorkMadeWithTheApp.explanation.key == "Not selected: it holds what you made with the app, such as saved games or databases, which may exist only on this Mac.")
+        #expect(HoldBack.holdsWorkMadeWithTheApp.explanation.key == "Not selected: it holds what you made with the app, such as saved games, databases, or unsaved documents, which may exist only on this Mac.")
         #expect(HoldBack.holdsSimulators.explanation.key == "Not selected: it holds the simulators of the app, with their apps and data.")
         #expect(HoldBack.holdsVirtualMachines.explanation.key == "Not selected: it holds virtual machines or Windows bottles, with everything in them.")
         #expect(HoldBack.holdsWhatAToolKeeps.explanation.key == "Not selected: a developer tool may still use what it keeps here, such as packages or model weights.")

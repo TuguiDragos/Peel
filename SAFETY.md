@@ -616,8 +616,8 @@ page.
   inside.
 - **What an app keeps that may exist only on this Mac.** Peel knows each kind where the documentation or the source of
   the app says the app keeps it, or where its Homebrew definition names its folder. Anything named as the backups of
-  an app, or as the project library of DaVinci Resolve, counts the same way, and the folder of the app that keeps them
-  counts too. The kinds are listed below.
+  an app, as the saves of a game, or as the project library of DaVinci Resolve, counts the same way, and the folder of
+  the app that keeps them counts too. The kinds are listed below.
 - **`/Users/Shared`.** It belongs to every account, not just yours.
 - **What changed lately.** A project changed in the last 7 days, and a download that changed in the last day, which
   may still be going.
@@ -639,7 +639,9 @@ page.
 - the saved passwords of a browser or of a remote access app, and the ID a remote access app gave the Mac
 - VPN connections and identities
 - the list of torrents of a torrent client
-- the saves of a game, those of any game made with Unity among them
+- the saves of a game, those of any game made with Unity among them, and what is in a folder called `saves`,
+  `SaveGames`, `savestates`, or `memcards`, as games and emulators name theirs, however deep it is
+- the documents you have not saved yet, which macOS keeps in the container of an app
 - virtual machines and Windows bottles: the packages of VirtualBuddy, Parallels, VMware Fusion, UTM, and Viable, a
   Wine prefix with its `drive_c`, an 86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop
 - a database, and the saved connections of a database client
@@ -651,8 +653,8 @@ page.
 - the scenes and profiles of a streaming app
 - the templates and dictionaries of an office suite
 - the scripts and profiles of a terminal
-- for a code editor: its notes, the chat sessions of its agent, unsaved files, local history, and the packages you
-  made for it
+- for a code editor: its notes, the chat sessions of its agent, unsaved files, local history, scratch files, query
+  consoles, and the packages you made for it
 - the files a sync app could not upload
 - the sign-in a tool saved when you logged in, such as that of Docker or Cargo, and the keys in the settings of an
   editor for its MCP servers
