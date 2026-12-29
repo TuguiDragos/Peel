@@ -3,13 +3,12 @@ import PeelCore
 import SwiftUI
 
 struct IntelDetailView: View {
+    @Environment(IntelLibrary.self) private var intel
     @Environment(AppLibrary.self) private var library
     @Environment(PluginLibrary.self) private var plugins
     @Environment(BackgroundItemLibrary.self) private var backgroundItems
     @Environment(PackageLibrary.self) private var packages
     @Environment(HomebrewLibrary.self) private var homebrew
-    /// The package that installed a Java runtime, whose page can move it.
-    @State private var receipt: PackageReceipt.ID?
     let finding: IntelFinding
 
     /// When `app` was last opened, for an app or a bundle inside one. Read from the list, which follows it, since
@@ -122,7 +121,7 @@ struct IntelDetailView: View {
                 let package = Self.package(
                     holding: finding, among: homebrew.packages, of: homebrew.installation?.prefix
                 )
-                let advice = Self.advice(for: finding, hasReceipt: receipt != nil)
+                let advice = Self.advice(for: finding, installer: intel.installers[finding.id])
                 // Shown once Homebrew has answered, or the button to its page would take its place a moment later.
                 let isLeftToTerminal = advice.isToRemoveIt && package == nil
                     && (homebrew.packages != nil || !homebrew.isInstalled)
@@ -151,10 +150,7 @@ struct IntelDetailView: View {
             }
         }
         .groupedForm()
-        .task(id: finding.url) {
-            guard finding.kind == .javaRuntime else { return }
-            receipt = await PackageReceipts.receipts(installing: finding.url).first?.id
-        }
+        .task(id: finding.url) { await intel.askWhatInstalled(finding) }
         .navigationTitle(Text(verbatim: finding.name))
         .toolbar(removing: .title)
     }
@@ -192,7 +188,7 @@ struct IntelDetailView: View {
                 plugins.selection = finding.url
                 Navigator.shared.requestedTool = .plugins
             }
-        } else if let receipt {
+        } else if case .package(let receipt) = intel.installers[finding.id] {
             Button("Review in Package Receipts") {
                 packages.selection = receipt
                 Navigator.shared.requestedTool = .packages
@@ -207,7 +203,7 @@ struct IntelDetailView: View {
                 backgroundItems.selection = job
                 Navigator.shared.requestedTool = .backgroundItems
             }
-        } else if finding.kind == .javaRuntime, finding.formula == nil {
+        } else if intel.installers[finding.id] == .noPackage, finding.formula == nil {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([finding.url])
             }
@@ -228,7 +224,8 @@ struct IntelDetailView: View {
     /// installed it, which knows what else goes with it.
     /// For an app, Apple says to look for its new version first (support.apple.com/102527).
     static func advice(
-        for finding: IntelFinding, hasReceipt: Bool, onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
+        for finding: IntelFinding, installer: IntelLibrary.Installer?,
+        onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
     ) -> Advice {
         guard onAppleSilicon || finding.noLongerLoaded != nil else {
             return Advice(
@@ -287,16 +284,19 @@ struct IntelDetailView: View {
                 step: withItsSoftware.step,
                 why: "Background Items moves only the file of the job, not the program it runs."
             )
-        case .javaRuntime where hasReceipt:
-            return Advice(
+        case .javaRuntime:
+            return switch installer {
+            case nil: Advice(step: "Checking…", isToRemoveIt: false)
+            case .package: Advice(
                 step: "To remove it, use Package Receipts",
                 why: "A package installed it, so Package Receipts can move it and History can put it back."
             )
-        case .javaRuntime:
-            return Advice(
+            case .noPackage: Advice(
                 step: "To remove it, use Finder",
                 why: "A Java runtime is its folder. Finder asks for an administrator password where needed, and can then delete it for good."
             )
+            case .notKnown: withItsSoftware
+            }
         }
     }
 

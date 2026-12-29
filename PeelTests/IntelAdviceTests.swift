@@ -18,10 +18,10 @@ struct IntelAdviceTests {
 
     private func advice(
         _ kind: IntelFinding.Kind, formula: String? = nil, cask: String? = nil, onPlugIns: Bool = false,
-        receipt: Bool = false, onAppleSilicon: Bool = true
+        installer: IntelLibrary.Installer? = .noPackage, onAppleSilicon: Bool = true
     ) -> IntelDetailView.Advice {
         IntelDetailView.advice(
-            for: finding(kind, formula: formula, cask: cask, onPlugIns: onPlugIns), hasReceipt: receipt,
+            for: finding(kind, formula: formula, cask: cask, onPlugIns: onPlugIns), installer: installer,
             onAppleSilicon: onAppleSilicon
         )
     }
@@ -38,7 +38,7 @@ struct IntelAdviceTests {
         var generator = finding(.plugin, onPlugIns: true)
         generator.noLongerLoaded = .quickLookGenerator
 
-        let advice = IntelDetailView.advice(for: generator, hasReceipt: false, onAppleSilicon: false)
+        let advice = IntelDetailView.advice(for: generator, installer: .noPackage, onAppleSilicon: false)
 
         #expect(advice.step.key == "To remove it, use Plug-ins")
     }
@@ -46,7 +46,7 @@ struct IntelAdviceTests {
     @Test func anAppIsReplacedOrUpdatedBeforeItIsRemoved() {
         var universal = finding(.app)
         universal.prefersIntel = true
-        let opensAsIntel = IntelDetailView.advice(for: universal, hasReceipt: false, onAppleSilicon: true)
+        let opensAsIntel = IntelDetailView.advice(for: universal, installer: .noPackage, onAppleSilicon: true)
 
         #expect(advice(.app).step.key == "Look for a version for Apple silicon")
         #expect(opensAsIntel.step.key == "Look for an update")
@@ -88,8 +88,19 @@ struct IntelAdviceTests {
         #expect(advice(.backgroundItem).why?.key == "Background Items moves only the file of the job, not the program it runs.")
         #expect(advice(.javaRuntime).step.key == "To remove it, use Finder")
         #expect(advice(.javaRuntime).why?.key == "A Java runtime is its folder. Finder asks for an administrator password where needed, and can then delete it for good.")
-        #expect(advice(.javaRuntime, receipt: true).step.key == "To remove it, use Package Receipts")
+        #expect(advice(.javaRuntime, installer: .package("org.example.jdk")).step.key == "To remove it, use Package Receipts")
         #expect(advice(.javaRuntime, formula: "openjdk").step.key == "To remove it, use Homebrew")
+    }
+
+    @Test func aJavaRuntimeIsGivenNoStepUntilItIsKnownWhatInstalledIt() {
+        let asking = advice(.javaRuntime, installer: nil)
+        let unanswered = advice(.javaRuntime, installer: .notKnown)
+
+        #expect(asking.step.key == "Checking…" && asking.why == nil && !asking.isToRemoveIt)
+        #expect(unanswered.step.key == "To remove it, use the software it came with")
+        #expect(advice(.javaRuntime, formula: "openjdk", installer: nil).step.key == "To remove it, use Homebrew")
+        #expect(advice(.javaRuntime, installer: nil, onAppleSilicon: false).step.key == "Nothing to do on this Mac")
+        #expect(advice(.driver, installer: nil).step.key == advice(.driver).step.key)
     }
 
     @Test func theOtherSentencesAreShorter() {

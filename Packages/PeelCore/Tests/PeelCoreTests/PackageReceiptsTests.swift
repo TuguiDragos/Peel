@@ -1442,6 +1442,16 @@ struct PackageReceiptsTests {
         #expect(asked.withLock { $0 }.first == PathPattern.comparablePath(of: app), "the real path is asked about first")
     }
 
+    @Test func aQuestionLeftUnansweredIsToldApartFromNoPackage() async {
+        let runtime = URL(filePath: "/Library/Java/JavaVirtualMachines/org.example.jdk")
+        let silent = PackageReceipts.Answers(asking: { _ in nil })
+        let answering = PackageReceipts.Answers(asking: { PkgutilAnswer.fileInfo($0[1]) })
+
+        #expect(await PackageReceipts.receipts(installing: runtime, answers: silent).isEmpty)
+        #expect(await PackageReceipts.receipts(installing: runtime, answers: answering).isEmpty)
+        #expect(silent.lacksAnAnswer && !answering.lacksAnAnswer)
+    }
+
     @Test func findsAPackageInstalledIntoTheAppItself() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url).path(percentEncoded: false)

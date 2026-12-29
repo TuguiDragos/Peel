@@ -1036,7 +1036,8 @@ It looks at:
   runs the library their bundle names
 
 It only reports. An app goes from Applications, a plug-in the Plug-ins page lists goes from there, a Java runtime goes
-as its folder, and the rest goes with the software that installed it.
+from Package Receipts or with its Homebrew formula when either installed it and as its folder otherwise, and the rest
+goes with the software that installed it.
 
 </details>
 

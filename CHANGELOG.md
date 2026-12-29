@@ -974,6 +974,8 @@ Every change is below, in detail.
 - On an Intel Mac, the page of what runs natively there says that there is nothing to do, where it said to remove it. On
   Apple silicon, the page of an app built for Intel says to look for a version for Apple silicon first, as Apple does,
   and that of an app that opens as Intel says to look for an update. Both said to remove the app.
+- The page of a Java runtime says how to remove it once macOS has said what installed it. Before that, or when macOS gave
+  no answer, it sent you to Finder, even for a runtime that a package installed and Package Receipts can move.
 
 #### Package Receipts
 

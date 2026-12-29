@@ -66,12 +66,7 @@ struct IntelUnreadNotesTests {
     ) async -> some View {
         let intel = IntelLibrary { _, _, _ in IntelScan(findings: found, unreadable: unread) }
         await intel.refresh(installedApps: [], knownSizes: [:])
-        // No app is read, so the page starts no scan of its own.
-        let apps = AppLibrary(
-            defaults: defaults.defaults, appMemory: AppMemory(url: defaults.folder.appending(path: "apps.json")),
-            scanning: { _, _ in AppScan(apps: []) }
-        )
-        return madeUp.inPeel(IntelList().environment(intel).environment(apps))
+        return madeUp.list(of: intel, defaults: defaults)
     }
 
     @MainActor
@@ -93,5 +88,16 @@ struct IntelUnreadNotesTests {
             return tables.count == 2 && tables[1].numberOfRows == 1
         }
         return tables[0].numberOfRows
+    }
+}
+
+extension MadeUpPages {
+    /// Intel Software with what `intel` read. No app is read, so the page starts no scan of its own.
+    func list(of intel: IntelLibrary, defaults: MadeUpDefaults) -> some View {
+        let apps = AppLibrary(
+            defaults: defaults.defaults, appMemory: AppMemory(url: defaults.folder.appending(path: "apps.json")),
+            scanning: { _, _ in AppScan(apps: []) }
+        )
+        return inPeel(IntelList().environment(intel).environment(apps))
     }
 }

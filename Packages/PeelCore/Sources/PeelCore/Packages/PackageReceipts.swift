@@ -116,6 +116,7 @@ public enum PackageReceipts {
     public final class Answers: Sendable {
         private let asking: Pkgutil
         private let known = Mutex<[[String]: String]>([:])
+        private let missed = Atomic<Bool>(false)
 
         public convenience init() {
             self.init(asking: PackageReceipts.pkgutil)
@@ -127,10 +128,16 @@ public enum PackageReceipts {
 
         func answer(_ arguments: [String]) async -> String? {
             if let answer = known.withLock({ $0[arguments] }) { return answer }
-            let answer = await asking(arguments)
-            if let answer { known.withLock { $0[arguments] = answer } }
+            guard let answer = await asking(arguments) else {
+                missed.store(true, ordering: .relaxed)
+                return nil
+            }
+            known.withLock { $0[arguments] = answer }
             return answer
         }
+
+        /// Whether `pkgutil` left a question unanswered, so finding no package proves nothing.
+        public var lacksAnAnswer: Bool { missed.load(ordering: .relaxed) }
     }
 
     /// `pkgutil` asked about what was installed for one account alone, which it knows by that account's home folder as

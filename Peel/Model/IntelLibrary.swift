@@ -16,10 +16,22 @@ final class IntelLibrary {
 
     var findings: [IntelFinding] { scan?.findings ?? [] }
 
+    /// What installed a Java runtime, as the receipts on this Mac say.
+    nonisolated enum Installer: Equatable, Sendable {
+        case package(PackageReceipt.ID)
+        case noPackage
+        case notKnown
+    }
+
+    /// A runtime that is missing here has no answer yet.
+    private(set) var installers: [IntelFinding.ID: Installer] = [:]
+    @ObservationIgnored private var asking: [IntelFinding.ID: OverlappingChecks] = [:]
+
     /// Reads the page from the installed apps, the sizes the Applications list measured, and the exclusions.
     typealias Read = @MainActor ([InstalledApp], [URL: Int64], Exclusions) async -> IntelScan
 
     private let read: Read
+    private let whatInstalled: @Sendable (URL) async -> Installer
 
     /// `read` scans everything the report covers, so it is complete even when the other pages were never opened.
     init(
@@ -31,9 +43,15 @@ final class IntelLibrary {
                 backgroundItems: backgroundItems,
                 exclusions: exclusions
             )
+        },
+        askingWhatInstalled whatInstalled: @escaping @Sendable (URL) async -> Installer = { url in
+            let answers = PackageReceipts.Answers()
+            let receipt = await PackageReceipts.receipts(installing: url, answers: answers).first
+            return receipt.map { .package($0.id) } ?? (answers.lacksAnAnswer ? .notKnown : .noPackage)
         }
     ) {
         self.read = read
+        self.whatInstalled = whatInstalled
     }
 
     func refresh(installedApps: [InstalledApp], knownSizes: [URL: Int64]) async {
@@ -52,6 +70,20 @@ final class IntelLibrary {
         show(result)
     }
 
+    func askWhatInstalledTheRuntimes() async {
+        for finding in findings where installers[finding.id] == nil && !Task.isCancelled {
+            await askWhatInstalled(finding)
+        }
+    }
+
+    func askWhatInstalled(_ runtime: IntelFinding) async {
+        guard runtime.kind == .javaRuntime else { return }
+        let check = asking[runtime.id, default: OverlappingChecks()].start()
+        let installer = await whatInstalled(runtime.url)
+        guard !Task.isCancelled, asking[runtime.id]?.mayShow(check) == true else { return }
+        installers[runtime.id] = installer
+    }
+
     /// What `read` finds, with the icons of its rows built too, away from the main thread: a row of an app inside
     /// another, which no list of apps holds, would otherwise start with the icon of any app.
     private static func reading(
@@ -65,9 +97,11 @@ final class IntelLibrary {
 
     private func show(_ result: IntelScan) {
         scan = result
-        if let selection, !result.findings.contains(where: { $0.id == selection }) {
+        let found = Set(result.findings.map(\.id))
+        if let selection, !found.contains(selection) {
             self.selection = nil
         }
+        installers = installers.filter { found.contains($0.key) }
     }
 }
 

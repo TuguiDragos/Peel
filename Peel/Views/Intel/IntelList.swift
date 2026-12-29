@@ -128,6 +128,8 @@ struct IntelList: View {
             guard !intel.scanRun.wasStopped else { return }
             await scan()
         }
+        // Beside the scan, never within it: Rescan turns until the scan ends, and `pkgutil` can take its time.
+        .task(id: intel.findings) { await intel.askWhatInstalledTheRuntimes() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             guard library.hasLoaded else { return }
             Task { await intel.readAgain(installedApps: library.apps, knownSizes: library.sizes) }
