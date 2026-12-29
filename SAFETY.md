@@ -655,7 +655,7 @@ page.
 - your tasks, journals, notes, feeds, or accounts, or the hours an app recorded, where the app keeps them on this Mac
 - the library of a media server, and the backups a backup app was set up to make
 - the projects of a video editor, and the presets and add-ons of Blender
-- the conversations of an AI app
+- the conversations of an AI app, and the pictures and workflows made with one
 - the scenes and profiles of a streaming app
 - the templates and dictionaries of an office suite
 - the scripts and dynamic profiles of a terminal

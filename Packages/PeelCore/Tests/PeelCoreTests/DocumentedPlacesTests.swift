@@ -206,6 +206,20 @@ struct DocumentedPlacesTests {
         }
     }
 
+    @Test func listsTheInstallationsAndTheSharedFolderOfComfyDesktopAndSelectsNeither() async throws {
+        let comfy = try MakersApp(identifier: "com.todesktop.241012ess7yxs0e", name: "Comfy Desktop")
+        try comfy.directory.file("home/ComfyUI-Installs/Main/ComfyUI/user/default/workflows/Portrait.json")
+        try comfy.directory.file("home/ComfyUI-Shared/output/Portrait.png")
+
+        let rows = await comfy.rows()
+
+        for place in ["home/ComfyUI-Installs", "home/ComfyUI-Shared"] {
+            let row = try #require(rows[comfy.path(place)], "\(place)")
+            #expect(row.match.reason == .documentedByItsMaker)
+            #expect(row.match.heldBack == .holdsWorkMadeWithTheApp && !row.match.isRecommended)
+        }
+    }
+
     @Test func listsOsaurusModelsAndChatsAndSelectsNeither() async throws {
         let osaurus = try MakersApp(identifier: "com.dinoki.osaurus", name: "Osaurus")
         try osaurus.directory.file("home/MLXModels/mlx-community/Qwen3-4B-4bit/model.safetensors", bytes: 4_096)

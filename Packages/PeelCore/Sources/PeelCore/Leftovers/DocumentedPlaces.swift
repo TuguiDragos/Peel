@@ -57,6 +57,18 @@ enum DocumentedPlaces {
         // Osaurus' `docs/STORAGE.md`: it keeps everything in `~/.osaurus`, and `DirectoryPickerService` its models
         // in `~/MLXModels`.
         "com.dinoki.osaurus": [Place(".osaurus"), Place("MLXModels")],
+        // Comfy Desktop's `paths.ts` and `settings.ts`: the installations it makes, and what they share.
+        "com.todesktop.241012ess7yxs0e": [Place("ComfyUI-Installs"), Place("ComfyUI-Shared")],
+        // DiffusionBee's `native_functions.js`, and Mochi Diffusion's `ModelRepository.swift`.
+        "com.diffusionbee.diffusionbee": [Place(".diffusionbee")],
+        "com.joshua-park.Mochi-Diffusion": [Place("MochiDiffusion")],
+        // The `settings.py` of oMLX, the `constants.py` of EXO, and the `paths.rs` of goose, whose commands installed
+        // alone use the same folders.
+        "app.omlx": [Place(".omlx", command: "omlx")],
+        "exolabs.EXO": [Place(".exo", command: "exo")],
+        "com.electron.goose": [".config/goose", ".local/share/goose", ".local/state/goose"].map {
+            Place($0, command: "goose")
+        },
         // Antigravity's "Hooks" and "Settings". The rest of `~/.gemini` is shared with its command and Gemini CLI.
         "com.google.antigravity": [Place(".gemini/antigravity")],
         "com.google.antigravity-ide": [Place(".gemini/antigravity-ide")],

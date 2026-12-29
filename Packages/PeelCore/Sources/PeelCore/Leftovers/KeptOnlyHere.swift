@@ -230,6 +230,8 @@ enum KeptOnlyHere {
         (".gemini/antigravity-ide", nil, .holdsWorkMadeWithTheApp),
         // T3 Code's `docs/user`: its conversations, in `userdata`, and the projects, worktrees, and workflows in it.
         (".t3", nil, .holdsWorkMadeWithTheApp),
+        // ComfyUI's "Themes and Custom CSS": the `user` folder of each installation holds its workflows and settings.
+        ("ComfyUI-Installs", nil, .holdsWorkMadeWithTheApp),
         // MacWhisper's "Local Files & Data Locations": its database of transcripts and the media beside it, and the
         // same in the container of its App Store edition.
         ("Library/Application Support/MacWhisper", nil, .holdsWorkMadeWithTheApp),
@@ -571,6 +573,14 @@ enum KeptOnlyHere {
         (".diffusionbee", "custom_models", .holdsWorkMadeWithTheApp),
         (".diffusionbee", "app_data_2.json", .holdsWorkMadeWithTheApp),
         (".diffusionbee", "data.json", .holdsWorkMadeWithTheApp),
+        // Comfy Desktop's `settings.ts` and `paths.ts`: the pictures given to it and made, and the saved tests.
+        ("ComfyUI-Shared", "input", .holdsWorkMadeWithTheApp),
+        ("ComfyUI-Shared", "output", .holdsWorkMadeWithTheApp),
+        ("ComfyUI-Shared", "benchmarks", .holdsWorkMadeWithTheApp),
+        // Mochi Diffusion's `ImageRepository.swift`: the pictures it made. EXO's `constants.py`: the models a person
+        // described for it.
+        ("MochiDiffusion", "images", .holdsWorkMadeWithTheApp),
+        (".exo", "custom_model_cards", .holdsWorkMadeWithTheApp),
         // Continue's `paths.ts` and "FAQs": the secrets in `.env`, the keys its configuration can hold, and the chat
         // sessions.
         (".continue", ".env", .holdsSignIns),

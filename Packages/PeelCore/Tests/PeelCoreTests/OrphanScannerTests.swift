@@ -1608,6 +1608,35 @@ struct OrphanScannerTests {
         ])
     }
 
+    @Test(arguments: [
+        ("com.todesktop.241012ess7yxs0e", ["ComfyUI-Installs", "ComfyUI-Shared"], nil),
+        ("com.diffusionbee.diffusionbee", [".diffusionbee"], nil),
+        ("com.joshua-park.Mochi-Diffusion", ["MochiDiffusion"], nil),
+        ("app.omlx", [".omlx"], "omlx"),
+        ("exolabs.EXO", [".exo"], "exo"),
+        ("com.electron.goose", [".config/goose", ".local/share/goose", ".local/state/goose"], "goose"),
+    ])
+    func listsWhatAnAppOfModelsLeftInTheHomeFolderWhileItsCommandIsNotHere(
+        identifier: String, places: [String], command: String?
+    ) async throws {
+        let directory = try TemporaryDirectory()
+        for place in places { try directory.file("home/\(place)/settings.json") }
+        let gone = RememberedApp(
+            bundleIdentifier: identifier, name: "Tide Models", teamIdentifier: nil,
+            lastSeen: .now.addingTimeInterval(-90 * 24 * 60 * 60), lastPath: "/Applications/org.example.Models.app"
+        )
+        func listed(with commands: Set<String>) async -> Set<String> {
+            let tools = InstalledTools(formulae: [], commands: commands)
+            let scan = await scanner(in: directory).scan(installedApps: installed, remembered: [gone], tools: tools)
+            let items = scan.groups.filter { $0.identifier == identifier }.flatMap(\.items)
+            return Set(items.map { PathPattern.comparablePath(of: $0.url) })
+        }
+
+        let home = PathPattern.comparablePath(of: directory.url.appending(path: "home"))
+        #expect(await listed(with: []) == Set(places.map { "\(home)/\($0)" }))
+        if let command { #expect(await listed(with: [command]).isEmpty) }
+    }
+
     @Test func listsWhereAntigravityKeptItsConversationsOnceItLeftAndNothingElseBesideThem() async throws {
         let directory = try TemporaryDirectory()
         for file in ["antigravity/brain/1a2b/task.md", "antigravity-ide/brain/1a2b/task.md", "config/config.json"] {

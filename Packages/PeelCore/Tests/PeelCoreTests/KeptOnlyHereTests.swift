@@ -571,6 +571,26 @@ struct KeptOnlyHereTests {
         #expect(reason(".diffusionbee/downloads") == nil)
     }
 
+    @Test func holdsWhatAPersonMadeWithComfyDesktopMochiDiffusionAndEXOAndNotTheModelsBesideIt() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        let folders = ["ComfyUI-Shared", "MochiDiffusion", ".exo"]
+        for folder in folders { _ = try directory.file("\(folder)/models/sd/model.safetensors") }
+        #expect(folders.allSatisfy { reason($0) == nil })
+
+        for made in [
+            "ComfyUI-Shared/input/1.png", "ComfyUI-Shared/output/1.png", "ComfyUI-Shared/benchmarks/run.json",
+            "MochiDiffusion/images/1.png", ".exo/custom_model_cards/mine.toml",
+        ] {
+            _ = try directory.file(made)
+            #expect(reason(made) == .holdsWorkMadeWithTheApp, "\(made)")
+        }
+
+        #expect((folders + ["ComfyUI-Installs"]).allSatisfy { reason($0) == .holdsWorkMadeWithTheApp })
+        #expect(folders.allSatisfy { reason("\($0)/models") == nil })
+    }
+
     @Test func holdsTheDataAndSecretsOfLocalAI() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)

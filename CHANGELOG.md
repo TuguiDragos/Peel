@@ -822,6 +822,8 @@ Every change is below, in detail.
   Antigravity IDE.
 - The page of T3 Code lists the folders it keeps in Application Support, and `~/.t3`, with your conversations and
   projects, which stays unselected. It listed neither.
+- The page of Comfy Desktop lists `~/ComfyUI-Installs` and `~/ComfyUI-Shared`, with your workflows, pictures, and
+  models, which stay unselected. It listed neither.
 - An uninstall takes the log Velopack keeps for an app, such as osu!, in `~/Library/Logs`.
 - The settings of a helper an app keeps beside its own program, such as the menu bar helper of DBngin, are selected with
   the app. They were left for you to review, with no reason given.
@@ -891,6 +893,9 @@ Every change is below, in detail.
   something else named for Chrome stayed.
 - What an app kept under its name without the release in it, such as the folder of Alfred 6 called Alfred, is listed once
   that app is gone.
+- What Comfy Desktop, DiffusionBee, Mochi Diffusion, oMLX, EXO, and Goose kept in your home folder is listed once the
+  app is gone. For the last 3, it waits until the command of the same name is gone too, since both keep their files
+  there.
 - A folder Peel could not read is named once in the note about it, where it could be named twice.
 - When nothing is listed and Peel left a folder unread because it holds too many items, or looked through only part of
   one, the page names it in its middle and says that not everything could be read. It said No Orphaned Files under the
