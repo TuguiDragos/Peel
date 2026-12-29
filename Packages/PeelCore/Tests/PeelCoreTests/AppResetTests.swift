@@ -414,7 +414,11 @@ struct AppResetTests {
         }
         #expect(!looksInside("io.ente.auth.mac"))
         #expect(!looksInside("com.barebones.bbedit"))
+        #expect(!looksInside("com.tencent.xinWeChat"))
         #expect(looksInside("com.goodsnooze.MacWhisper"))
+        #expect(looksInside("com.wearezeta.zclient.mac"))
+        #expect(looksInside("chat.delta.desktop.electron"))
+        #expect(looksInside("com.moneymoney-app.retail"))
         #expect(looksInside("com.example.app"))
     }
 

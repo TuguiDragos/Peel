@@ -29,12 +29,13 @@ enum KeptOnlyHere {
         // WhatsApp's "How to restore your chat history": chats on WhatsApp on Mac can't be backed up or restored
         // there, and aren't on its servers. The app's entitlements name this group, where it keeps them.
         ("Library/Group Containers/group.net.whatsapp.WhatsApp.shared", nil, .holdsMessageHistory),
-        // Session's FAQ: an account brings back only the messages of the last 14 days. Wire's "Why did I lose my
-        // conversation history on desktop?", and Delta Chat's `application-constants.ts`.
+        // Session's FAQ: an account brings back only the messages of the last 14 days.
         ("Library/Application Support/Session", nil, .holdsMessageHistory),
-        ("Library/Containers/com.wearezeta.zclient.mac", nil, .holdsMessageHistory),
+        // Wire's "Why did I lose my conversation history on desktop?" and Delta Chat's `application-constants.ts`:
+        // both keep their data in the `userData` of Electron, which is in Application Support (`app.getPath`).
+        ("Library/Containers/com.wearezeta.zclient.mac", "Data/Library/Application Support", .holdsMessageHistory),
         ("Library/Application Support/DeltaChat", "accounts", .holdsMessageHistory),
-        ("Library/Containers/chat.delta.desktop.electron", nil, .holdsMessageHistory),
+        ("Library/Containers/chat.delta.desktop.electron", "Data/Library/Application Support", .holdsMessageHistory),
         // SimpleX's `Platform.desktop.kt` and nheko's `Cache.cpp`. Signal Beta's, QQ's, and WeChat's from their casks.
         (".local/share/simplex", nil, .holdsMessageHistory),
         ("Library/Application Support/nheko", nil, .holdsMessageHistory),
@@ -335,11 +336,14 @@ enum KeptOnlyHere {
         ("Library/Application Support/info.eurocomp.Timing-lite", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/info.eurocomp.Timing-setapp", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/activitywatch", nil, .holdsWorkMadeWithTheApp),
-        // AFFiNE's `workspace/meta.ts` and Anytype's "Local-only": the workspaces that sync nowhere. MoneyMoney's
-        // accounts and transactions, in its container, from its cask.
+        // AFFiNE's `workspace/meta.ts` and Anytype's "Local-only": the workspaces that sync nowhere.
         ("Library/Application Support/AFFiNE", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/anytype", nil, .holdsWorkMadeWithTheApp),
-        ("Library/Containers/com.moneymoney-app.retail", nil, .holdsWorkMadeWithTheApp),
+        // MoneyMoney's accounts and transactions, in the folder its "Web Banking API" names.
+        (
+            "Library/Containers/com.moneymoney-app.retail", "Data/Library/Application Support/MoneyMoney",
+            .holdsWorkMadeWithTheApp
+        ),
         // The workflows, macros, and gestures a person made: Alfred's "Disabling Sync Folder", Keyboard Maestro's
         // "Frequently Asked Questions", and BetterTouchTool's "Restoring Automatic Backups".
         ("Library/Application Support/Alfred", nil, .holdsWorkMadeWithTheApp),
