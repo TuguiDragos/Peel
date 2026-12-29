@@ -233,13 +233,27 @@ struct UninstallQuestionTests {
             == UninstallQuestion.widest)
     }
 
-    /// How many lines the field of a laid out alert that shows `text` takes.
-    private func lines(of text: String, in alert: NSAlert) throws -> Int {
+    private func field(showing text: String, in alert: NSAlert) throws -> NSTextField {
         func find(_ view: NSView) -> NSTextField? {
             if let field = view as? NSTextField, field.stringValue == text { return field }
             return view.subviews.lazy.compactMap(find).first
         }
-        let field = try #require(alert.window.contentView.flatMap(find))
+        return try #require(alert.window.contentView.flatMap(find))
+    }
+
+    /// macOS 26 centers a title with no message under it.
+    @Test(arguments: ["MultiMC", "Northwind", "Microsoft OneNote"]) func noWordOfTheTitleIsCutOff(app: String) throws {
+        let words = UninstallQuestion.words(app: app, files: 0, total: SizeTotal([65_800_000]))
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(words: words, privacy: .constant(true)))
+        alert.layout()
+        let field = try field(showing: words.title, in: alert)
+        let room = NSRect(x: 0, y: 0, width: field.frame.width, height: .greatestFiniteMagnitude)
+        #expect(try #require(field.cell).cellSize(forBounds: room).height <= field.frame.height)
+    }
+
+    /// How many lines the field of a laid out alert that shows `text` takes.
+    private func lines(of text: String, in alert: NSAlert) throws -> Int {
+        let field = try field(showing: text, in: alert)
         let line = ("X" as NSString).size(withAttributes: [.font: try #require(field.font)]).height
         return Int((field.frame.height / line).rounded())
     }

@@ -28,6 +28,8 @@ enum UninstallQuestion {
     /// What a text field of the alert needs beyond its words: it is laid out 8 points narrower than the accessory
     /// view and its words 4 narrower than it, and 2 are to spare.
     private static let fieldPadding: CGFloat = 14
+    /// macOS 26 centers a title with no message under it, and words in the middle take 4 points more.
+    private static let titlePadding: CGFloat = 16
     /// How far in from the accessory view's edges the alert lays out its text fields, where macOS puts the checkbox of
     /// its own alerts and where the options go, so their boxes start where the message's words do.
     static let fieldInset: CGFloat = 4
@@ -127,7 +129,7 @@ enum UninstallQuestion {
     static func accessoryWidth(title: String, message: String, options: [String]) -> CGFloat {
         let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
         let regular = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let titleWidth = (title as NSString).size(withAttributes: [.font: bold]).width + fieldPadding
+        let titleWidth = (title as NSString).size(withAttributes: [.font: bold]).width + titlePadding
         // The checkbox, its gap, and the inset the options stand at.
         let optionWidth = options.map {
             ($0 as NSString).size(withAttributes: [.font: regular]).width + 24 + fieldInset
