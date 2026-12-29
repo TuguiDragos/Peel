@@ -313,7 +313,7 @@ struct AccessTests {
     }
 }
 
-private func onMacOS26<T>(_ body: () async -> T) async -> T {
+func onMacOS26<T>(_ body: () async -> T) async -> T {
     await AppManagement.$stopsAMove.withValue(true) { await body() }
 }
 
