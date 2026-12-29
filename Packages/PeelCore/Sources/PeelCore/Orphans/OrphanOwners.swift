@@ -77,6 +77,17 @@ public struct InstalledTools: Sendable {
 
     public static let notKnown = InstalledTools()
 
+    /// Whether each command called `name` is only a link into `folder`, as an app links the one it keeps in its own.
+    func leads(_ name: String, onlyInto folder: URL) -> Bool {
+        let folder = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(folder))
+        let places = (commandPlaces ?? []).filter { PathComponents.of($0).last == name }
+        return !places.isEmpty && places.allSatisfy { place in
+            URL(filePath: place).leadsToInTheEnd.map {
+                PathComponents.isPath(PathPattern.comparablePath(of: $0), inside: folder)
+            } ?? false
+        }
+    }
+
     /// What is installed now, read right before a scan: Homebrew's Cellar, asked once, gives its formulae and keeps
     /// its linked commands out of those offered.
     @concurrent

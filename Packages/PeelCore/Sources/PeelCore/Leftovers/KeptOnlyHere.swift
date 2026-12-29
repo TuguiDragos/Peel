@@ -191,6 +191,8 @@ enum KeptOnlyHere {
         // Antigravity's "Permissions" and "Hooks": the transcripts, artifacts, and knowledge of its app and its editor.
         (".gemini/antigravity", nil, .holdsWorkMadeWithTheApp),
         (".gemini/antigravity-ide", nil, .holdsWorkMadeWithTheApp),
+        // T3 Code's `docs/user`: its conversations, in `userdata`, and the projects, worktrees, and workflows in it.
+        (".t3", nil, .holdsWorkMadeWithTheApp),
         // MacWhisper's "Local Files & Data Locations": its database of transcripts and the media beside it, and the
         // same in the container of its App Store edition.
         ("Library/Application Support/MacWhisper", nil, .holdsWorkMadeWithTheApp),

@@ -65,6 +65,52 @@ struct DocumentedPlacesTests {
         }
     }
 
+    @Test func listsEveryFolderT3CodeKeepsAndHoldsBackTheOneWithItsConversations() async throws {
+        let app = try MakersApp(identifier: "com.t3tools.t3code", name: "T3 Code (Beta)")
+        let support = "home/Library/Application Support"
+        let profiles = ["t3code-v2", "T3 Code (Alpha)", "t3code-backend-recovery"].map { "\(support)/\($0)" }
+        for file in profiles.map({ "\($0)/Local State" }) + ["home/.t3/userdata/statev2.sqlite", "home/.t3x/notes"] {
+            try app.directory.file(file)
+        }
+
+        let rows = await app.rows()
+
+        #expect(rows.count == profiles.count + 1)
+        #expect(rows[app.path("home/.t3")]?.match.heldBack == .holdsWorkMadeWithTheApp)
+        for profile in profiles { #expect(rows[app.path(profile)]?.match.isRecommended == true, "\(profile)") }
+    }
+
+    /// The app keeps its command in its home, linked from `~/.local/bin`. The command installed alone is a file there,
+    /// which runs the versions it downloads into the same home.
+    @Test func theHomeOfT3CodeIsLeftBehindOnceNoOtherT3UsesIt() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home/.local/bin").deletingLastPathComponent().deletingLastPathComponent()
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: try directory.directory("root"))
+        let place = try #require(DocumentedPlaces.of(identifier: "com.t3tools.t3code").first)
+        let isLeftBehind = {
+            let commands = CommandLineTools.read(environment: environment, cellar: nil)
+            return place.isLeftBehind(
+                in: home,
+                tools: InstalledTools(formulae: [], commands: commands?.names, commandPlaces: commands?.places)
+            )
+        }
+        #expect(place.place == ".t3" && isLeftBehind() && !place.isLeftBehind(in: home, tools: .notKnown))
+
+        let script = try directory.file("home/.t3/bin/t3", contents: Data("#!/bin/sh\n".utf8))
+        chmod(script.path(percentEncoded: false), 0o755)
+        let command = home.appending(path: ".local/bin/t3")
+        try FileManager.default.createSymbolicLink(at: command, withDestinationURL: script)
+        #expect(CommandLineTools.read(environment: environment, cellar: nil)?.names == ["t3"] && isLeftBehind())
+
+        let versions = try directory.directory("home/.t3/runtime/versions")
+        #expect(!isLeftBehind())
+
+        try FileManager.default.removeItem(at: versions)
+        try FileManager.default.removeItem(at: command)
+        try FileManager.default.copyItem(at: script, to: command)
+        #expect(!isLeftBehind())
+    }
+
     @Test func leavesWhatItsMakerDoesntDocumentOrAnotherAppKeeps() async throws {
         let unused = try MakersApp()
         try unused.directory.file("home/.nx/workspace-data/lock")

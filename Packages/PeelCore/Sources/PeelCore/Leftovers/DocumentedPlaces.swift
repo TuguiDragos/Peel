@@ -25,8 +25,8 @@ enum DocumentedPlaces {
         /// knows, and no other program is recorded inside.
         func isLeftBehind(in home: URL, tools: InstalledTools) -> Bool {
             if let command {
-                guard let formulae = tools.formulae, let commands = tools.commands,
-                      !formulae.contains(command), !commands.contains(command)
+                guard let formulae = tools.formulae, let commands = tools.commands, !formulae.contains(command),
+                      !commands.contains(command) || tools.leads(command, onlyInto: home.appending(path: place))
                 else { return false }
             }
             return recordsOfOtherPrograms.allSatisfy { home.appending(path: place).appending(path: $0).isMissing }
@@ -60,5 +60,10 @@ enum DocumentedPlaces {
         // Antigravity's "Hooks" and "Settings". The rest of `~/.gemini` is shared with its command and Gemini CLI.
         "com.google.antigravity": [Place(".gemini/antigravity")],
         "com.google.antigravity-ide": [Place(".gemini/antigravity-ide")],
+        // T3 Code's `docs/user/updating.md` and `DesktopUserData.ts`: its home, shared with the `t3` command installed
+        // alone, then its Electron profiles, those of its first releases included, and its recovery records.
+        "com.t3tools.t3code": [Place(".t3", command: "t3", recordsOfOtherPrograms: ["runtime/versions"])] + [
+            "t3code-v2", "T3 Code (Alpha)", "t3code", "t3code-backend-recovery",
+        ].map { Place("Library/Application Support/\($0)") },
     ]
 }

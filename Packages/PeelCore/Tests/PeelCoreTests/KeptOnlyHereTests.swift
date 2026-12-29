@@ -109,6 +109,7 @@ struct KeptOnlyHereTests {
             ("Library/Application Support/anythingllm-desktop/storage/direct-uploads/notes.txt", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/anythingllm-desktop/storage/plugins/agent-skills", .holdsWorkMadeWithTheApp),
             (".osaurus", .holdsWorkMadeWithTheApp),
+            (".t3", .holdsWorkMadeWithTheApp), (".t3/projects/tide", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/MacWhisper", .holdsWorkMadeWithTheApp),
             (
                 "Library/Containers/com.goodsnooze.MacWhisper/Data/Library/Application Support/MacWhisper",
