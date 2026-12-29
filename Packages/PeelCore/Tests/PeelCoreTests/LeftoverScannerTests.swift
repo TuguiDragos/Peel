@@ -168,6 +168,32 @@ struct LeftoverScannerTests {
         #expect(containersSelected == [false, false, true])
     }
 
+    @Test(.spotlightNamesNoOtherApp) func leavesThePasswordsOfABrowserItDoesNotKnowForThePersonToSelect() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "home/Library/Application Support"
+        for file in [
+            "\(support)/Reef/Default/Login Data", "\(support)/Kelp/Profiles/1a2b.default/logins.json",
+            "\(support)/Shoal/Browser/Login Data", "home/Library/Caches/org.example.reef/Default/Cache/data_0",
+        ] { try directory.file(file, bytes: 64) }
+        let app = { (name: String, opensWebPages: Bool) in
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: "org.example.\(name.lowercased())",
+                name: name, opensWebPages: opensWebPages
+            )
+        }
+        let apps = [app("Reef", true), app("Kelp", true), app("Shoal", false)]
+
+        var reasons: [String: HoldBack?] = [:]
+        for app in apps {
+            let plan = await Uninstallation.prepare(app, installedApps: apps, environment: environment(in: directory))
+            for leftover in plan.scan.leftovers { reasons[leftover.url.lastPathComponent] = leftover.match.heldBack }
+        }
+
+        #expect(reasons == [
+            "Reef": .holdsPasswordsOrCodes, "Kelp": .holdsPasswordsOrCodes, "Shoal": nil, "org.example.reef": nil,
+        ])
+    }
+
     @Test func leavesUnselectedTheScriptsSomeonePutForTheAppToRun() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Scripts/org.example.quillworks/Rename Files.scpt", bytes: 2_048)

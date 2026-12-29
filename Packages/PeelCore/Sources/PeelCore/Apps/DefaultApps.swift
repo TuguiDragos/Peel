@@ -148,13 +148,15 @@ public enum DefaultApps {
         return type.identifier
     }
 
+    static func schemes(declaredIn info: [String: Any]) -> [String] {
+        (info["CFBundleURLTypes"] as? [[String: Any]] ?? [])
+            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }.map { $0.lowercased() }
+    }
+
     static func links(declaredIn info: [String: Any], app: InstalledApp) -> [DefaultRole] {
-        let declared = (info["CFBundleURLTypes"] as? [[String: Any]] ?? [])
-            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
         var seen: Set<String> = []
 
-        return declared.compactMap { scheme -> DefaultRole? in
-            let scheme = scheme.lowercased()
+        return schemes(declaredIn: info).compactMap { scheme -> DefaultRole? in
             guard seen.insert(scheme).inserted, let url = URL(string: scheme + ":") else { return nil }
             guard isDefault(app, for: NSWorkspace.shared.urlForApplication(toOpen: url)) else { return nil }
             let others = others(among: NSWorkspace.shared.urlsForApplications(toOpen: url), without: app)

@@ -21,6 +21,7 @@ public struct RememberedApp: Sendable, Hashable, Codable, Identifiable {
     public var goneSince: Date? = nil
     /// Whether the App Store signed it under its identifier (`InstalledApp.isSignedByTheAppStore`).
     public var isSignedByTheAppStore: Bool? = nil
+    public var opensWebPages: Bool? = nil
     /// Where each of its places on a disk other than the startup disk is, by that disk's volume.
     public var disks: [String: DiskPlace]? = nil
     /// What its bundle carries under identifiers of their own, and the groups it shares (`InstalledApp`), which keep
@@ -76,7 +77,8 @@ extension RememberedApp {
         InstalledApp(
             url: url, bundleIdentifier: bundleIdentifier, name: name, teamIdentifier: teamIdentifier,
             applicationGroups: applicationGroups ?? [], embeddedBundleIdentifiers: embeddedBundleIdentifiers ?? [],
-            isSignedByTheAppStore: isSignedByTheAppStore == true, productFolders: productFolders ?? []
+            isSignedByTheAppStore: isSignedByTheAppStore == true, productFolders: productFolders ?? [],
+            opensWebPages: opensWebPages == true
         )
     }
 
@@ -227,6 +229,7 @@ public struct AppMemory: Sendable {
                 otherPaths: others.isEmpty ? nil : Array(others),
                 productFolders: app.productFolders.isEmpty ? nil : app.productFolders,
                 isSignedByTheAppStore: app.isSignedByTheAppStore ? true : nil,
+                opensWebPages: app.opensWebPages ? true : nil,
                 disks: disks.isEmpty ? nil : disks,
                 embeddedBundleIdentifiers: app.embeddedBundleIdentifiers.isEmpty ? nil : app.embeddedBundleIdentifiers,
                 applicationGroups: app.applicationGroups.isEmpty ? nil : app.applicationGroups

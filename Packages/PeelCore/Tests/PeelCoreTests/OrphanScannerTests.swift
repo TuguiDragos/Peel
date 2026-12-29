@@ -1491,6 +1491,25 @@ struct OrphanScannerTests {
         #expect(afterwards.isEmpty)
     }
 
+    @Test func holdsBackThePasswordsSavedInABrowserThatLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "home/Library/Application Support"
+        try directory.file("\(support)/org.example.missing.reef/Default/Login Data", bytes: 64)
+        try directory.file("\(support)/org.example.missing.player/Browser/Login Data", bytes: 64)
+        let memory = AppMemory(url: directory.url.appending(path: "apps.json"))
+        for (name, opensWebPages) in [("reef", true), ("player", false)] {
+            await memory.rememberLeaving(InstalledApp(
+                url: URL(filePath: "/Applications/org.example.missing/\(name).app"),
+                bundleIdentifier: "org.example.missing.\(name)", name: name, opensWebPages: opensWebPages
+            ))
+        }
+
+        let scan = await scanner(in: directory).scan(installedApps: installed, remembered: await memory.load())
+        let reasons = Dictionary(uniqueKeysWithValues: scan.groups.map { ($0.identifier, $0.items.map(\.heldBack)) })
+
+        #expect(reasons == ["org.example.missing.reef": [.holdsPasswordsOrCodes], "org.example.missing.player": [nil]])
+    }
+
     @Test func findsWhatAnAppThatLeftKeptUnderItsNameWithoutTheReleaseInIt() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/Inkwell/workflows.json")

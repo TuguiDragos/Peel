@@ -681,7 +681,8 @@ public struct LeftoverScanner: Sendable {
             syncedBy: syncedBy,
             leadsTo: leadsElsewhere(url, match: match),
             scanIdentity: scanIdentity,
-            sharedBlocks: contents?.sharedBlocks ?? SharedBlocks()
+            sharedBlocks: contents?.sharedBlocks ?? SharedBlocks(),
+            holdsSavedLogins: contents?.holdsSavedLogins == true
         )
     }
 

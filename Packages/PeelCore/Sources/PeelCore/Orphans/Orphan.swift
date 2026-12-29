@@ -30,6 +30,7 @@ public struct OrphanItem: Sendable, Hashable, Identifiable {
     /// uninstall.
     public var foundBelow: URL? = nil
     public var scanIdentity: ScanIdentity? = nil
+    var holdsSavedLogins = false
 
     /// Why the item cannot be selected at all: `RemovalGuard` or the helper would refuse it.
     public var leftAlone: HoldBack? {

@@ -637,7 +637,8 @@ page.
 - local mail and message history
 - the vaults and backups of a password manager, the codes of an authenticator, and the keys an SSH client keeps only
   on this Mac
-- the saved passwords of a browser or of a remote access app, and the ID a remote access app gave the Mac
+- the passwords saved in a browser, any one built on Chromium or Firefox, or in a remote access app, and the ID a
+  remote access app gave the Mac
 - VPN connections and identities
 - the list of torrents of a torrent client
 - the saves of a game, those of any game made with Unity among them, and what is in a folder called `saves`,

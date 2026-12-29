@@ -474,6 +474,21 @@ struct AppInspectorTests {
         #expect(AppInspector.displayName(of: calculator) == finder)
     }
 
+    @Test func knowsABrowserByTheWebAddressesItOpens() throws {
+        let directory = try TemporaryDirectory()
+        for (name, schemes) in [("Reef", ["HTTP", "https", "file"]), ("Player", ["player"]), ("Reader", ["https"])] {
+            let info: [String: Any] = [
+                "CFBundleIdentifier": "org.example.\(name)", "CFBundleURLTypes": [["CFBundleURLSchemes": schemes]],
+            ]
+            try directory.file(
+                "\(name).app/Contents/Info.plist",
+                contents: PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            )
+            let app = try #require(AppInspector.inspect(directory.url.appending(path: "\(name).app")))
+            #expect(app.opensWebPages == (name == "Reef"), "\(name)")
+        }
+    }
+
     /// A launchd plist too large to be a job is not read, and neither is a link to something that is not a file
     /// (reading `/dev/zero` never ends). A link to a real job is followed.
     @Test func readsThroughALinkedLaunchdJobAndRefusesWhatIsNoJob() throws {

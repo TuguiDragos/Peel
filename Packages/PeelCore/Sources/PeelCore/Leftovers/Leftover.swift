@@ -462,6 +462,7 @@ public struct Leftover: Sendable, Hashable, Identifiable {
     public var foundBelow: URL? = nil
     public var scanIdentity: ScanIdentity? = nil
     var sharedBlocks = SharedBlocks()
+    var holdsSavedLogins = false
 
     public var id: URL { url }
 
@@ -470,7 +471,8 @@ public struct Leftover: Sendable, Hashable, Identifiable {
             url: url, kind: kind, match: match.sharing(with: apps), size: size, isMeasured: isMeasured,
             requiresPrivileges: requiresPrivileges, holdsDamagedSettings: holdsDamagedSettings,
             isLeftForAnAdministrator: isLeftForAnAdministrator, syncedBy: syncedBy, leadsTo: leadsTo,
-            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks
+            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks,
+            holdsSavedLogins: holdsSavedLogins
         )
     }
 
@@ -482,7 +484,8 @@ public struct Leftover: Sendable, Hashable, Identifiable {
             url: url, kind: kind, match: match.forReview(reason), size: size, isMeasured: isMeasured,
             requiresPrivileges: requiresPrivileges, holdsDamagedSettings: holdsDamagedSettings,
             isLeftForAnAdministrator: isLeftForAnAdministrator, syncedBy: syncedBy, leadsTo: leadsTo,
-            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks
+            isALoadedJob: isALoadedJob, foundBelow: foundBelow, scanIdentity: scanIdentity, sharedBlocks: sharedBlocks,
+            holdsSavedLogins: holdsSavedLogins
         )
     }
 }
@@ -591,6 +594,20 @@ public struct LeftoverScan: Sendable {
     func copiesThatGo(with app: InstalledApp) -> [URL: URL] {
         let copies = leftovers.filter { $0.match.heldBack == .keptWhileTheAppRuns }.map(\.url)
         return Dictionary(copies.map { ($0, app.url) }) { first, _ in first }
+    }
+
+    func holdingBack(theLoginsSavedIn app: InstalledApp) -> LeftoverScan {
+        guard app.opensWebPages else { return self }
+        return LeftoverScan(
+            leftovers: leftovers.map { leftover in
+                leftover.holdsSavedLogins && [nil, .namedLikeTheApp].contains(leftover.match.heldBack)
+                    ? leftover.heldBack(.holdsPasswordsOrCodes) : leftover
+            },
+            unreadableLocations: unreadableLocations,
+            cutShortLocations: cutShortLocations,
+            crowdedFolders: crowdedFolders,
+            needsFullDiskAccess: needsFullDiskAccess
+        )
     }
 
     /// Holds back the copy of itself `app` keeps in `X/` while a program runs from inside the app, unless something

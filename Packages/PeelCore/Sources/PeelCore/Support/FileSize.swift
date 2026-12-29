@@ -19,6 +19,9 @@ public struct FolderContents: Sendable, Hashable {
     /// True when a file, or a folder that holds something, is named as an app names the person's work: directly inside
     /// (`KeptOnlyHere.namesWorkMadeWithAnApp(_:)`), or at any depth (`KeptOnlyHere.namesAFolderOfWork(lowercased:)`).
     public let holdsWorkMadeWithAnApp: Bool
+    /// True when the file where Chromium or Firefox saves passwords was seen inside, which an app built on Chromium
+    /// that is no browser has too.
+    let holdsSavedLogins: Bool
     /// True when a virtual machine or a Windows bottle was seen inside (`KeptOnlyHere.namesAVirtualMachine(_:)`).
     public let holdsVirtualMachines: Bool
     /// True when Terraform's or OpenTofu's state was seen inside, the only copy of what it made with a local backend.
@@ -52,6 +55,7 @@ public struct FolderContents: Sendable, Hashable {
         holdsWallet: Bool = false,
         holdsPasswordDatabase: Bool = false,
         holdsWorkMadeWithAnApp: Bool = false,
+        holdsSavedLogins: Bool = false,
         holdsVirtualMachines: Bool = false,
         holdsTerraformState: Bool = false,
         newestChange: Date? = nil,
@@ -69,6 +73,7 @@ public struct FolderContents: Sendable, Hashable {
         self.holdsWallet = holdsWallet
         self.holdsPasswordDatabase = holdsPasswordDatabase
         self.holdsWorkMadeWithAnApp = holdsWorkMadeWithAnApp
+        self.holdsSavedLogins = holdsSavedLogins
         self.holdsVirtualMachines = holdsVirtualMachines
         self.holdsTerraformState = holdsTerraformState
         self.newestChange = newestChange
@@ -250,6 +255,7 @@ public enum FileSize {
         var holdsWorkMadeWithAnApp = false
         // How deep the last folder named for such work is, until an entry under it shows that it holds something.
         var levelOfWork: Int?
+        var holdsSavedLogins = false
         var holdsVirtualMachines = KeptOnlyHere.namesAVirtualMachine(url.lastPathComponent)
         var holdsTerraformState = isTerraformState(url.lastPathComponent)
         var holdsSomething = false
@@ -273,6 +279,7 @@ public enum FileSize {
                     holdsVirtualMachines = true
                 }
                 if !holdsTerraformState, isTerraformState(lowercased: lowered) { holdsTerraformState = true }
+                if lowered == "login data" || lowered == "logins.json" { holdsSavedLogins = true }
                 if !holdsWorkMadeWithAnApp {
                     let level = enumerator.level
                     if let work = levelOfWork, level <= work { levelOfWork = nil }
@@ -310,6 +317,7 @@ public enum FileSize {
             holdsWallet: holdsWallet,
             holdsPasswordDatabase: holdsPasswordDatabase,
             holdsWorkMadeWithAnApp: holdsWorkMadeWithAnApp,
+            holdsSavedLogins: holdsSavedLogins,
             holdsVirtualMachines: holdsVirtualMachines,
             holdsTerraformState: holdsTerraformState,
             newestChange: newestChange,

@@ -662,18 +662,23 @@ public struct OrphanScanner: Sendable {
 
         let groups = grouped.map { root, entries in
             let identifier = entries.map { groupingKey(for: $0.identifier) }.first { $0.lowercased() == root } ?? root
-            let items = entries.map(\.item).sorted(by: comesBefore)
-            var group = OrphanGroup(
-                identifier: identifier,
-                items: items,
-                rememberedApp: AppMemory.app(for: identifier, in: remembered)
-            )
+            let app = AppMemory.app(for: identifier, in: remembered)
+            let items = entries.map { holdingBack(theLoginsSavedIn: app, in: $0.item) }.sorted(by: comesBefore)
+            var group = OrphanGroup(identifier: identifier, items: items, rememberedApp: app)
             group.confidence = OrphanConfidence.judge(
                 group, installedTeams: installedTeams, installedNames: installedNames, running: running, now: now
             )
             return group
         }
         return OrphanGroup.listed(groups, bySize: \.total)
+    }
+
+    private static func holdingBack(theLoginsSavedIn app: RememberedApp?, in item: OrphanItem) -> OrphanItem {
+        guard app?.opensWebPages == true, item.holdsSavedLogins, [nil, .namedLikeTheApp].contains(item.heldBack)
+        else { return item }
+        var item = item
+        item.heldBack = .holdsPasswordsOrCodes
+        return item
     }
 
     /// Whether `identifier` falls in one of `groups`, as `group` gathers them: by its grouping key, the group's own or
@@ -1212,7 +1217,8 @@ public struct OrphanScanner: Sendable {
             // A link in a folder of links leads into the gone app, as its group says.
             leadsTo: kind.isForLinks || !url.isSymbolicLink ? nil : url.leadsToInTheEnd,
             foundBelow: foundBelow,
-            scanIdentity: ScanIdentity(ofItemAt: url)
+            scanIdentity: ScanIdentity(ofItemAt: url),
+            holdsSavedLogins: contents?.holdsSavedLogins == true
         )
     }
 }

@@ -52,6 +52,9 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let isPeelItself: Bool
     /// The browser's web app this is, or nil for any other app.
     public let webApp: WebApp?
+    /// Whether it is a browser: one declares that it opens both `http` and `https` (Apple's "Preparing your app to be
+    /// the default web browser").
+    public let opensWebPages: Bool
     /// Whether the bundle carries a system extension, which macOS removes only when Finder moves the app.
     public let carriesSystemExtensions: Bool
     /// Whether the whole seal of the bundle holds, read only for an app Peel names a command inside: its maker's
@@ -112,6 +115,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         velopackID: String? = nil,
         productFolders: [ProductFolder] = [],
         webApp: WebApp? = nil,
+        opensWebPages: Bool = false,
         carriesSystemExtensions: Bool = false,
         isSealIntact: Bool? = nil
     ) {
@@ -143,6 +147,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         self.updaterFolder = updaterFolder
         self.velopackID = velopackID
         self.productFolders = productFolders
+        self.opensWebPages = opensWebPages
         self.carriesSystemExtensions = carriesSystemExtensions
         self.isSealIntact = isSealIntact
         isPeelItself = Self.isPeel(self.bundleIdentifier, at: PathPattern.comparablePath(of: url))
