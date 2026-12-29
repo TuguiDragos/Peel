@@ -214,6 +214,26 @@ struct AppResetTests {
         #expect(!reset.needsFullDiskAccess)
     }
 
+    @Test(.permissionsHold) func saysThatMacOSKeptPeelOutOfWhatItWouldOffer() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)
+        try directory.file("Library/Group Containers/com.example.app/state.db")
+        let closed = try directory.directory("Library/Group Containers/com.example.app")
+        try directory.setPermissions(0, of: "Library/Group Containers/com.example.app")
+        defer { try? directory.setPermissions(0o755, of: "Library/Group Containers/com.example.app") }
+        func reset(with access: AccessState) async -> AppReset {
+            await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: access)) {
+                await AppReset.prepare(app(), installedApps: [app()], environment: home(directory))
+            }
+        }
+
+        let (missing, granted) = await (reset(with: .missing), reset(with: .granted))
+        #expect(missing.needsFullDiskAccess && missing.items.map(\.kind) == [.preferences])
+        #expect(!granted.needsFullDiskAccess && granted.staysClosedWithFullDiskAccess)
+        let onlyByPermissions = await AppReset.prepare(app(), installedApps: [app()], environment: home(directory))
+        #expect(!onlyByPermissions.needsFullDiskAccess && !onlyByPermissions.staysClosedWithFullDiskAccess)
+    }
+
     /// A wallet can keep its keys in its container's `Caches`, as BlueWallet does. A reset still clears the settings
     /// beside them, with documents in the container or without, and never offers the folder that holds the keys.
     @Test func neverOffersAFolderInAContainerThatHoldsAWallet() async throws {

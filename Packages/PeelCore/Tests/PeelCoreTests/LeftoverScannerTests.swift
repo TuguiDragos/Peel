@@ -1520,6 +1520,26 @@ struct LeftoverScannerTests {
         #expect(!found.isMeasured)
     }
 
+    @Test(.permissionsHold) func aLeftoverMacOSKeepsClosedIsLeftAloneAndNeedsNoAdministrator() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Group Containers/net.example.client/state.db")
+        let closed = try directory.directory("home/Library/Group Containers/net.example.client")
+        try directory.setPermissions(0, of: "home/Library/Group Containers/net.example.client")
+        defer { try? directory.setPermissions(0o755, of: "home/Library/Group Containers/net.example.client") }
+        let scanner = LeftoverScanner(environment: environment(in: directory))
+        func found() async throws -> Leftover {
+            let scan = await scanner.scan(tunewell, installedApps: [tunewell])
+            return try #require(scan.leftovers.first { $0.url.lastPathComponent == "net.example.client" })
+        }
+
+        #expect(try await found().requiresPrivileges)
+        try await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: .missing)) {
+            let leftover = try await found()
+            #expect(!leftover.requiresPrivileges && !leftover.isMeasured)
+            #expect(leftover.match.heldBack == .couldNotLookInside)
+        }
+    }
+
     /// A folder inside the leftover that macOS will not open may hold what nothing brings back, as a helper's own
     /// `Private` folder with a wallet in it, so the leftover is not read to the end and is left alone.
     @Test(.permissionsHold) func aLeftoverNotReadToTheEndIsNeverSelected() async throws {

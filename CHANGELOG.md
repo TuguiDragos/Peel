@@ -1335,6 +1335,11 @@ Every change is below, in detail.
   the item, Finder asks for an administrator. Where Peel may be missing a permission, Home shows it, and the item stays
   selected for when you turn it on. For anything else, Peel sends you to Finder. It sent you to Home every time, even
   when nothing was missing there. A Put Back says the same.
+- What macOS keeps closed until Peel has Full Disk Access no longer says that it needs administrator access, which
+  does not open it either: the caches of Safari and the Home app, the group containers of some apps, and, on macOS 27,
+  the data of Chrome, Firefox, and Discord. Such an item is left alone, its row says that Full Disk Access may let
+  Peel see, and it no longer brings up the notice about the helper. When something of an app stays closed, its Reset
+  sheet says that Full Disk Access is off.
 - While a quit waits for a move to end, the bar says that Peel quits after it.
 - When Peel cannot read your exclusions, History, or another list of its own, it says that it goes on once it can read
   the list again, such as after you correct the permissions of its file. It said that only Start Over helped, which

@@ -204,6 +204,8 @@ Peel finds a library, a browser profile with a wallet, or such work by looking 1
 - **An item that changed since the scan.** An item that is no longer what the scan found when it is about to move,
   such as a folder replaced by a link, stays too.
 - **A folder only an administrator can move** is looked into by the helper, as root, before the helper moves it.
+- **A folder macOS keeps closed until Peel has Full Disk Access** stays, and never goes to the helper: macOS keeps it
+  closed to root too. Examples are the data of Chrome, Firefox, and Discord on macOS 27, and the caches of Safari.
 
 ### Your documents, your home, and your global settings
 

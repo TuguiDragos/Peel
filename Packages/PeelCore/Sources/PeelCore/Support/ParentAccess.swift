@@ -12,6 +12,7 @@ struct ParentAccess {
     let hasATrash: Bool
     /// Nothing directly in a folder locked in Finder leaves it, whoever asks.
     let isLocked: Bool
+    let isClosedByPrivacy: Bool
 
     init(_ url: URL) {
         let path = url.path(percentEncoded: false)
@@ -21,24 +22,32 @@ struct ParentAccess {
         isOnAReadOnlyDisk = answer != 0 && errno == EROFS
         hasATrash = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: url)) == nil
         isLocked = stat(path, &info) == 0 && info.st_flags & UInt32(UF_IMMUTABLE) != 0
+        isClosedByPrivacy = answer != 0 && FullDiskAccess.whyUnlistable(url) == .privacy
+    }
+
+    private enum Need {
+        case nothing
+        case anAdministrator
+        /// macOS keeps it closed for privacy, to a program that runs as root too, until Peel has Full Disk Access.
+        case fullDiskAccess
     }
 
     /// False for what an administrator can't move either.
     func requiresPrivileges(toRemove url: URL) -> Bool {
-        requiresPrivileges(toRemove: url, whose: Self.status(of: url))
+        need(toRemove: url, whose: Self.status(of: url)) == .anAdministrator
     }
 
-    private func requiresPrivileges(toRemove url: URL, whose status: stat?) -> Bool {
-        guard whyNobodyCanMove(whose: status) == nil else { return false }
-        guard isWritable else { return true }
-        guard let status else { return false }
+    private func need(toRemove url: URL, whose status: stat?) -> Need {
+        guard whyNobodyCanMove(whose: status) == nil else { return .nothing }
+        guard isWritable else { return isClosedByPrivacy ? .fullDiskAccess : .anAdministrator }
+        guard let status else { return .nothing }
         let path = url.path(percentEncoded: false)
         // The kernel's own answer, which knows a sticky folder and an access rule (`chmod +a`) that keeps the item.
-        if faccessat(AT_FDCWD, path, _DELETE_OK, AT_SYMLINK_NOFOLLOW) != 0, errno == EACCES { return true }
+        if faccessat(AT_FDCWD, path, _DELETE_OK, AT_SYMLINK_NOFOLLOW) != 0, errno == EACCES { return .anAdministrator }
         // The system's own lock keeps an administrator out too.
         let isLocked = status.st_flags & UInt32(SF_IMMUTABLE) != 0
-        guard status.st_mode & S_IFMT == S_IFDIR else { return false }
-        return !isLocked && access(path, W_OK) != 0
+        guard status.st_mode & S_IFMT == S_IFDIR, !isLocked, access(path, W_OK) != 0 else { return .nothing }
+        return FullDiskAccess.whyUnlistable(url) == .privacy ? .fullDiskAccess : .anAdministrator
     }
 
     func whyNobodyCanMove(_ url: URL) -> HoldBack? {
@@ -55,10 +64,14 @@ struct ParentAccess {
     func whyItStays(_ url: URL) -> HoldBack? {
         let status = Self.status(of: url)
         if let nobody = whyNobodyCanMove(whose: status) { return nobody }
-        guard requiresPrivileges(toRemove: url, whose: status) else { return nil }
-        // What macOS guards for privacy takes a permission of Peel, not an administrator.
-        return [url, url.deletingLastPathComponent()].contains(where: FileAccess.isProtectedByPrivacy)
-            ? nil : .beyondTheHelper
+        switch need(toRemove: url, whose: status) {
+        case .nothing: return nil
+        case .fullDiskAccess: return .couldNotLookInside
+        case .anAdministrator:
+            // What macOS guards for privacy takes a permission of Peel, not an administrator.
+            return [url, url.deletingLastPathComponent()].contains(where: FileAccess.isProtectedByPrivacy)
+                ? nil : .beyondTheHelper
+        }
     }
 
     private static func status(of url: URL) -> stat? {

@@ -1149,6 +1149,24 @@ struct AttackRemovalGuardTests {
         #expect(guardian.refusal(of: try #require(folders["Closed"])) == nil)
     }
 
+    /// The helper sees no more than Peel in a folder macOS keeps closed, and more in one only its permissions close.
+    @Test(.permissionsHold) func aFolderMacOSKeepsClosedNeverGoesToTheHelper() throws {
+        let directory = try TemporaryDirectory()
+        let guardian = RemovalGuard(environment: SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ))
+        try directory.file("home/Library/Application Support/org.example.Browser/Default/Preferences")
+        let browser = try directory.directory("home/Library/Application Support/org.example.Browser")
+        try directory.setPermissions(0, of: "home/Library/Application Support/org.example.Browser")
+        defer { try? directory.setPermissions(0o755, of: "home/Library/Application Support/org.example.Browser") }
+
+        #expect(guardian.refusal(of: browser) == nil)
+        FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([browser], closedWith: .missing)) {
+            #expect(guardian.refusal(of: browser) == .couldNotLookInside)
+        }
+    }
+
     @Test(.permissionsHold) func aLookInsideKnowsWhatItCouldNotSee() throws {
         let directory = try TemporaryDirectory()
         let path = { (relative: String) in directory.url.appending(path: relative).path(percentEncoded: false) }

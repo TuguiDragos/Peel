@@ -1257,6 +1257,33 @@ struct OrphanScannerTests {
         #expect(item.heldBack == .couldNotLookInside)
     }
 
+    @Test(.permissionsHold) func leavesAloneWhatMacOSKeepsClosedAndAsksForNoAdministrator() async throws {
+        let directory = try TemporaryDirectory()
+        let place = "home/Library/Caches/ExampleVendor/ExampleIDE2025.2"
+        try directory.file(place + "/index/a")
+        let closed = try directory.directory(place)
+        try directory.setPermissions(0, of: place)
+        defer { try? directory.setPermissions(0o755, of: place) }
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.ide", name: "Example IDE", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Example IDE.app", productFolders: ProductFolders.jetBrainsFolders(in: [
+                "productVendor": "ExampleVendor", "dataDirectoryName": "ExampleIDE2025.2",
+            ])
+        )
+        let scanner = scanner(in: directory)
+
+        func found() async throws -> OrphanItem {
+            let scan = await scanner.scan(installedApps: installed, remembered: [gone])
+            return try #require(scan.groups.first?.items.first)
+        }
+
+        #expect(try await found().requiresPrivileges)
+        try await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: .missing)) {
+            let item = try await found()
+            #expect(!item.requiresPrivileges && item.leftAlone == .couldNotLookInside)
+        }
+    }
+
     @Test func leavesOutAFolderHoldingAnExcludedApp() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/com.gone.app/kept/org.example.excluded/state.db")

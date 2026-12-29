@@ -244,22 +244,24 @@ public struct AppReset: Sendable {
             installedApps: installedApps
         )
         let keepsAppData = app.bundleIdentifier.map(dataIsNeverOffered.contains) ?? false
+        // Only `certain`, never `likely`: a reset ends in `defaults delete`, and a display name or an unlisted
+        // prefix may also belong to something else (an app called Yarn, and the Yarn command-line tool). Another
+        // copy of the app shares its settings, and a reset waits for every copy to quit.
+        let own = scan.leftovers.filter { $0.match.confidence == .certain && $0.match.sharedWith.isEmpty }
         // A container held back for the documents, a wallet's keys, or what the app keeps only on this Mac is still
         // looked into: a reset never offers what holds them, and the settings beside them are what a reset is for.
-        let usable = scan.leftovers.filter { leftover in
-            // Only `certain`, never `likely`: a reset ends in `defaults delete`, and a display name or an unlisted
-            // prefix may also belong to something else (an app called Yarn, and the Yarn command-line tool). Another
-            // copy of the app shares its settings, and a reset waits for every copy to quit.
-            let isCertainlyTheApps = leftover.match.confidence == .certain && leftover.match.sharedWith.isEmpty
+        let usable = own.filter { leftover in
             let isOffered = leftover.match.heldBack == nil
                 || (leftover.match.heldBack?.cannotLeaveItsFolder == true && leftover.isMeasured)
                 || (leftover.kind == .containers && leftover.match.heldBack.map(lookedPast.contains) == true)
-            return isCertainlyTheApps && isOffered && !leftover.requiresPrivileges
+            return isOffered && !leftover.requiresPrivileges
+        }
+        func offered(as kind: SearchLocation.Kind) -> Group? {
+            group(for: kind).flatMap { keepsAppData && $0 == .appData ? nil : $0 }
         }
 
         var items = usable.compactMap { leftover -> Item? in
-            guard leftover.kind != .containers, let group = group(for: leftover.kind) else { return nil }
-            guard !(keepsAppData && group == .appData) else { return nil }
+            guard leftover.kind != .containers, let group = offered(as: leftover.kind) else { return nil }
             return Item(
                 url: leftover.url, kind: leftover.kind, group: group, size: leftover.size,
                 foundBelow: leftover.foundBelow, scanIdentity: leftover.scanIdentity,
@@ -267,7 +269,11 @@ public struct AppReset: Sendable {
             )
         }
 
-        var isKeptOut = false
+        var isKeptOut = own.contains { leftover in
+            leftover.match.heldBack == .couldNotLookInside
+                && (leftover.kind == .containers || offered(as: leftover.kind) != nil)
+                && FullDiskAccess.whyUnlistable(leftover.url) == .privacy
+        }
         for container in usable.filter({ $0.kind == .containers }) {
             guard looksInside(container.url, home: environment.homeDirectory, root: environment.rootDirectory)
             else { continue }

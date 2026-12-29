@@ -19,6 +19,24 @@ struct FileAccessTests {
         #expect(FileAccess.requiresPrivilegesToRemove(file))
     }
 
+    /// Without Full Disk Access, macOS keeps such a folder from a program that runs as root too.
+    @Test(.permissionsHold) func whatMacOSKeepsClosedNeedsAPermissionAndNoAdministrator() throws {
+        let directory = try TemporaryDirectory()
+        let closed = try directory.directory("Closed"), inside = try directory.directory("Closed/Cache")
+        try directory.setPermissions(0o555, of: "Closed")
+        defer { try? directory.setPermissions(0o755, of: "Closed") }
+        func whyItStays(_ item: URL) -> HoldBack? {
+            ParentAccess(item.deletingLastPathComponent()).whyItStays(item)
+        }
+
+        #expect(FileAccess.requiresPrivilegesToRemove(closed) && FileAccess.requiresPrivilegesToRemove(inside))
+        #expect(whyItStays(closed) == .beyondTheHelper && whyItStays(inside) == .beyondTheHelper)
+        FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: .missing)) {
+            #expect(!FileAccess.requiresPrivilegesToRemove(closed) && !FileAccess.requiresPrivilegesToRemove(inside))
+            #expect(whyItStays(closed) == .couldNotLookInside && whyItStays(inside) == .couldNotLookInside)
+        }
+    }
+
     @Test(.permissionsHold) func countsWhatItsPermissionsKeepThisAccountFromReading() async throws {
         let directory = try TemporaryDirectory()
         let closedFolder = try directory.directory("Closed")

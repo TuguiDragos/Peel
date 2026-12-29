@@ -1359,6 +1359,24 @@ struct SpaceRemovalTests {
         ])
     }
 
+    @Test(.permissionsHold) func whatMacOSKeepsClosedDoesNotWaitForTheHelper() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/org.example.app/blob")
+        let closed = try directory.directory("home/Library/Caches/org.example.app")
+        try directory.setPermissions(0, of: "home/Library/Caches/org.example.app")
+        defer { try? directory.setPermissions(0o755, of: "home/Library/Caches/org.example.app") }
+        func plan() async -> SpaceRemoval.Plan {
+            await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+        }
+
+        #expect(await plan().needsTheHelper.map(\.lastPathComponent) == ["org.example.app"])
+        await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: .missing)) {
+            let plan = await plan()
+            #expect(plan.needsTheHelper.isEmpty)
+            #expect(plan.heldBack.map { [$0.key.lastPathComponent: $0.value] } == [["org.example.app": .couldNotLookInside]])
+        }
+    }
+
     @Test(.permissionsHold) func listsAFolderItCannotLookIntoAsLeftAlone() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.app/closed/blob")
