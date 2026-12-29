@@ -324,11 +324,11 @@ Node.js was given to run.
   (`Documented.inTheAppOtherwise`), such as `tmectl uninstall` for TimeMachineEditor, while that way is on the Mac.
 - **A product Homebrew may have installed.** For such a product, which a Caskroom on the Mac holds
   (`Homebrew.brew(holding:)`), Peel names `brew uninstall --cask` in place of the step
-  (`Documented.homebrewOtherwise`), since Homebrew itself runs the script of the product. An example is Git Credential
-  Manager, on the page of its receipt. Where the Homebrew steps leave something, Peel names the step first and the
-  Homebrew command after it (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), as for the macFUSE helper. That
-  command has `--force` where the step removes a script the cask runs, as for Karabiner-Elements, since Homebrew stops
-  without it.
+  (`Documented.homebrewOtherwise`), since Homebrew itself runs the script of the product. The `brew` it names is always
+  one Peel would run itself (`HomebrewChoice.refusal`). An example is Git Credential Manager, on the page of its
+  receipt. Where the Homebrew steps leave something, Peel names the step first and the Homebrew command after it
+  (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), as for the macFUSE helper. That command has `--force` where
+  the step removes a script the cask runs, as for Karabiner-Elements, since Homebrew stops without it.
 - **A script run with `sudo`.** Where the cask runs the script of the maker with `sudo`, the Homebrew command is named
   only while root alone can change that script, as the script itself is.
 - **A setting to choose again.** The step also carries the macOS setting its maker asked people to change for the app,

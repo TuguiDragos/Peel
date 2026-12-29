@@ -731,6 +731,9 @@ Every change is below, in detail.
   said that LuLu came with LuLu.
 - The page of an app that the uninstaller of its maker removes, such as OpenSC Notify, lists under Commands to Run what
   that uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
+- Where Homebrew installed a product its maker removes in a way of its own, such as Git Credential Manager, the command
+  of Homebrew is given only for a `brew` that Peel would run itself. Otherwise the step of the maker is given, as when
+  that `brew` is no longer there.
 - While an app stays, as one macOS keeps or one that needs the helper while it is not there, its own files sit under
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
 - What an app leaves in `/etc` or `/opt`, a command to run before it goes, and its root certificate are no longer named

@@ -192,8 +192,25 @@ struct HomebrewChoiceTests {
         )
     }
 
+    @Test func namesInACommandForTerminalOnlyABrewPeelWouldRun() throws {
+        let directory = try TemporaryDirectory()
+        let chosen = try program("opt/brew/bin/brew", in: directory)
+        let usual = try program("usr/local/bin/brew", in: directory)
+        for prefix in ["opt/brew", "opt/homebrew", "usr/local"] {
+            try directory.file("\(prefix)/Caskroom/flox/\(definition(of: "flox"))")
+        }
+        let named = { Homebrew.brew(holding: "flox", chosen: chosen, root: directory.url) }
+
+        #expect(named() == chosen)
+        chmod(chosen.path(percentEncoded: false), 0o757)
+        #expect(named() == usual, "anyone on the Mac could change the one chosen, and the first usual one is not there")
+        chmod(usual.path(percentEncoded: false), 0o777)
+        #expect(named() == nil)
+    }
+
     @Test func tellsFromTheirCaskroomsWhichHomebrewInstalledACask() throws {
         let directory = try TemporaryDirectory()
+        for prefix in ["opt/homebrew", "usr/local"] { _ = try program("\(prefix)/bin/brew", in: directory) }
         try directory.file("opt/homebrew/Caskroom/git-credential-manager/\(definition(of: "git-credential-manager"))")
         try directory.file("usr/local/Caskroom/another-app/\(definition(of: "another-app"))")
         try directory.directory("opt/homebrew/Caskroom/another-app/2.0")

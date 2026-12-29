@@ -880,7 +880,8 @@ import Testing
         let directory = try TemporaryDirectory()
         try directory.file("Caskroom/vagrant/.metadata/2.4.9/20261128090000.000/Casks/vagrant.json")
         try directory.directory("Caskroom/a-folder-left-behind")
-        let brew = directory.url.appending(path: "bin/brew")
+        let brew = try directory.file("bin/brew")
+        chmod(brew.path(percentEncoded: false), 0o755)
 
         let found = Homebrew.$standIn.withValue(brew) {
             ["vagrant", "a-folder-left-behind", "flox"].map(MakersUninstaller.brewThatMayHaveInstalled)

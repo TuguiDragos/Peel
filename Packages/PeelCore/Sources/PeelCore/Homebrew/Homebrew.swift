@@ -1022,13 +1022,14 @@ public enum Homebrew {
         return isTheOnlyOne ? "brew" : path.wordForTheShell
     }
 
-    /// The `brew` that counts the cask `token` as installed, the chosen one before the usual ones.
+    /// The `brew` that counts the cask `token` as installed, the chosen one before the usual ones, among those Peel
+    /// would run itself: a command for Terminal names it, often with `sudo` behind it.
     static func brew(
         holding token: String, chosen: URL? = HomebrewChoice().load(),
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> URL? {
-        prefixes(chosen: chosen, root: root).first { isInstalled(caskAt: $0.appending(path: "Caskroom/\(token)")) }
-            .map { $0.appending(path: "bin/brew") }
+        prefixes(chosen: chosen, root: root).filter { isInstalled(caskAt: $0.appending(path: "Caskroom/\(token)")) }
+            .map { $0.appending(path: "bin/brew") }.first { HomebrewChoice.refusal(of: $0) == nil }
     }
 
     /// Whether Homebrew counts the cask with this folder in a Caskroom as installed, without which `brew uninstall`
