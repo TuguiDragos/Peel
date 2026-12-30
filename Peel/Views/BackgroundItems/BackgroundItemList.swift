@@ -126,7 +126,6 @@ struct BackgroundItemList: View {
         backgroundItems.items == nil && !backgroundItems.scanRun.wasStopped
     }
 
-    /// The page's shape: its agents, then its daemons, each with the number of lines under its label.
     /// The page's shape: for agents and daemons, how many lines each row has under its label, and the note over them.
     private func shape(of items: [BackgroundItem]) -> [[Int]] {
         [BackgroundItem.Kind.agent, .daemon].map { kind in
@@ -177,7 +176,8 @@ struct BackgroundItemList: View {
             Text("It isn’t loaded now, so it leaves this list until macOS loads it again, usually the next time you log in.")
         case .edited(_, let reload, let endsAtLogout)?: reloadMessage(reload, endsAtLogout: endsAtLogout)
         case .notEdited(_, let url, let problem)?: Text(verbatim: problem.explanationWithTheOldFileInTheTrash(url: url))
-        case .notOpened(let label, let url, let problem)?: Text(verbatim: problem.explanation(label: label, url: url))
+        case .notOpened(let label, let url, let problem)?:
+            Text(verbatim: problem.explanationUnopened(label: label, url: url))
         case .stillStopping(_, let exitTimeOut?)? where exitTimeOut > 0:
             Text("It did not end within 30 seconds. Its job gives it ^[\(exitTimeOut) second](inflect: true) before macOS ends it, and this list shows it stopped then.")
         case .stillStopping(_, 0?)?:

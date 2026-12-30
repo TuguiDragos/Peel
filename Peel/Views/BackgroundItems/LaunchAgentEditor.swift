@@ -151,6 +151,16 @@ extension LaunchAgentFile.Problem {
         }
     }
 
+    /// What the list says when the file can't be opened, with no editor to close.
+    func explanationUnopened(label: String, url: URL?) -> String {
+        switch self {
+        case .notThere:
+            String(localized: "The file is not there anymore, or something else is in its place. Choose Rescan.")
+        case .changed: String(localized: "The file changed since Peel read it. Choose Rescan.")
+        default: explanation(label: label, url: url)
+        }
+    }
+
     /// What the list says once the old file is in the Trash and the new one isn't whole in its place.
     func explanationWithTheOldFileInTheTrash(url: URL) -> String {
         guard case .notWritten(let error) = self else { return explanation(label: "", url: url) }

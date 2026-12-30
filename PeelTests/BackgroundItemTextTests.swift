@@ -27,6 +27,20 @@ struct BackgroundItemTextTests {
         #expect(BackgroundItemDetailView.note(ofAnAgentFor: .another).key == "Its file says macOS loads it only in another kind of session, so it does not start when you log in, and Peel does not load it.")
     }
 
+    @Test @MainActor func onlyTheEditorSaysToCloseIt() {
+        let unopened: [LaunchAgentFile.Problem] = [
+            .cannotBeEdited, .aLink, .notThere, .notYours, .tooLarge, .unreadable(nil), .changed,
+        ]
+        for problem in unopened {
+            let words = problem.explanationUnopened(label: "org.example.tide", url: nil)
+            #expect(!words.contains("Close this"), "no editor is open under the alert: \(words)")
+        }
+        let inTheEditor = [LaunchAgentFile.Problem.notThere, .changed].map {
+            $0.explanation(label: "org.example.tide", url: nil)
+        }
+        #expect(inTheEditor.allSatisfy { $0.contains("Close this") })
+    }
+
     @Test func whyTheStateIsNotKnownIsShort() {
         let lists = "Peel could not read from launchctl which jobs are loaded or turned off."
         #expect(BackgroundItemDetailView.whyStateIsNotKnown(.jobsNotListed).key == lists)

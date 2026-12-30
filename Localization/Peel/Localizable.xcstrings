@@ -282348,6 +282348,112 @@
         }
       }
     },
+    "The file changed since Peel read it. Choose Rescan." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor se od chvíle, kdy ho Peel přečetl, změnil. Zvolte „Prohledat znovu“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei wurde geändert, seit Peel sie gelesen hat. Wähle „Erneut scannen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo ha cambiado desde que Peel lo leyó. Elige “Volver a analizar”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier a été modifié depuis que Peel l’a lu. Choisissez « Analyser à nouveau »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file è cambiato da quando Peel l’ha letto. Scegli “Analizza di nuovo”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelが読み取った後に、ファイルが変更されました。“再スキャン”を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel이 읽은 후 파일이 변경되었습니다. ‘다시 스캔’을 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand is gewijzigd sinds Peel het heeft gelezen. Kies 'Scan opnieuw'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik zmienił się, odkąd Peel go odczytał. Wybierz Skanuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo mudou desde que o Peel o leu. Escolha “Analisar Novamente”."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fișierul s‑a modificat de când l‑a citit Peel. Alegeți „Rescanați”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл изменился с тех пор, как Peel его прочитал. Нажмите «Сканировать заново»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen har ändrats sedan Peel läste den. Välj ”Skanna igen”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya, Peel onu okuduktan sonra değişti. Yeniden Tara’yı seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл змінився після того, як Peel його прочитала. Виберіть «Сканувати знову»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件在Peel读取后已被更改。请选取“重新扫描”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案在Peel讀取後已有變更。請選擇「重新掃描」。"
+          }
+        }
+      }
+    },
     "The file changed since Peel read it. Close this and open it again." : {
       "localizations" : {
         "cs" : {
@@ -282662,6 +282768,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此檔案大於Peel會寫入的任何大小，因此Peel不會讀取它。"
+          }
+        }
+      }
+    },
+    "The file is not there anymore, or something else is in its place. Choose Rescan." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor už tam není, nebo je na jeho místě něco jiného. Zvolte „Prohledat znovu“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei ist nicht mehr da, oder an ihrer Stelle befindet sich etwas anderes. Wähle „Erneut scannen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo ya no está ahí, o hay otra cosa en su lugar. Elige “Volver a analizar”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier n’est plus là, ou autre chose a pris sa place. Choisissez « Analyser à nouveau »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file non c’è più, oppure al suo posto c’è qualcos’altro. Scegli “Analizza di nuovo”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルがもうその場所にないか、別のものに置き換わっています。“再スキャン”を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일이 더 이상 그 위치에 없거나 다른 항목이 그 자리에 있습니다. ‘다시 스캔’을 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand is er niet meer, of er staat iets anders op de plek ervan. Kies 'Scan opnieuw'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego pliku już tam nie ma albo w jego miejscu jest coś innego. Wybierz Skanuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo não está mais lá, ou há outra coisa no lugar dele. Escolha “Analisar Novamente”."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fișierul nu mai este acolo sau altceva se află în locul lui. Alegeți „Rescanați”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этого файла больше нет, или на его месте теперь что-то другое. Нажмите «Сканировать заново»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen finns inte längre där, eller så finns något annat på dess plats. Välj ”Skanna igen”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya artık orada değil ya da yerinde başka bir şey var. Yeniden Tara’yı seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлу там уже немає, або на його місці щось інше. Виберіть «Сканувати знову»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件已不在那里，或者其位置已被其他内容占据。请选取“重新扫描”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案已不在那裡，或其位置上已有其他項目。請選擇「重新掃描」。"
           }
         }
       }
