@@ -207,8 +207,10 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     public var canOnlyBeStopped: Bool { canBeControlled && source == .otherFile }
 
     /// True when Peel may disable the job: not one whose switch is System Settings', and one whose row Enable stays on.
+    /// launchd keeps what is disabled for each account, so it would keep an agent of another session from nothing.
     public var mayBeDisabled: Bool {
         canBeControlled && !isManagedByServiceManagement && !isKeptOffBySystemSettings && staysListedWhenDisabled
+            && loadsOnlyIn == nil
     }
 
     public var removalRequiresPrivileges: Bool { source == .systemLibrary }
@@ -247,7 +249,7 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
         guard canBeControlled, state != .unknown, !isNamedByItsFile, loadedInstead == nil else { return false }
         if canOnlyBeStopped || isRunning { return true }
         if isLeftByAGoneApp { return true }
-        if isKeptOffBySystemSettings { return state == .loaded || isDisabled }
+        if isKeptOffBySystemSettings || loadsOnlyIn != nil { return state == .loaded || isDisabled }
         return !isSeenOnlyWhileLoaded || isDisabled || mayBeDisabled
     }
 

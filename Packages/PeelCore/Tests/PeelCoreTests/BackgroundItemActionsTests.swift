@@ -165,6 +165,12 @@ struct BackgroundItemActionsTests {
         agent.loadsOnlyIn = job.loadsOnlyIn
         #expect(agent.controls == (session == nil ? [.load] : []))
         #expect(agent.startsByLaunchd == (session == nil))
+        #expect(agent.offersEnableOrDisable == (session == nil))
+        #expect(agent.offersControls == (session == nil))
+        #expect((BackgroundItemActions.refusal(toSwitch: agent, on: false) == nil) == (session == nil))
+        agent.isDisabled = true
+        #expect(agent.offersControls && agent.offersEnableOrDisable, "Enable takes an earlier Disable back")
+        #expect(BackgroundItemActions.refusal(toSwitch: agent, on: true) == nil)
     }
 
     @Test func eachStateOffersTheControlsThatChangeIt() {

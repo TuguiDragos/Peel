@@ -1168,7 +1168,8 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 - **The job of an app its maker removes with an uninstaller of its own** (`MakersUninstaller`) says so, and Disable
   and Move to Trash ask first.
 - **An agent its file limits to another session** (`LimitLoadToSessionType` with neither Aqua nor Background, such as
-  the login window) is never loaded in the session of the person (`JobDefinition.loadsOnlyIn`).
+  the login window) is never loaded in the session of the person (`JobDefinition.loadsOnlyIn`), so it offers neither
+  Load nor Disable.
 
 </details>
 
