@@ -117,12 +117,14 @@ struct ProjectLibraryTests {
         made.defaults.set([root.path(percentEncoded: false)], forKey: "projectFolders")
         // macOS writes each change once more from another thread, at a moment no test can choose.
         let seen = Mutex(TimeMachineExclusion.Standing.markedByPeel)
+        let time = Mutex(ContinuousClock.now)
         let library = ProjectLibrary(
             defaults: made.defaults, markingForBackups: { _, _ in [:] },
             readingBackupMarks: { folders in
                 let standing = seen.withLock { $0 }
                 return Dictionary(folders.map { ($0, standing) }, uniquingKeysWith: { first, _ in first })
-            }
+            },
+            now: { time.withLock { $0 } }
         )
         await library.refresh()
         let group = try #require(library.groups?.first)
@@ -131,8 +133,11 @@ struct ProjectLibraryTests {
         await library.setExcludedFromBackups(false, in: group)
         seen.withLock { $0 = .excludedItself }
         await library.refresh()
-
         #expect(!library.isExcludedFromBackups(group))
+
+        time.withLock { $0 += TimeMachineExclusion.OwnChanges.settling }
+        await library.refresh()
+        #expect(library.isExcludedFromBackups(group), "a mark still there once macOS has settled was set by somebody else")
     }
 
     @Test func saysHowMuchOfWhatItFoundPeelRecommends() {

@@ -52,9 +52,7 @@ public enum TimeMachineExclusion {
 
         public init() {}
 
-        public mutating func add(
-            _ standing: Standing, to folders: Set<URL>, at end: ContinuousClock.Instant = .now
-        ) {
+        public mutating func add(_ standing: Standing, to folders: Set<URL>, at end: ContinuousClock.Instant) {
             for folder in folders { changes[folder] = (standing, end) }
         }
 

@@ -143,13 +143,17 @@ import Testing
     @Test(.untilItIsAHang) func aRecentReadingIsEnoughWhileNoAppUpdatedItself() async throws {
         let madeUp = try MadeUp()
         defer { madeUp.forget() }
+        let began = ContinuousClock.now
         await madeUp.library.load()
         try #require(madeUp.jotter != nil)
+        let lists = { madeUp.library.apps.contains { $0.bundleIdentifier == "org.example.later" } }
 
         try MadeUp.install("Later", identifier: "org.example.later", loader: nil, at: "1.0", in: madeUp.chosen)
-        await madeUp.library.refreshUnlessRecent()
+        await madeUp.library.refreshUnlessRecent(at: began)
+        #expect(!lists())
 
-        #expect(!madeUp.library.apps.contains { $0.bundleIdentifier == "org.example.later" })
+        await madeUp.library.refreshUnlessRecent(at: .now + .seconds(30))
+        #expect(lists())
     }
 
     @Test(.untilItIsAHang) func theRoundOfTheHourLearnsFirstOfAnAppThatUpdatedItself() async throws {

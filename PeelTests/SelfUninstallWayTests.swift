@@ -71,8 +71,6 @@ struct SelfUninstallWayTests {
         defer { pane.forget() }
         let size = CGSize(width: 640, height: 2400)
         let button = String(localized: "Remove Peel")
-        // Other rows of the page say it too.
-        let checking = { (heard: VoiceOverHears) in heard.values.count { $0 == String(localized: "Checking…") } }
 
         let before = VoiceOverHears(in: pane.view, size: size)
         look.yield()
@@ -81,6 +79,8 @@ struct SelfUninstallWayTests {
 
         #expect(before.dimmedButtons.contains(button) && !before.values.contains { $0.contains(command) })
         #expect(!after.dimmedButtons.contains(button) && after.values.contains { $0.contains(command) })
-        #expect(checking(before) == checking(after))
+        // Other rows of the page say it too, each until its own check ends.
+        let ofItsRow = before.inOrder.drop { $0 != button }
+        #expect(!ofItsRow.isEmpty && !ofItsRow.contains(String(localized: "Checking…")))
     }
 }

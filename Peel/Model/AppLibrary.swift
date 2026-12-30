@@ -430,8 +430,8 @@ final class AppLibrary {
     /// Calls `refresh()` unless a reading of the folders started in the last 30 seconds, even one still running. For
     /// Peel coming forward: the folder watcher sees every change in the folders of apps, so a recent read is enough
     /// for all but an app that updated itself outside its bundle.
-    func refreshUnlessRecent() async {
-        if let lastRead, ContinuousClock.now - lastRead < .seconds(30) {
+    func refreshUnlessRecent(at now: ContinuousClock.Instant = .now) async {
+        if let lastRead, now - lastRead < .seconds(30) {
             await readAgainIfAnAppUpdatedItself()
         } else {
             await refresh()
