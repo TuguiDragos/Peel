@@ -35,7 +35,6 @@ public struct AppFolders: Sendable {
         public let leftOut: [LeftOut]
     }
 
-    /// What `judged(within:)` makes of the list.
     public struct Judged: Sendable, Equatable {
         /// The folders a reading of the apps looks in.
         public let taken: [URL]

@@ -152,8 +152,7 @@ public enum FileSearch {
 
     /// Returns up to `maximumResults` regular files from the Spotlight index that match `criteria` and that the
     /// removal guard allows. Files in a Library folder come after the rest, and each part is sorted largest first.
-    /// Stopping the task stops the query. A file at one of `places`, which answered `criteria` before it moved, is
-    /// listed too, though Spotlight may not know yet that it is back.
+    /// Stopping the task stops the query. A file back at one of `places`, which answered before moving, is listed too.
     @concurrent
     public static func run(
         _ criteria: FileSearchCriteria,
@@ -389,16 +388,13 @@ public enum FileSearch {
         return clauses.joined(separator: " && ")
     }
 
-    /// Returns the Spotlight clause for file names that hold every word of `name`, in any order, as `SearchText` finds
-    /// them.
+    /// The Spotlight clause for file names that hold every word of `name`, in any order, as `SearchText` finds them.
     static func nameClause(_ name: String) -> String {
         SearchText.words(in: name).map { wordClause(String($0)) }.joined(separator: " && ")
     }
 
-    /// Spotlight folds case by the Mac's primary language, and Turkish folds `I` to `ı`, so on a Mac set to Turkish,
-    /// `iina` would miss IINA. So besides the word as typed, each `i`, `I`, `ı`, or `İ` is asked for as `i` and as `ı`,
-    /// which between them match all four in any language. Each such letter doubles the clause, so past four, only the
-    /// word as typed is asked for.
+    /// On a Mac set to Turkish, Spotlight folds `I` to `ı`, and `iina` would miss IINA: each `i`, `I`, `ı`, or `İ` is
+    /// also asked for as `i` and as `ı`. Each such letter doubles the clause, so past four the word is asked as typed.
     private static func wordClause(_ word: String) -> String {
         let letters: Set<Character> = ["i", "I", "ı", "İ"]
         let count = word.filter { letters.contains($0) }.count

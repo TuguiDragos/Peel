@@ -24,9 +24,8 @@ enum Naming {
         return normalized(name.lowercased().hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name)
     }
 
-    /// What a folder of an app's or its maker's is called, as `folderName` writes it: the app's names, its
-    /// identifier, the maker's part of the identifier and that part's last name, and the leading words of the
-    /// developer its signature names (`BraveSoftware` for "Brave Software, Inc.").
+    /// What a folder of an app or of its maker is called, as `folderName` writes it: the names, the identifier, its
+    /// maker's part and that part's last name, and the leading words of the developer (`BraveSoftware`).
     static func ownFolders(names: Set<String>, identifier: String?, developer: String?) -> Set<String> {
         var folders = Set(names.filter(isSignificant).map(normalized))
         if let identifier {

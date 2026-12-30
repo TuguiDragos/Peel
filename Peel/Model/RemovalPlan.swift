@@ -235,8 +235,7 @@ final class RemovalPlan: UninstallPlan {
         hasDockTile = isInTheDock
     }
 
-    /// Whether who removes the app has changed since the last scan, as after the uninstall of its maker, which takes
-    /// files too.
+    /// Whether who removes the app changed since the last scan, as after its maker's uninstall, which takes files too.
     func whoRemovesTheAppChanged() async -> Bool {
         guard let uninstallation else { return false }
         let now = await RemovedElsewhere.of(uninstallation.app, asking: systemExtensions)

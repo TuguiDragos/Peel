@@ -34,8 +34,7 @@ enum FileDigest {
 
     /// Digests `items`, `concurrentReads` at a time, leaving out any that cannot be read. Each read runs as
     /// `BlockingWork`, so one that never answers holds no thread of the task's: once the task is canceled, the
-    /// reads still under way are given up and no new read starts. With `place`, where each item is, a read on a disk
-    /// that falls silent is given up too.
+    /// reads still under way are given up and no new read starts. With `place`, so is a read on a disk fallen silent.
     static func many<Item: Sendable>(
         _ items: [Item],
         on place: (@Sendable (Item) -> URL)? = nil,

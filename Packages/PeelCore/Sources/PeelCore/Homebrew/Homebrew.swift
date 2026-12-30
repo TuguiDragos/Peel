@@ -658,8 +658,7 @@ public struct HomebrewVulnerabilityReport: Sendable, Hashable {
     /// The formulae checked as they are now rather than as installed (`outdated_without_sbom`): older than the
     /// formula, and installed before Homebrew recorded what it built from.
     public var checkedTheCurrentFormula: [String] = []
-    /// What else `brew vulns` wrote to standard error, in Homebrew's words: that an untrusted tap was not scanned, for
-    /// example.
+    /// What else `brew vulns` wrote to standard error, in Homebrew's words, as when an untrusted tap was not scanned.
     public var caveats = ""
 
     public init(advisories: [HomebrewAdvisory], skipped: [String]) {
@@ -912,7 +911,6 @@ public enum Homebrew {
         standIn ?? brew(HomebrewChoice().reading()).executable
     }
 
-    /// Which `brew` Peel runs, or why it runs none.
     public struct BrewToRun: Sendable, Equatable {
         public var executable: URL?
         /// Whether Settings names one, also one that can't be run or read.
@@ -1049,7 +1047,6 @@ public enum Homebrew {
             .filter { !$0.hasPrefix(".") }.map { folder.appending(path: $0) }
     }
 
-    /// The `brew` that installed an app, and the cask the app came from.
     public struct Origin: Sendable, Equatable {
         public let brew: URL
         public let token: String

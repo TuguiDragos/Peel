@@ -44,7 +44,6 @@ public enum RemovedElsewhere: Sendable, Hashable {
         MakersUninstaller.teams(naming: part).union(ManagedAgent.teams(naming: part))
     }
 
-    /// Whether the step is the uninstall command of Homebrew itself.
     public var isByHomebrew: Bool {
         if case .byItsMaker(let uninstaller) = self { uninstaller.removedByHomebrew } else { false }
     }

@@ -28,9 +28,8 @@ final class QuitGuard {
         self.answer = answer
     }
 
-    /// Runs `work`, and a quit asked meanwhile waits for it to end. Work that can take long, such as a Homebrew
-    /// upgrade, passes `stop`, which a quit calls once the person agrees to stop it, or at once without `asksFirst`,
-    /// for what loses nothing by it.
+    /// Runs `work`; a quit asked meanwhile waits for its end. Long work, such as a Homebrew upgrade, passes `stop`,
+    /// which a quit calls once the person agrees, or at once without `asksFirst`, for what loses nothing by it.
     func run<T, Failure: Error>(
         stoppingWith stop: (@MainActor () -> Void)? = nil, asksFirst: Bool = true,
         _ work: () async throws(Failure) -> T

@@ -379,7 +379,6 @@ struct ReadSoFar: View {
     }
 }
 
-/// What a page shows when its first scan was stopped.
 struct StoppedScan: View {
     var body: some View {
         ContentUnavailableView {

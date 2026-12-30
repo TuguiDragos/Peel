@@ -2,8 +2,7 @@ import Foundation
 
 /// How every search field matches: every word typed, in any order, within one line of the text (a list's key puts each
 /// field on a line), so `visual code` finds Visual Studio Code. Case, accents and width (full-width letters) are
-/// ignored, by the rule of no language: in Turkish `I` folds to `ı`, and `iina` would miss IINA. That rule matches `ı`
-/// to itself alone, so it is read as `i`.
+/// ignored, by the rule of no language: in Turkish `I` folds to `ı`, and `iina` would miss IINA. `ı` is read as `i`.
 public enum SearchText {
     public static func matches(_ text: String, _ query: String) -> Bool {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]

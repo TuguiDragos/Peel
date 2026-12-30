@@ -317,9 +317,8 @@ public final class HelperLedger: Sendable {
         return !flushing || flush(path)
     }
 
-    /// Writes `data` to the file `beside`, in a folder only the helper can reach, and renames it to `path` once its
-    /// bytes are on the drive ahead of the rename, so a power cut leaves the old file or the new one, never the name
-    /// over bytes the drive never wrote.
+    /// Writes `data` to `beside`, in a folder only the helper can reach, and renames it to `path` once its bytes are
+    /// on the drive, so a power cut leaves the old file or the new one, never the name over bytes never written.
     static func write(
         _ data: Data,
         to path: String,

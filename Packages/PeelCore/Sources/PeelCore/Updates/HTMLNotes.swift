@@ -1,8 +1,7 @@
 import Foundation
 
-/// Reads HTML into the blocks of release notes, the way a browser lays it out in the large: headings, paragraphs, line
-/// breaks, and lists, with bold, italic, code, and https links. What only loads or runs something is left out, and
-/// nothing is fetched. No tree is built, so a tag left open costs no more than any other.
+/// Reads HTML into the blocks of release notes as a browser lays it out in the large. What only loads or runs
+/// something is left out, nothing is fetched, and no tree is built, so a tag left open costs no more than any other.
 struct HTMLNotes {
     /// Left out with what they hold.
     private static let leftOut: Set<String> = [

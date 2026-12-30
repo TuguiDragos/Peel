@@ -60,7 +60,6 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     /// uninstall script, or a package `installer` runs.
     public private(set) var isSealIntact: Bool?
 
-    /// What tells one build of the app at a path from another.
     private struct Build: Hashable {
         let version: String?
         let runningVersion: String?

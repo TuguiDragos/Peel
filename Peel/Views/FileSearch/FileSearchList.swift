@@ -454,8 +454,7 @@ private struct FileSearchNote: View {
 /// section of files with its heading and Select at its end, and the files as many as the last search listed.
 private enum FileSearchSkeleton {
     /// The shape of the search: its files, whether it said the limit, why it left files out, its notes on the disks
-    /// Spotlight does not index, whether it could only be read, the apps that sync what it left out, and whether it
-    /// lacked Full Disk Access.
+    /// not indexed, whether it could only be read, the apps that sync what it left out, and a missing Full Disk Access.
     static func shape(of results: FileSearchResults, isOnlyToRead: Bool) -> [[Int]] {
         guard !results.files.isEmpty else { return [] }
         let reasons = FileSearch.LeftOut.allCases

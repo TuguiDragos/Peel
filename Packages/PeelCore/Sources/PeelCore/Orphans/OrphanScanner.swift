@@ -1158,9 +1158,8 @@ public struct OrphanScanner: Sendable {
             }
         }
 
-        // Inside those folders a dotted name is as often a file's own (a lock, a backup, an editor's extension) as
-        // an app's identifier, so only what came with an app Peel saw go is listed there, or is called for one in a
-        // folder of its maker.
+        // Inside those folders a dotted name is as often a file's own (a lock, a backup, an editor's extension) as an
+        // identifier, so only what came with an app Peel saw go is listed, or is named for one in its maker's folder.
         let inside: NestedSearch.Findings<Candidate> = await NestedSearch.walk(
             inside: nobodysFolders,
             of: location.kind,

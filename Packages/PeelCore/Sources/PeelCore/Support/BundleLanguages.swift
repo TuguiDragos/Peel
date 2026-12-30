@@ -16,9 +16,8 @@ enum BundleLanguages {
         return bundle
     }
 
-    /// The bundle's `InfoPlist.strings` in the language the Mac would show, read from its files now. It isn't asked of
-    /// `Bundle`, which keeps what it read for a path as long as the process runs, so an update would read as the old
-    /// one; and asking for a display name registers the bundle with Launch Services.
+    /// The bundle's `InfoPlist.strings` in the Mac's language, read from its files: `Bundle` keeps what it read for a
+    /// path for the life of the process, and asking for a display name registers the bundle with Launch Services.
     static func localizedInfo(of url: URL) -> [String: Any]? {
         let contents = url.appending(path: "Contents/Resources", directoryHint: .isDirectory)
         let resources = contents.isRealFolder ? contents : url

@@ -1,8 +1,7 @@
 public import Foundation
 import PeelPrivileged
 
-/// A folder Homebrew installed whole, which it also deletes whole, at an uninstall and at an upgrade, with what was
-/// added to it since.
+/// A folder Homebrew installed whole and deletes whole, at an uninstall and at an upgrade, with what was added since.
 public struct FolderHomebrewDeletes: Sendable, Hashable {
     public let folder: URL
     /// What was added or changed since, by its path inside the folder. Nil when that is not known.

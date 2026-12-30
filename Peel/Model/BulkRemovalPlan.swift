@@ -212,7 +212,6 @@ final class BulkRemovalPlan: UninstallPlan {
         selectedURLs = isNew ? choices.start(with: selected, changedBy: choicesByHand.byApp, in: result) : selected
     }
 
-    /// Whether who removes one of the chosen apps has changed since the last scan.
     func whoRemovesTheAppsChanged() async -> Bool {
         guard let uninstallations = bulk?.uninstallations else { return false }
         let now = await InstalledApp.removedElsewhere(among: uninstallations.map(\.app), asking: systemExtensions)

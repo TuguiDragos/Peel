@@ -216,9 +216,8 @@ struct PeelApp: App {
         }
     }
 
-    /// Keeps the app list current as apps are installed and removed while Peel is open, and as folders are added to
-    /// or removed from the ones it looks in. The watch of the Applications folders never starts over, since it would
-    /// miss what changed inside an app meanwhile, which no reading sees.
+    /// Keeps the app list current as apps are installed and removed while Peel is open, and as its folders change.
+    /// The watch of the Applications folders never starts over, or a change inside an app meanwhile would go unseen.
     private func followFolders() async {
         let applications = Task { await followApps(in: AppCatalog.directories(adding: [])) }
         var chosen: [URL] = []

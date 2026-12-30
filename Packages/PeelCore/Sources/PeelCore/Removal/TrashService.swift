@@ -1863,7 +1863,6 @@ public struct TrashService: Sendable {
         }
     }
 
-    /// Whether macOS refused the move, rather than the move failing.
     private static func isRefusal(_ reason: TrashFailure.Reason) -> Bool {
         reason == .notPermitted || reason == .needsAnAdministrator
     }

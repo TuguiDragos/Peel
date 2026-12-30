@@ -13,8 +13,7 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
         case deviceBackup
         /// A download a browser never finished, still under the name it writes to until the end.
         case incompleteDownload
-        /// An update an app downloaded with Sparkle, Squirrel, electron-updater, or Velopack, which some keep after
-        /// they install it.
+        /// An update Sparkle, Squirrel, electron-updater, or Velopack downloaded, which some apps keep once installed.
         case updateDownload
     }
 
@@ -111,7 +110,6 @@ extension InstallerItem {
         return item
     }
 
-    /// Whether `query` matches what the row shows: the name, the app it is for, its notes, and what an update holds.
     public func matches(_ query: String) -> Bool {
         guard !query.isEmpty else { return true }
         let shown = [name, installedApp, update?.app, update?.version].compactMap(\.self)
@@ -507,8 +505,7 @@ public enum Installers {
         return latest.map { Date.now.timeIntervalSince($0) < justArrived } ?? true
     }
 
-    /// Whether `url` is an encrypted disk image: one of any kind that `hdiutil create -encryption` makes begins with
-    /// `encrcdsa`.
+    /// Whether `url` is an encrypted disk image: any kind `hdiutil create -encryption` makes begins with `encrcdsa`.
     static func isEncryptedImage(_ url: URL) -> Bool {
         AttachedDiskImages.mayBeAttached(url) && BoundedRead.prefix(of: url, count: 8) == Data("encrcdsa".utf8)
     }
@@ -976,8 +973,7 @@ public enum Installers {
         return items
     }
 
-    /// Makes the item for an unfinished download. A package changes when the file growing inside it does
-    /// (`newestInside`).
+    /// Makes the item for an unfinished download. A package changes when the file inside it grows (`newestInside`).
     static func incompleteDownload(
         at url: URL, size: Int64?, heldBack: HoldBack?, newestInside: Date?
     ) -> InstallerItem {
