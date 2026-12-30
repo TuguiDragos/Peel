@@ -41,7 +41,7 @@ enum SpotlightIndex {
 
     private static let told = Mutex<[URL: (state: State?, at: ContinuousClock.Instant)]>([:])
 
-    /// The same, asked again only half a minute later, since a search runs at every letter typed. While a network disk
+    /// The same, asked again only half a minute later, since a search runs whenever typing rests. While a network disk
     /// is silent `mdutil` says nothing until its wait ends, whatever volume it is asked about.
     @concurrent
     static func recentState(_ volume: URL) async -> State? {
