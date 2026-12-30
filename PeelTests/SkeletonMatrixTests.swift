@@ -145,6 +145,7 @@ struct SkeletonMatrixTests {
     /// A page in a window of its own that never shows, whose scan waits to be let go.
     private final class Shown {
         let look: Look
+        private let size: NSSize
         private let window: ScaledWindow
         private let gate = MadeUpPages.Gate()
         private let made: MadeUpPages.Made
@@ -153,8 +154,13 @@ struct SkeletonMatrixTests {
         init(_ page: Page, _ look: Look, of pages: MadeUpPages) throws {
             self.look = look
             made = pages.page(page, gate: gate)
+            // The sheet has one size, to which macOS brings a window made for another.
+            let isTheSheet = page == .reset
+            size = NSSize(width: look.width, height: isTheSheet ? 520 : look.height)
             window = ScaledWindow(
-                contentRect: NSRect(x: 0, y: 0, width: look.width + (look.isChanged ? 60 : 0), height: look.height),
+                contentRect: NSRect(
+                    x: 0, y: 0, width: size.width + (look.isChanged && !isTheSheet ? 60 : 0), height: size.height
+                ),
                 styleMask: [.titled], backing: .buffered, defer: true
             )
             window.scale = look.isChanged ? 3 - look.scale : look.scale
@@ -171,7 +177,7 @@ struct SkeletonMatrixTests {
 
         /// Brings the window from the width and the screen it was made for to those of its look.
         func takeItsLook() {
-            window.setContentSize(NSSize(width: look.width, height: look.height))
+            window.setContentSize(size)
             window.scale = look.scale
             for view in [window.contentView].compactMap(\.self) + window.views(NSView.self) {
                 view.viewDidChangeBackingProperties()

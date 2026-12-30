@@ -86,42 +86,60 @@ struct PageSkeletonTests {
         #expect(page != SkeletonShapes.page("appPage", ofApp: "org.example.reader"))
     }
 
-    @Test func theSkeletonShownMovesOntoTheOneInThePage() {
+    private func row(at y: Double, width: Double = 400) -> CGRect { CGRect(x: 0, y: y, width: width, height: 30) }
+
+    @Test(.untilItIsAHang) func theSkeletonShownMovesOntoTheOneInThePage() async throws {
         let placement = SkeletonPlacement()
-        placement.place(inThePage: CGRect(x: 0, y: 300, width: 400, height: 30), pixel: 0.5)
-        placement.place(shown: CGRect(x: 0, y: 180, width: 400, height: 30), pixel: 0.5)
-        #expect(placement.top == 120)
+        placement.place(inThePage: row(at: 300), pixel: 0.5)
+        placement.place(shown: row(at: 180), pixel: 0.5)
+        try await until("it moves by what is between them") { placement.top == 120 }
         #expect(!placement.isPlaced)
-        placement.place(shown: CGRect(x: 0, y: 300, width: 400, height: 30), pixel: 0.5)
+        placement.place(shown: row(at: 300), pixel: 0.5)
+        try await until("it stands there") { placement.isPlaced }
         #expect(placement.top == 120)
-        #expect(placement.isPlaced)
     }
 
-    @Test func theSkeletonShownMovesOnlyByWholePixels() {
+    @Test(.untilItIsAHang) func theSkeletonShownMovesOnlyByWholePixels() async throws {
         let placement = SkeletonPlacement()
-        placement.place(inThePage: CGRect(x: 0, y: 236, width: 400, height: 30), pixel: 1)
-        placement.place(shown: CGRect(x: 0, y: 235.5, width: 400, height: 30), pixel: 1)
-        #expect(placement.top == 0)
-        #expect(placement.isPlaced)
-    }
-
-    @Test func theSkeletonShownFollowsThePageAndNeverRisesAboveItsTop() {
-        let placement = SkeletonPlacement()
-        placement.place(inThePage: CGRect(x: 0, y: 300, width: 400, height: 30), pixel: 1)
-        placement.place(shown: CGRect(x: 0, y: 200, width: 400, height: 30), pixel: 1)
-        placement.place(shown: CGRect(x: 0, y: 300, width: 400, height: 30), pixel: 1)
-        placement.place(inThePage: CGRect(x: 0, y: 260, width: 400, height: 30), pixel: 1)
-        #expect(placement.top == 60)
-        placement.place(shown: CGRect(x: 0, y: 260, width: 400, height: 30), pixel: 1)
-        placement.place(inThePage: CGRect(x: 0, y: 0, width: 400, height: 30), pixel: 1)
+        placement.place(inThePage: row(at: 236), pixel: 1)
+        placement.place(shown: row(at: 235.5), pixel: 1)
+        try await until("it stands there") { placement.isPlaced }
         #expect(placement.top == 0)
     }
 
-    @Test func theSkeletonShownLeavesThePagesScrollBarItsRoom() {
+    @Test(.untilItIsAHang) func theSkeletonShownFollowsThePageAndNeverRisesAboveItsTop() async throws {
         let placement = SkeletonPlacement()
-        placement.place(inThePage: CGRect(x: 0, y: 300, width: 385, height: 30), pixel: 1)
-        placement.place(shown: CGRect(x: 0, y: 300, width: 400, height: 30), pixel: 1)
-        #expect(placement.trailing == 15)
+        placement.place(inThePage: row(at: 300), pixel: 1)
+        placement.place(shown: row(at: 200), pixel: 1)
+        try await until("it moves") { placement.top == 100 }
+        placement.place(shown: row(at: 300), pixel: 1)
+        placement.place(inThePage: row(at: 260), pixel: 1)
+        try await until("it follows the page") { placement.top == 60 }
+        placement.place(shown: row(at: 260), pixel: 1)
+        placement.place(inThePage: row(at: 0), pixel: 1)
+        try await until("it rises to the top") { placement.top == 0 }
+    }
+
+    @Test(.untilItIsAHang) func theSkeletonShownLeavesThePagesScrollBarItsRoom() async throws {
+        let placement = SkeletonPlacement()
+        placement.place(inThePage: row(at: 300, width: 385), pixel: 1)
+        placement.place(shown: row(at: 300), pixel: 1)
+        try await until("it leaves the room") { placement.trailing == 15 }
+    }
+
+    @Test(.untilItIsAHang) func aListThatTellsItsPlaceLateDoesNotSendTheSkeletonBackAndForth() async throws {
+        let placement = SkeletonPlacement()
+        placement.place(inThePage: row(at: 300), pixel: 1)
+        var tops = [0.0, 0.0]
+        for _ in 0..<40 {
+            let oneMoveBefore = tops[tops.count - 2]
+            placement.place(shown: row(at: 180 + oneMoveBefore), pixel: 1)
+            tops.append(placement.top)
+        }
+        try #require(Set(tops).count == 1, "it moved while its window was laid out: \(tops)")
+
+        placement.place(shown: row(at: 180), pixel: 1)
+        try await until("it moves once the layout is over") { placement.top == 120 }
     }
 
     @Test func clicksAndVoiceOverGoThroughTheLightToThePage() {

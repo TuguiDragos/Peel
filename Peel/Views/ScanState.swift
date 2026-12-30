@@ -230,18 +230,32 @@ final class SkeletonPlacement {
     private(set) var isPlaced = false
     @ObservationIgnored private var inThePage: CGRect?
     @ObservationIgnored private var shown: CGRect?
+    @ObservationIgnored private var pixel = 1.0
+    @ObservationIgnored private var willSettle = false
 
     func place(inThePage frame: CGRect, pixel: Double) {
         inThePage = frame
-        settle(pixel: pixel)
+        settleOnceLaidOut(pixel: pixel)
     }
 
     func place(shown frame: CGRect, pixel: Double) {
         shown = frame
-        settle(pixel: pixel)
+        settleOnceLaidOut(pixel: pixel)
     }
 
-    private func settle(pixel: Double) {
+    /// Not while the window is laid out: a list can tell a place it has just left, and a skeleton moved by it has the
+    /// window laid out again. AppKit ends an app whose window never comes to rest.
+    private func settleOnceLaidOut(pixel: Double) {
+        self.pixel = pixel
+        guard !willSettle else { return }
+        willSettle = true
+        Task {
+            willSettle = false
+            settle()
+        }
+    }
+
+    private func settle() {
         guard let inThePage, let shown else { return }
         let down = inThePage.minY - shown.minY
         if abs(down) >= pixel { top = max(0, top + down) }
