@@ -146,8 +146,11 @@ struct BackgroundItemLibraryTests {
         // A process that has ended answers as root's do to a question only this account's processes answer.
         let ended = Process()
         ended.executableURL = URL(filePath: "/usr/bin/true")
+        // Not waitUntilExit(): it turns the main run loop inside this test, where another can start and wait for it.
+        let (exit, exiting) = AsyncStream<Void>.makeStream()
+        ended.terminationHandler = { _ in exiting.finish() }
         try ended.run()
-        ended.waitUntilExit()
+        for await _ in exit {}
         let pid = ended.processIdentifier
         #expect(!ProcessEnds.isRunning(pid))
         let (read, reading) = AsyncStream<Void>.makeStream()
