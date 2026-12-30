@@ -21,6 +21,7 @@ final class RowCheckboxTests {
         override var backingScaleFactor: CGFloat { 2 }
     }
 
+    @MainActor
     private final class Clicks: NSObject {
         var states: [NSControl.StateValue] = []
 
