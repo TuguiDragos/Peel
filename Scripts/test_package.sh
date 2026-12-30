@@ -88,6 +88,11 @@ if ! wait $tests; then
     whole_log
     exit 1
 fi
+# Some warnings stay warnings whatever the compiler is told, so the log is read for them, colored or not.
+if grep -E '\.swift:[0-9]+:[0-9]+: (.\[[0-9;]*m)?warning: ' $log; then
+    echo "::error::The compiler warned while it built the tests."
+    exit 1
+fi
 grep -E "Test run with" $log
 grep -E " skipped" $log || true
 if (( (SECONDS - began) * 2 > patience * 60 )); then
