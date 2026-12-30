@@ -112,7 +112,14 @@ struct ResetSheet: View {
 
     private var phase: ScanPhase {
         if plan.reset == nil { return .scanning(.walk) }
-        return plan.items.isEmpty && !plan.canResetPrivacy ? .message : .content
+        return plan.foundNothing && !plan.canResetPrivacy ? .message : .content
+    }
+
+    /// What VoiceOver hears when the scan ends with nothing listed.
+    private var whyNothingIsListed: LocalizedStringResource? {
+        if plan.isExcluded { return "This app is excluded" }
+        guard plan.foundNothing else { return "Not Everything Could Be Read" }
+        return phase == .message ? "Nothing to Reset" : nil
     }
 
     /// What the reset moves and how much, what the chosen groups cost, and what History can't undo.
@@ -141,7 +148,7 @@ struct ResetSheet: View {
 
     private var rows: [ResetRow] {
         (plan.isAppRunning ? [.quit] : [])
-            + AppReset.Group.allCases.flatMap { plan.items(in: $0) }.map(\.row)
+            + AppReset.Group.allCases.flatMap { listed(in: $0) }.map(\.inReset)
             + (plan.canResetPrivacy ? [.privacy] : [])
     }
 
@@ -181,21 +188,24 @@ struct ResetSheet: View {
                     AppIsOpenSection(app: plan.app.name) { plan.quitApp() }
                 }
 
+                if plan.foundNothing {
+                    NoSettingsSection(app: plan.app.name)
+                }
+
                 ForEach(AppReset.Group.allCases, id: \.self) { group in
-                    let items = plan.items(in: group)
-                    if !items.isEmpty {
+                    let rows = listed(in: group)
+                    if !rows.isEmpty {
+                        let items = plan.items(in: group)
                         Section {
-                            ForEach(Array(items.enumerated()), id: \.element.row) { index, item in
-                                row(item, isFirst: index == 0)
-                            }
-                            .listRowSeparator(.hidden)
+                            ForEach(rows, id: \.inReset) { $0 }
+                                .listRowSeparator(.hidden)
                         } header: {
                             SectionHeaderLine {
                                 heading(group.title, group.explanation)
                             } actions: {
                                 SelectMenu(
                                     list: SelectableRows(
-                                        rows: items.map(\.url),
+                                        rows: rows.map(\.url),
                                         selectable: items.filter { $0.whyNobodyCanMove == nil }.map(\.url),
                                         recommended: items.map(\.url).filter(plan.suggested.contains)
                                     ),
@@ -242,40 +252,56 @@ struct ResetSheet: View {
         } skeleton: {
             ResetSkeleton(knowing: skeletonFacts)
         }
-        // The rows of each group, then the note about closed places and whether the app keeps data for its person.
+        // The rows of each group, then the note about closed places, whether the app keeps data for its person, and
+        // whether nothing was found.
         .remembersSkeletonShape(
             of: SkeletonShapes.page(ResetSkeleton.page, ofApp: plan.app.reference), kind: ResetSkeleton.page
         ) {
             plan.reset == nil ? nil
-                : AppReset.Group.allCases.map { plan.items(in: $0).map { row($0, isFirst: false).skeletonKind } }
+                : AppReset.Group.allCases.map { listed(in: $0).map(\.skeletonKind) }
                     + [
                         ClosedPlacesNotice.shape(
                             needsFullDiskAccess: plan.needsFullDiskAccess,
                             staysClosed: plan.staysClosedWithFullDiskAccess
                         ),
                         plan.keepsAppData ? [0] : [],
+                        plan.foundNothing ? [0] : [],
                     ]
         }
         .announcesScan(
             plan.scanRun.isRunning,
-            found: plan.items.isEmpty ? nil : AttributedString(localized: "^[\(plan.items.count) item](inflect: true)."),
-            couldNotLook: phase != .message ? nil : plan.isExcluded ? "This app is excluded" : "Nothing to Reset",
+            found: listedCount == 0 ? nil : AttributedString(localized: "^[\(listedCount) item](inflect: true)."),
+            couldNotLook: whyNothingIsListed,
             wasStopped: plan.scanRun.wasStopped
         )
         .edgeBar(.bottom, holdsWords: true) { bar }
     }
 
-    private func row(_ item: AppReset.Item, isFirst: Bool) -> RemovalRow {
+    private var listedCount: Int { plan.items.count + plan.leftWhole.count }
+
+    /// The rows of `group`: what the reset can take, then the containers it leaves whole.
+    private func listed(in group: AppReset.Group) -> [RemovalRow] {
+        var rows = plan.items(in: group).map { item in
+            row(item.url, kind: item.kind, size: item.size, staysFor: item.whyNobodyCanMove)
+        }
+        if group == .appData {
+            rows += plan.leftWhole.map { row($0.url, kind: .containers, size: $0.size, staysFor: $0.why) }
+        }
+        if !rows.isEmpty { rows[0].isFirst = true }
+        return rows
+    }
+
+    private func row(_ url: URL, kind: SearchLocation.Kind, size: Int64?, staysFor reason: HoldBack?) -> RemovalRow {
         RemovalRow(
-            url: item.url,
-            icon: .symbol(item.kind.symbolName),
+            url: url,
+            icon: .symbol(kind.symbolName),
             detail: nil,
-            warning: item.whyNobodyCanMove.map { String(localized: $0.explanation) },
-            size: item.size,
-            isLeftAlone: item.whyNobodyCanMove != nil,
-            isFirst: isFirst,
+            warning: reason.map { String(localized: $0.explanation) },
+            size: size ?? 0,
+            isMeasured: size != nil,
+            isLeftAlone: reason != nil,
             hasNoteColumn: false,
-            selection: plan, isSelected: plan.isSelected(item.url)
+            selection: plan, isSelected: plan.isSelected(url)
         )
     }
 
@@ -534,8 +560,8 @@ private enum ResetRow: Hashable {
     case quit, item(URL), privacy
 }
 
-private extension AppReset.Item {
-    var row: ResetRow { .item(url) }
+private extension RemovalRow {
+    var inReset: ResetRow { .item(url) }
 }
 
 /// What a reset asks of the app while it is open: to quit it first.
@@ -557,6 +583,23 @@ private struct AppIsOpenSection: View {
             .listRowSeparator(.hidden)
             .tag(ResetRow.quit)
             .id(ResetRow.quit)
+        }
+    }
+}
+
+private struct NoSettingsSection: View {
+    let app: String
+
+    var body: some View {
+        Section {
+            Text("Peel found no settings on this Mac that are certainly \(app)’s own.")
+                .barInSkeleton()
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .listRowSeparator(.hidden)
+        } header: {
+            Text(AppReset.Group.settings.title)
+                .barInSkeleton()
         }
     }
 }
@@ -613,12 +656,17 @@ private struct ResetSkeleton: View {
                 shape: SkeletonShapes.part(groups.count, of: knowing.pages, fresh: [])
             )
             let keepsData = !SkeletonShapes.part(groups.count + 1, of: knowing.pages, fresh: []).isEmpty
+            let foundNothing = !SkeletonShapes.part(groups.count + 2, of: knowing.pages, fresh: []).isEmpty
             let first = parts.firstIndex { !$0.isEmpty }
             closedPlaces?
                 .beginsSkeleton()
             if knowing.isOpen {
                 AppIsOpenSection(app: knowing.app) {}
                     .beginsSkeleton(closedPlaces == nil)
+            }
+            if foundNothing {
+                NoSettingsSection(app: knowing.app)
+                    .beginsSkeleton(closedPlaces == nil && !knowing.isOpen)
             }
             ForEach(groups.indices, id: \.self) { index in
                 if !parts[index].isEmpty {

@@ -60,6 +60,15 @@ final class ResetPlan {
         reset?.items(in: group) ?? []
     }
 
+    var leftWhole: [AppReset.LeftWhole] {
+        reset?.leftWhole ?? []
+    }
+
+    /// Whether the scan looked everywhere and found nothing of the app.
+    var foundNothing: Bool {
+        reset != nil && items.isEmpty && leftWhole.isEmpty && !needsFullDiskAccess && !staysClosedWithFullDiskAccess
+    }
+
     var suggested: Set<URL> {
         reset?.suggestedSelection ?? []
     }

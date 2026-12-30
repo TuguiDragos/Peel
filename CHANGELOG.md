@@ -775,7 +775,9 @@ Every change is below, in detail.
   with no network.
 - A reset no longer offers a folder of a container that holds backups or a virtual machine, nor anything in a
   container where an app may keep what exists only on this Mac anywhere inside it, as BBEdit does, and it no longer
-  asks for Full Disk Access to look inside such a container.
+  asks for Full Disk Access to look inside such a container. The sheet lists that container and says why it stays.
+- The Reset sheet says when Peel found no settings of the app. It showed only the choice about privacy permissions.
+  When macOS did not let Peel read a place of an app of Apple, the sheet says so, where it said that it found nothing.
 - Without Full Disk Access, the container of a sandboxed app, such as one from the App Store, says that macOS kept Peel
   from looking inside, here and in Orphaned Files. It said that the documents of the app were there, though Peel had
   not seen any. With Full Disk Access, a container with no documents in it goes with its app.

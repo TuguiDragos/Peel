@@ -1196,6 +1196,8 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 offers the website data of the app and the data it keeps for the person without selecting them.
 
 - It never offers the app itself, only files that certainly belong to the app and that nothing else claims.
+- A container where the app may keep what exists only on this Mac anywhere is in `leftWhole`, apart from `items`, so the
+  sheet lists it with the reason and nothing can select it.
 - It saves each preference domain first (`PreferenceBackup`). A reset whose copy fails moves nothing.
 - A reset that finds the app open once the copy is made moves nothing either, and puts that copy in the Trash.
 

@@ -134,6 +134,7 @@ struct AppResetTests {
 
             #expect(reset.keepsAppData)
             #expect(reset.items(in: .appData).isEmpty, "\(identifier) offered its data")
+            #expect(reset.leftWhole.isEmpty, "What Stays says it already")
             #expect(reset.items(in: .settings).map(\.kind) == [.preferences])
         }
     }
@@ -356,6 +357,24 @@ struct AppResetTests {
         let reset = await AppReset.prepare(bbedit, installedApps: [bbedit], environment: home(directory))
 
         #expect(reset.items.map(\.url.lastPathComponent).isEmpty)
+        #expect(reset.leftWhole.map(\.url.lastPathComponent) == ["com.barebones.bbedit"])
+        #expect(reset.leftWhole.first?.why == .holdsWorkMadeWithTheApp)
+        #expect(reset.leftWhole.first?.size ?? 0 > 0)
+    }
+
+    @Test func aContainerLeftWholeCanNeverBeSelected() async throws {
+        let directory = try TemporaryDirectory()
+        let chat = app("com.tencent.xinWeChat", name: "WeChat")
+        try directory.file("Library/Containers/com.tencent.xinWeChat/Data/Documents/messages.db", bytes: 4096)
+        try directory.file("Library/Preferences/com.tencent.xinWeChat.plist", bytes: 4096)
+
+        let reset = await AppReset.prepare(chat, installedApps: [chat], environment: home(directory))
+        let container = try #require(reset.leftWhole.first)
+
+        #expect(container.why == .holdsMessageHistory)
+        #expect(!reset.selectable.contains(container.url) && !reset.suggestedSelection.contains(container.url))
+        #expect(reset.selected([container.url]).isEmpty, "a reset never moves a whole container")
+        #expect(reset.items.map(\.kind) == [.preferences])
     }
 
     @Test func aFolderInAContainerHoldingBackupsOrAVirtualMachineIsNotOffered() async throws {
@@ -410,7 +429,9 @@ struct AppResetTests {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         let root = URL(filePath: "/", directoryHint: .isDirectory)
         func looksInside(_ identifier: String) -> Bool {
-            AppReset.looksInside(home.appending(path: "Library/Containers/\(identifier)"), home: home, root: root)
+            AppReset.whyLeftWhole(
+                home.appending(path: "Library/Containers/\(identifier)"), home: home, root: root
+            ) == nil
         }
         #expect(!looksInside("io.ente.auth.mac"))
         #expect(!looksInside("com.barebones.bbedit"))

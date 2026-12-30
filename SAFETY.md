@@ -1788,7 +1788,7 @@ A reset clears the settings of an app and never the app itself.
   repository, backups, or a virtual machine, and a folder Peel could not measure or read. BlueWallet keeps its wallet
   in the caches of its container.
 - **Where an app may keep what exists only on this Mac anywhere in its container,** as BBEdit does, nothing in the
-  container is offered.
+  container is offered. The sheet lists the container with the reason, and it cannot be selected.
 - **Nothing that needs an administrator** is offered either.
 
 </details>

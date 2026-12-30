@@ -128,12 +128,9 @@ private final class PressedPage {
         contentRect: CGRect(x: 0, y: 0, width: 700, height: 500), styleMask: [.borderless], backing: .buffered,
         defer: true
     )
-    private let listening = "accessibilityEnhancedUserInterface"
-    private let before: Any?
+    private let stopListening = VoiceOverHears.listen()
 
     init(_ page: some View) {
-        before = NSApp.value(forKey: listening)
-        NSApp.setValue(true, forKey: listening)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: page)
         window.layoutIfNeeded()
@@ -153,7 +150,7 @@ private final class PressedPage {
 
     func close() {
         window.contentView = nil
-        NSApp.setValue(before, forKey: listening)
+        stopListening()
     }
 
     private static func elements(under element: NSObject) -> [NSObject] {

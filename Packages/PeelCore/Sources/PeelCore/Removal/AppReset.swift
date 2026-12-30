@@ -28,6 +28,14 @@ public struct AppReset: Sendable {
         public var id: URL { url }
     }
 
+    /// A container a reset leaves whole, since the app may keep what exists only on this Mac anywhere in it.
+    public struct LeftWhole: Sendable, Hashable {
+        public let url: URL
+        /// Nil when it is not known.
+        public let size: Int64?
+        public let why: HoldBack
+    }
+
     /// These apps' data is the user's own mail, messages, notes and photos, so it is never offered.
     static let dataIsNeverOffered: Set<String> = [
         "com.apple.mail",
@@ -66,6 +74,8 @@ public struct AppReset: Sendable {
     public let keepsAppData: Bool
     public let needsFullDiskAccess: Bool
     public var staysClosedWithFullDiskAccess = false
+    /// Apart from `items`, so nothing can select one.
+    public var leftWhole: [LeftWhole] = []
 
     public func items(in group: Group) -> [Item] {
         items.filter { $0.group == group }
@@ -273,9 +283,14 @@ public struct AppReset: Sendable {
             leftover.match.heldBack == .couldNotLookInside && offered(as: leftover.kind) != nil
                 && FullDiskAccess.whyUnlistable(leftover.url) == .privacy
         }
+        var leftWhole: [LeftWhole] = []
         for container in usable.filter({ $0.kind == .containers }) {
-            guard looksInside(container.url, home: environment.homeDirectory, root: environment.rootDirectory)
-            else { continue }
+            let kept = whyLeftWhole(container.url, home: environment.homeDirectory, root: environment.rootDirectory)
+            if let kept {
+                let size = container.isMeasured ? container.size : nil
+                leftWhole.append(LeftWhole(url: container.url, size: size, why: kept))
+                continue
+            }
             let library = container.url.appending(path: "Data/Library", directoryHint: .isDirectory)
             // A container without `Data/Library` is a stub, not one macOS hides from Peel.
             if let refusal = FullDiskAccess.whyUnlistable(library) {
@@ -299,7 +314,8 @@ public struct AppReset: Sendable {
             items: items.sorted { $0.size > $1.size },
             keepsAppData: keepsAppData,
             needsFullDiskAccess: mayBeMissing,
-            staysClosedWithFullDiskAccess: isKeptOut && !mayBeMissing
+            staysClosedWithFullDiskAccess: isKeptOut && !mayBeMissing,
+            leftWhole: leftWhole
         )
     }
 
@@ -367,17 +383,21 @@ public struct AppReset: Sendable {
         return true
     }
 
-    /// Never where the app may keep what exists only on this Mac anywhere in the container: nothing there is offered,
-    /// so Full Disk Access would show nothing more.
-    static func looksInside(_ container: URL, home: URL, root: URL) -> Bool {
+    /// Set where the app may keep what exists only on this Mac anywhere in the container: nothing there is offered, so
+    /// Full Disk Access would show nothing more.
+    static func whyLeftWhole(_ container: URL, home: URL, root: URL) -> HoldBack? {
         let library = container.appending(path: "Data/Library", directoryHint: .isDirectory)
-        return !isKeptOnlyHere(library, home: home, root: root)
+        return whyKeptOnlyHere(library, home: home, root: root)
     }
 
-    /// True at or inside a place where an app may keep what exists only on this Mac (`KeptOnlyHere`).
-    private static func isKeptOnlyHere(_ url: URL, home: URL, root: URL) -> Bool {
+    /// Set at or inside a place where an app may keep what exists only on this Mac (`KeptOnlyHere`).
+    private static func whyKeptOnlyHere(_ url: URL, home: URL, root: URL) -> HoldBack? {
         let path = { (url: URL) in url.path(percentEncoded: false) }
-        return KeptOnlyHere.reason(for: path(url), home: path(home), root: path(root)) != nil
+        return KeptOnlyHere.reason(for: path(url), home: path(home), root: path(root))
+    }
+
+    private static func isKeptOnlyHere(_ url: URL, home: URL, root: URL) -> Bool {
+        whyKeptOnlyHere(url, home: home, root: root) != nil
     }
 
     /// True for a folder that holds a wallet's or a key's file `ProtectedData` names, or a browser profile with a
