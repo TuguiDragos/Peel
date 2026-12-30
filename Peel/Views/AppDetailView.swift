@@ -77,6 +77,7 @@ struct AppDetailView: View {
             place: Text(verbatim: plan.app.name), selection: plan
         )
         .onDisappear { quitting.giveUp() }
+        .onChange(of: isBeingUpgraded, initial: true) { plan.question.waitsForHomebrew = isBeingUpgraded }
         .sheet(isPresented: $isShowingReset, onDismiss: {
             guard resetChangedFiles else { return }
             resetChangedFiles = false
@@ -116,6 +117,8 @@ struct AppDetailView: View {
             }
         }
     }
+
+    private var isBeingUpgraded: Bool { homebrew.appsBeingUpgraded.contains(plan.app.id) }
 
     private var phase: ScanPhase {
         if plan.scan != nil { return .content }
@@ -273,7 +276,8 @@ struct AppDetailView: View {
                         hasSelection: !plan.selectedURLs.isEmpty,
                         isScanning: isBusy,
                         scan: plan.scanRun,
-                        isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
+                        isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting
+                            && !plan.question.waitsForHomebrew,
                         onRemove: { requestRemoval() },
                         progress: progress,
                         waitingToQuit: quitting.isWaiting ? quitting.names : nil

@@ -456,6 +456,41 @@ import Testing
         #expect(await run.value?.ending == .stopped)
     }
 
+    @Test func eachUpgradeSaysWhichAppsItChanges() async throws {
+        func cask(_ name: String, _ version: String) -> String {
+            #"{"token":"\#(name)","installed":"1.0","version":"\#(version)","outdated":\#(version != "1.0"),"artifacts":[]}"#
+        }
+        let casks = [cask("reef", "2.0"), cask("tide", "2.0"), cask("wave", "1.0")].joined(separator: ",")
+        let brew = try StandInBrew(
+            info: #"echo '{"formulae":[],"casks":[\#(casks)]}'"#, config: "echo 'HOMEBREW_NO_INSTALL_CLEANUP: set'"
+        )
+        defer { brew.goAway() }
+        func app(_ name: String) -> InstalledApp {
+            let url = URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory)
+            return InstalledApp(url: url, bundleIdentifier: "org.example.\(name)", name: name)
+        }
+        var asked: [[String]] = []
+        let homebrew = HomebrewLibrary(
+            appsOfCask: { [app($0.name)] }, exclusions: { .none },
+            whileUpgrading: { apps, work in
+                asked.append(apps.map { $0.deletingPathExtension().lastPathComponent }.sorted())
+                return await work()
+            }
+        )
+
+        try await Homebrew.$standIn.withValue(brew.url) {
+            await homebrew.refresh()
+            let tide = try #require(homebrew.packages?.first { $0.name == "tide" })
+            #expect(homebrew.appsBeingUpgraded.isEmpty)
+            await homebrew.run(.upgrade(tide.id), showsResult: false)
+            await homebrew.run(.upgradeAll, showsResult: false)
+            await homebrew.run(.update, showsResult: false)
+            #expect(homebrew.appsBeingUpgraded.isEmpty)
+        }
+
+        #expect(asked == [["tide"], ["reef", "tide"], []])
+    }
+
     @Test func historyListsWhatACleanupDeletedAndNothingOfOneThatNeverRan() async throws {
         let brew = try StandInBrew(cleanup: "echo 'Removing: /opt/homebrew/Cellar/tool/1.0 (4 files, 12KB)'")
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")

@@ -25,7 +25,7 @@ final class MadeUpPages {
     private let helper = HelperModel.notAsking()
     private let home: HomeModel
     private let apps: AppLibrary
-    private let homebrew = HomebrewLibrary()
+    private let homebrew: HomebrewLibrary
     private let exclusions: ExclusionsStore
     private let outcome = RemovalOutcome()
     private var brews: [StandInBrew] = []
@@ -33,7 +33,8 @@ final class MadeUpPages {
     private var modelsGates: [Gate] = []
     private var hasShownSpace = false
 
-    init() async throws {
+    init(homebrew: HomebrewLibrary = HomebrewLibrary()) async throws {
+        self.homebrew = homebrew
         folder = FileManager.default.temporaryDirectory.appending(
             path: "MadeUpPages-\(UUID().uuidString)", directoryHint: .isDirectory
         )
@@ -387,7 +388,7 @@ final class MadeUpPages {
         SearchEnvironment(homeDirectory: folder.appending(path: "home"), rootDirectory: folder.appending(path: "root"))
     }
 
-    private func app(_ name: String) -> InstalledApp {
+    func app(_ name: String) -> InstalledApp {
         InstalledApp(
             url: folder.appending(path: "\(name).app", directoryHint: .isDirectory),
             bundleIdentifier: Self.identifier(of: name), name: name, teamIdentifier: nil

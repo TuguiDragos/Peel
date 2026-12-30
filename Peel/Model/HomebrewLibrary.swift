@@ -26,8 +26,14 @@ final class HomebrewLibrary {
     @ObservationIgnored private let readExclusions: () -> Exclusions
     @ObservationIgnored private let deletions: HomebrewDeletionLog
     @ObservationIgnored private let appManagementKept: (_ app: String) -> Void
+    /// What runs a command that changes something, told of the apps it upgrades: none for any but an upgrade.
+    @ObservationIgnored private let whileUpgrading: Upgrading
     @ObservationIgnored private let lookingForBrew: () async -> Homebrew.BrewToRun?
     private let updateChecks: UpdateChecks
+
+    typealias Upgrading = (
+        _ apps: Set<InstalledApp.ID>, _ work: () async -> CommandResult?
+    ) async -> CommandResult?
 
     init(
         appsOfCask: @escaping (HomebrewPackage) -> [InstalledApp] = { _ in [] },
@@ -36,9 +42,11 @@ final class HomebrewLibrary {
         deletions: HomebrewDeletionLog = HomebrewDeletionLog(),
         defaults: UserDefaults = PeelPreferences.store,
         appManagementKept: @escaping (_ app: String) -> Void = { _ in },
+        whileUpgrading: @escaping Upgrading = { _, work in await work() },
         lookingForBrew: @escaping () async -> Homebrew.BrewToRun? = Homebrew.brewToRun
     ) {
         self.appManagementKept = appManagementKept
+        self.whileUpgrading = whileUpgrading
         self.lookingForBrew = lookingForBrew
         self.appsOfCask = appsOfCask
         self.ownProgram = ownProgram
@@ -380,6 +388,15 @@ final class HomebrewLibrary {
         )
     }
 
+    var appsBeingUpgraded: Set<InstalledApp.ID> {
+        let packages = switch runningCommand {
+        case .upgrade(let id): [package(id)].compactMap(\.self)
+        case .upgradeAll: upgradableNow
+        default: [HomebrewPackage]()
+        }
+        return Set(packages.flatMap(appsOfCask).map(\.id))
+    }
+
     private func exclusionAnswer(of package: HomebrewPackage) -> Bool? {
         exclusionAnswers.answer(
             readExclusions(), of: package, apps: appsOfCask(package), installation: installation
@@ -659,16 +676,18 @@ final class HomebrewLibrary {
         if command.onlyLooks {
             outcome = await task.value
         } else {
-            // Inside the guard: a quit of Peel asked for meanwhile ends as soon as this does.
-            outcome = await QuitGuard.shared.run(stoppingWith: stop) {
-                let outcome = await task.value
-                if let deletion = command.deletion, let outcome, outcome.ending != .notRun {
-                    await deletions.add(
-                        deletion, package: packageName, finished: outcome.succeeded, output: outcome.output
-                    )
+            outcome = await whileUpgrading(appsBeingUpgraded) {
+                // Inside the guard: a quit of Peel asked for meanwhile ends as soon as this does.
+                await QuitGuard.shared.run(stoppingWith: stop) {
+                    let outcome = await task.value
+                    if let deletion = command.deletion, let outcome, outcome.ending != .notRun {
+                        await deletions.add(
+                            deletion, package: packageName, finished: outcome.succeeded, output: outcome.output
+                        )
+                    }
+                    await reopen()
+                    return outcome
                 }
-                await reopen()
-                return outcome
             }
         }
         (runningTask, progress, isStopping) = (nil, nil, false)

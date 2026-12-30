@@ -28,6 +28,8 @@ struct RemovalBar: View {
     /// True while the page does other work that keeps the bar from moving anything, such as a removal of its own.
     /// The spinner then shows without the scan's count, which would be the count the last scan ended with.
     let isWorking: Bool
+    /// What that work is, said beside the spinner on a page that says it nowhere else.
+    var work: LocalizedStringResource?
     /// The page's scan. Its count of items read is shown beside the spinner.
     var scan: ScanRun?
     /// What the page waits for before the bar can move anything, where that is no scan. The spinner shows with it.
@@ -74,6 +76,7 @@ struct RemovalBar: View {
         hasSelection: Bool,
         isScanning: Bool,
         isWorking: Bool = false,
+        work: LocalizedStringResource? = nil,
         scan: ScanRun? = nil,
         isEnabled: Bool,
         onRemove: @escaping () -> Void,
@@ -93,6 +96,7 @@ struct RemovalBar: View {
         )
         self.isScanning = isScanning
         self.isWorking = isWorking
+        self.work = work
         self.scan = scan
         self.title = title
         self.systemImage = systemImage
@@ -208,6 +212,9 @@ struct RemovalBar: View {
                             } else if let removal, removal.progress.isMoving {
                                 Text("Removed \(removal.progress.moved, format: .number) of \(removal.progress.toMove, format: .number)")
                                     .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            } else if let work {
+                                Text(work)
                                     .foregroundStyle(.secondary)
                             }
                         } else if isShowingMove, let moving {

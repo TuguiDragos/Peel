@@ -122,7 +122,8 @@ struct PeelApp: App {
         let deletions = HomebrewDeletionLog()
         let homebrew = HomebrewLibrary(
             appsOfCask: { [library] in library.apps(of: $0) }, deletions: deletions,
-            appManagementKept: { home.record(appManagement: .missing, refusedApp: $0) }
+            appManagementKept: { home.record(appManagement: .missing, refusedApp: $0) },
+            whileUpgrading: { [library] apps, work in await library.whileHomebrewUpgrades(apps, work) }
         )
         _homebrew = State(initialValue: homebrew)
         let history = RemovalHistoryStore(

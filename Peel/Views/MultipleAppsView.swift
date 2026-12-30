@@ -87,6 +87,8 @@ struct MultipleAppsView: View {
                         isSelectionMeasured: selected.isComplete,
                         hasSelection: !plan.selectedURLs.isEmpty,
                         isScanning: plan.isScanning,
+                        isWorking: plan.question.waitsForHomebrew,
+                        work: AppPageHeader.upgrading,
                         scan: plan.scanRun,
                         isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
                         onRemove: { requestRemoval() },
@@ -127,6 +129,7 @@ struct MultipleAppsView: View {
         }
         .forceQuitOffer(quitting)
         .onDisappear { quitting.giveUp() }
+        .onChange(of: isBeingUpgraded, initial: true) { plan.question.waitsForHomebrew = isBeingUpgraded }
         // Keyed to what Homebrew knows: evidence that arrives after the page opened is a reason to look again.
         .task(id: [homebrew.evidenceRevision, homebrew.hasLookedForEvidence ? 1 : 0]) {
             // As Peel starts, the page waits until Homebrew was asked what it installed, or it would say one total
@@ -281,6 +284,10 @@ struct MultipleAppsView: View {
             casks: homebrew.caskEvidence,
             receipts: homebrew.receipts
         )
+    }
+
+    private var isBeingUpgraded: Bool {
+        !homebrew.appsBeingUpgraded.isDisjoint(with: plan.apps.map(\.id))
     }
 
     private var phase: ScanPhase {

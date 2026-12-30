@@ -656,6 +656,9 @@ Every change is below, in detail.
 - After an upgrade with Homebrew from the page of an app, the version beside its name says that it worked. The page also
   said Now on and that version under its buttons, until you quit Peel. An upgrade that leaves the version as it was,
   fails, or is stopped is still told there.
+- An app stays in the list, and its page stays open, while Homebrew upgrades it. When the new version took more than a
+  moment to come, the app left the list until then, and its page closed without saying how the upgrade ended. Move to
+  Trash waits until the upgrade has ended, since a move halfway left neither version in place.
 - The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is on a
   network disk that stopped answering, through a link or because the disk is mounted there, and lists what it could not
   read. The search never ended.

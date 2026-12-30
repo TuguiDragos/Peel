@@ -296,7 +296,7 @@ struct AppPageHeader: View {
                     HStack(spacing: 6) {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Upgrading\u{2026}")
+                        Text(Self.upgrading)
                     }
                 } else {
                     Text(Self.homebrewUpgrade)
@@ -325,6 +325,8 @@ struct AppPageHeader: View {
 
     static let homebrewUpgrade: LocalizedStringResource = "Upgrade"
 
+    static let upgrading: LocalizedStringResource = "Upgrading\u{2026}"
+
     private var openAppButton: some View {
         openButton(plan.app.name, at: plan.app.url)
     }
@@ -338,10 +340,7 @@ struct AppPageHeader: View {
         .buttonStyle(.borderedProminent)
     }
 
-    private var isUpgrading: Bool {
-        guard let cask = library.cask(for: plan.app) else { return false }
-        return homebrew.runningCommand == .upgrade(cask.id)
-    }
+    private var isUpgrading: Bool { homebrew.appsBeingUpgraded.contains(plan.app.id) }
 
     private func upgradeWithHomebrew() {
         guard let cask = library.cask(for: plan.app) else { return }

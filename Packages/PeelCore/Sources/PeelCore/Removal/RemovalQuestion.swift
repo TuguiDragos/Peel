@@ -23,6 +23,11 @@ public final class RemovalQuestion {
     public private(set) var offersOptions = true
     /// Whether its page is on screen: a press goes with its page, as its question does.
     @ObservationIgnored public var isOnScreen = false
+    /// Whether Homebrew is upgrading an app of the page. Its place holds neither version whole meanwhile, so nothing
+    /// moves until the upgrade ends, and a question that is up closes.
+    public var waitsForHomebrew = false {
+        didSet { if waitsForHomebrew, !isRemoving { isAsking = false } }
+    }
     /// How many removals have started, so a press can tell whether one started since.
     @ObservationIgnored public private(set) var started = 0
     @ObservationIgnored private var isScanWaiting = false
@@ -44,7 +49,7 @@ public final class RemovalQuestion {
 
     /// Starts the removal the question asked about, or answers nil while one is running.
     public func start() -> RemovalRequest? {
-        guard !isRemoving, var request else { return nil }
+        guard !isRemoving, !waitsForHomebrew, var request else { return nil }
         if offersOptions {
             request.resetsPrivacy = resetsPrivacy
             request.removesFromTheDock = removesFromTheDock
@@ -58,7 +63,7 @@ public final class RemovalQuestion {
     public func goOn(
         with request: RemovalRequest, asking questions: UninstallQuestions, warns: Bool, pressedAt started: Int
     ) -> Bool {
-        guard isOnScreen else { return false }
+        guard isOnScreen, !waitsForHomebrew else { return false }
         switch questions.moving(warns: warns) {
         case .asks: ask(request)
         case .onlyWarns: ask(request, offeringOptions: false)

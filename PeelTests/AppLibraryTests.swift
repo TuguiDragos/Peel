@@ -687,6 +687,121 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.removalsOfApps == 0)
     }
 
+    private func openPage(
+        in folder: URL, defaults: UserDefaults
+    ) async throws -> (library: AppLibrary, app: InstalledApp) {
+        let chosen = folder.appending(path: "Chosen", directoryHint: .isDirectory)
+        _ = try caskApp("Tool", in: chosen)
+        let library = library(with: defaults, notesIn: folder, listingAppsIn: chosen)
+        await library.load()
+        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.tool" })
+        library.selection = app.id
+        return (library, app)
+    }
+
+    private func replaceVersion(of bundle: URL, with version: String) throws {
+        let info = bundle.appending(path: "Contents/Info.plist")
+        try FileManager.default.createDirectory(at: info.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let facts = [
+            "CFBundleIdentifier": "org.example.tool", "CFBundleName": "Tool", "CFBundlePackageType": "APPL",
+            "CFBundleShortVersionString": version, "CFBundleVersion": version,
+        ]
+        try PropertyListSerialization.data(fromPropertyList: facts, format: .xml, options: 0).write(to: info)
+    }
+
+    @Test func theAppOfAnUpgradeKeepsItsPageWhileItsPlaceIsEmpty() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let (library, app) = try await openPage(in: folder, defaults: made.defaults)
+
+        await library.whileHomebrewUpgrades([app.id]) {
+            try? FileManager.default.removeItem(at: app.url)
+            let foundAChange = await library.refresh()
+            #expect(!foundAChange && library.selection == app.id, "its page closed in the middle of the upgrade")
+            #expect(throws: Never.self) { try replaceVersion(of: app.url, with: "2.0") }
+        }
+
+        #expect(library.apps.first { $0.id == app.id }?.version == "2.0")
+        #expect(library.selection == app.id)
+    }
+
+    @Test func anAppShownFromElsewhereKeepsItsPageThroughItsUpgradeToo() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let bundle = try caskApp("Tool", in: folder)
+        let library = library(with: made.defaults, notesIn: folder)
+        #expect(await library.reveal([bundle]))
+        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.tool" })
+
+        await library.whileHomebrewUpgrades([app.id]) {
+            try? FileManager.default.removeItem(at: bundle)
+            await library.refresh()
+            #expect(library.selection == app.id)
+            #expect(throws: Never.self) { try replaceVersion(of: bundle, with: "2.0") }
+        }
+
+        #expect(library.selection == app.id)
+    }
+
+    @Test func anAppAnUpgradeLeftNowhereLeavesTheListAsTheUpgradeEnds() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let (library, app) = try await openPage(in: folder, defaults: made.defaults)
+
+        await library.whileHomebrewUpgrades([app.id]) {
+            try? FileManager.default.removeItem(at: app.url)
+            await library.refresh()
+            #expect(library.apps.contains { $0.id == app.id }, "Homebrew may still bring it back")
+        }
+
+        #expect(!library.apps.contains { $0.id == app.id })
+        #expect(library.selection == nil)
+    }
+
+    @Test(.untilItIsAHang) func aReadingBegunWhileItsPlaceWasEmptyClosesNoPageOnceTheUpgradeEnded() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Tool.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.tool", name: "Tool", version: "1.0"
+        )
+        let gate = MadeUpPages.Gate()
+        let readings = Mutex(0)
+        let library = AppLibrary(
+            defaults: made.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            scanning: { _, _ in
+                let number = readings.withLock { $0 += 1; return $0 }
+                guard number == 2 else { return AppScan(apps: [app]) }
+                await gate.pass()
+                return AppScan(apps: [])
+            }
+        )
+        await library.load()
+        library.selection = app.id
+        var reading: Task<Bool, Never>?
+
+        await library.whileHomebrewUpgrades([app.id]) {
+            reading = Task { await library.refresh() }
+            try? await until("the reading starts") { readings.withLock { $0 } == 2 }
+        }
+        gate.open()
+        _ = await reading?.value
+
+        #expect(library.apps.map(\.id) == [app.id])
+        #expect(library.selection == app.id)
+    }
+
     @Test func anAppShownFromElsewhereLeavesTheListOnceItIsGone() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let bundle = try soldApp(in: folder)

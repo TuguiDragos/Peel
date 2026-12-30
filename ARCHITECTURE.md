@@ -200,7 +200,8 @@ The page shows every match with its reason.
   is gone, so a request from outside Peel for another page waits until the person has answered, or the move has begun
   (`Navigator.holdRequests`).
 - **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
-  also runs one removal at a time, and holds the scans of the page until the removal is over.
+  also runs one removal at a time, and holds the scans of the page until the removal is over. While Homebrew upgrades
+  an app of the page (`HomebrewLibrary.appsBeingUpgraded`), the question closes and no removal starts.
 - **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for
   their host. The programs launchd runs in the background as jobs of the app, and what those started from inside it, do
   not have to quit either (`LaunchdCleanup.running`), and neither does an input method, which the move asks to quit. An
@@ -728,7 +729,9 @@ The list of apps follows the folders it is read from (`AppCatalog.changes(in:)`,
 window. Only a change a reading can see counts: one inside an app up to 3 levels down, or a folder that came or went on
 the way there (`AppCatalog.isSeen`). A log or a database written beside an app starts no reading. While readings find
 nothing new, as when an app keeps writing in its own bundle, they come further apart, up to a minute (`ReadingPace`).
-Peel also reads the list each time it comes forward.
+Peel also reads the list each time it comes forward. While Homebrew upgrades an app, a reading can find its place empty,
+so the app stays in the list as it was, and Peel then reads the folders again as the upgrade ends
+(`AppLibrary.whileHomebrewUpgrades`).
 
 What Peel read of an app is kept until something in the app changes, however deep (`AppCatalog.whatChanged(in:)`). The
 page of an app is made anew when a reading says anything else about it.

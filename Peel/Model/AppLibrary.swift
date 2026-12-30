@@ -106,6 +106,10 @@ final class AppLibrary {
     /// The removals of apps under way, which a reading of the folders waits for: it would take the apps that left off
     /// the list, and with them the page that shows the removal.
     private(set) var removalsOfApps = 0
+    /// The apps Homebrew is upgrading. A reading keeps those it doesn't find: `keptForAnUpgrade` then has the folders
+    /// read again as the upgrade ends, since one may be gone for good.
+    @ObservationIgnored private var beingUpgraded: Set<InstalledApp.ID> = []
+    @ObservationIgnored private var keptForAnUpgrade = false
     private(set) var updateStatuses: [InstalledApp.ID: UpdateStatus] = [:] {
         didSet { updatesRevision += 1 }
     }
@@ -395,6 +399,27 @@ final class AppLibrary {
         return await work()
     }
 
+    /// Runs `work`, an upgrade of `apps` by Homebrew, and keeps them listed meanwhile: between the old version and the
+    /// new one, a reading finds no app in its place.
+    func whileHomebrewUpgrades<Result>(
+        _ apps: Set<InstalledApp.ID>, _ work: () async -> Result
+    ) async -> Result {
+        beingUpgraded = apps
+        let result = await work()
+        let mayListWhatIsGone = keptForAnUpgrade || !beingUpgraded.isEmpty && scanRun.isRunning
+        (beingUpgraded, keptForAnUpgrade) = ([], false)
+        if mayListWhatIsGone { await refresh() }
+        return result
+    }
+
+    /// What a reading found, with the apps Homebrew is upgrading that it did not. `stillThere` keeps the revealed ones.
+    private func withWhatIsBeingUpgraded(_ found: [InstalledApp]) -> [InstalledApp] {
+        let (listed, shown) = (Set(found.map(\.id)), Set(revealed.map(\.id)))
+        let missing = apps.filter { beingUpgraded.contains($0.id) && !listed.contains($0.id) }
+        if !missing.isEmpty { keptForAnUpgrade = true }
+        return found + missing.filter { !shown.contains($0.id) }
+    }
+
     func untilNoRemovalOfApps() async {
         guard removalsOfApps > 0 else { return }
         for await count in Observations({ self.removalsOfApps }) where count == 0 {
@@ -502,7 +527,7 @@ final class AppLibrary {
         microsoftAutoUpdate = autoUpdate
         showFolders(of: scan, readSince: changes)
         keepUnreadable(of: scan)
-        let found = scan.apps
+        let found = withWhatIsBeingUpgraded(scan.apps)
         let listed = AppCatalog.sorted(found + stillThere(revealed, beside: found, vanished: vanished))
         guard listed != apps else { return false }
         guard !AppCatalog.listsTheSameApps(listed, as: apps) else {
@@ -657,14 +682,16 @@ final class AppLibrary {
     }
 
     /// The revealed apps the new reading of the folders did not find, but for those `vanished` says are gone, which
-    /// was read off the main thread: one revealed since then is still there.
+    /// was read off the main thread: one revealed since then is still there, and so is one Homebrew is upgrading.
     private func stillThere(
         _ revealed: [InstalledApp],
         beside found: [InstalledApp],
         vanished: Set<URL>
     ) -> [InstalledApp] {
         let listed = Set(found.map(\.id))
-        return revealed.filter { !listed.contains($0.id) && !vanished.contains($0.url) }
+        return revealed.filter { app in
+            !listed.contains(app.id) && (!vanished.contains(app.url) || beingUpgraded.contains(app.id))
+        }
     }
 
     /// Restores the update answers saved by earlier runs, for apps still at the build they describe.

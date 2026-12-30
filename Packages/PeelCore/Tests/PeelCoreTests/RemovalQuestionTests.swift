@@ -106,6 +106,26 @@ struct RemovalQuestionTests {
         #expect(question.request == first)
     }
 
+    @Test func nothingStartsWhileHomebrewUpgradesTheApp() {
+        let question = RemovalQuestion()
+        question.isOnScreen = true
+        func goesOn(asking asks: Bool) -> Bool {
+            question.goOn(
+                with: first, asking: UninstallQuestions(beforeMoving: asks), warns: false, pressedAt: question.started
+            )
+        }
+        question.ask(first)
+        question.waitsForHomebrew = true
+        #expect(!question.isAsking, "it asked about the version that is leaving")
+        #expect(question.start() == nil)
+        #expect(!goesOn(asking: true) && !goesOn(asking: false) && !question.isAsking && !question.isRemoving)
+
+        question.waitsForHomebrew = false
+        #expect(goesOn(asking: false))
+        question.waitsForHomebrew = true
+        #expect(question.isRemoving, "a removal already under way goes on")
+    }
+
     @Test func aRemovalNobodyIsAskedAboutRunsAlone() {
         let question = RemovalQuestion()
         question.isOnScreen = true

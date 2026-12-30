@@ -991,6 +991,8 @@ question Select All asks. Each holds for the page of an app and the page of seve
   text field, it selects the words. The list of apps keeps one chosen row, so no key and no drag takes every app at
   once: several apps go together only while their checkboxes are selected. In that list and on every page, the arrow
   keys choose a row and Space selects or deselects it, as a click on its checkbox does.
+- **While Homebrew upgrades an app,** Move to Trash waits on its page until the upgrade has ended, and a question that
+  is up closes. Halfway, Homebrew keeps both versions in a folder of its own, which would go with the app.
 - **Reset privacy permissions** cannot be undone by History: the app asks again for each permission. An app keeps its
   permissions while another copy of it stays on this Mac, since all copies of an app share one set of permissions.
 - **Remove from the Dock** is under [What Peel changes besides moving files](#what-peel-changes-besides-moving-files)
